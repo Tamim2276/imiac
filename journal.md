@@ -77,11 +77,13 @@ Notes for writing the paper. Add to it after every finished piece of work.
 | 26 Dec | A new team or ground starts with 10 made-up matches that have the league average | With few matches, an average is mostly luck |
 | 26 Dec | Choose the model settings on IPL 2014-2019 only | The seasons with the big change must stay unseen. Otherwise the drift test is not fair |
 | 26 Dec | Main model LightGBM, second opinion a linear model | Both have the same normal error, so a result that both show does not depend on the model |
-| 26 Dec | Decision 2 is open | See the Day 3 log |
+| 26 Dec | Decision 2: stay with cricket, and use the direction of the error as the main number | The average error is clearly larger in only 2 of 4 seasons, but the direction is clear in all 4. We changed this rule after seeing the data |
+| 26 Dec | Keep both leagues. We thought about using only IPL | BPL has no lasting change, so it shows that our test does not find a change everywhere. It also gives 20 of the 60 bug cases, and the study is not about only one league |
 
 ## 3. Limits to mention in the paper
 
 - One sport, and only a few real changes, which are related to each other.
+- We changed the rule of Decision 2 after seeing the data: from the average error to its direction.
 - The bugs are made by us. Real faults may look different.
 - The big change in IPL is in 4 seasons in a row (2023 to 2026). These seasons are not independent examples.
 - LightGBM is not better than a linear model with 3 inputs (16.06 against 16.04 runs on old seasons).
@@ -121,17 +123,18 @@ IEEE asks authors to report AI-generated text, figures, images and code in the a
 - The fresh model is also too low in 2023 and 2024, and right again in 2025 and 2026. It needs some seasons with the new level. So the retraining check on Day 5 should also use the newest matches of the same season.
 - In normal seasons, the old model is a little better than the fresh one (0.9 runs [0.1, 1.6], trained on 2009-2015), because it learned from 7 seasons and not 3.
 
-**Open, Decision 2:**
+**Our choice (Decision 2):**
 
 - The rule of the plan is not met. It asks for a clearly larger average error in at least 3 seasons. We have 1, and 2 with the bigger gap.
-- The direction is clear in 4 of 4 seasons. But using it would change our rule after seeing the data. If we do it, the paper must say so.
+- The direction is clear in 4 of 4 seasons. So we stay with cricket and use the direction as the main number. This changes our rule after seeing the data, and the paper must say so.
+- Both leagues stay in the study.
 
 **Problems:**
 
 - Two bugs planned for Day 4 cannot raise an alert: mixed-up grounds and mixed-up teams. The score model hardly uses these names.
 - Real changes are rare. We may not reach the 15 "game changed" cases of the plan. Count them on Day 5.
 
-**Next:** Decision 2, then Day 4 with two other bugs.
+**Next:** Day 4. First choose two other bugs.
 
 ### 26 December 2026, Day 2 (20% done)
 

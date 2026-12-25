@@ -376,7 +376,9 @@ Read the `git status` list before you commit. `.env` must not be in it. From the
 | Not clear | Use a bigger gap: train on 2008-2015, test on 2023-2026 |
 | Still not clear | Switch to New York taxi trips, where every LLM knows what happened in 2020 |
 
-**Result (26 December), decision still open:** the average error is clearly larger in only 1 season, and in 2 seasons with the bigger gap. The direction of the error is clear in all 4 seasons from 2023 to 2026. See the journal.
+**Result (26 December):** the average error is clearly larger in only 1 season, and in 2 seasons with the bigger gap. The direction of the error is clear in all 4 seasons from 2023 to 2026.
+
+**Decision (26 December):** stay with cricket, and use the direction as the main number. The paper must say that we changed this rule after seeing the data. Both leagues stay: IPL has the real change, and BPL is the comparison without a lasting change.
 
 - **Done when:** `uv run dvc repro` creates the table and the figure.
 - **Journal:** normal error, error by season, which seasons really changed, the decision.
@@ -401,9 +403,10 @@ Read the `git status` list before you commit. `.env` must not be in it. From the
 | Teams mixed up | Swaps two team codes from one match on | The same players appear in another team |
 
 - [ ] 4.3 Write tests: the same seed gives the same result, size 0 changes nothing, and the true final total never changes.
-- [ ] 4.4 `application/match_bugs.py`: change the size of a bug until its error is within 1 run of the real change and points in the same direction.
+- [ ] 4.4 `application/match_bugs.py`: change the size of a bug until the direction of its error is within 1 run of the real change. Compare the average error too.
 - [ ] 4.5 Build 5 lookalike pairs from the real changes of Day 3.
 - [ ] 4.6 Run the fixed rules on the 5 pairs.
+- [ ] 4.7 Update the proposal: the direction as the main number, the two new bugs, and why we use BPL.
 
 #### Decision 3
 
