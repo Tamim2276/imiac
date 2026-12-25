@@ -29,6 +29,7 @@ Notes for writing the paper. Add to it after every finished piece of work.
 | Memory mistakes of Qwen 3.5 9B | Said IPL 2009 and IPL 2020 were played in India. Called the new rule of 2023 "Super Sub" | `results/runs/llm_check/qwen3.5_9b.json` |
 | Function calls | Both LLMs: 20 of 20 tests right. Half of the tests copy a match code, a venue, a score and an error from a table | `results/tables/llm_check.csv` |
 | Speed in short sessions | Gemini 0.6 seconds per reply, Qwen 3.5 9B 1.4 seconds. Real runs will be slower, because they are longer | `results/tables/llm_check.csv` |
+| Gemini limits, free tier | Gemini 3.8 Live: no limit on sessions per minute or per day, 65,000 input tokens per minute. Our busiest minute: 29 sessions and 20,210 tokens. Gemini 3.8 Flash: only 5 requests per minute and 20 per day | aistudio.google.com/rate-limit, 26 Dec 2026 |
 | Local GPU, new model | `qwen3.5:9b` with 16,384 tokens of context runs 100% on the Arc B580 | `ollama ps`, 26 Dec 2026 |
 
 **Closest papers:** see Table 1 in `proposal_v2/proposal_v2.pdf`. Some were read only in part, so read them fully before citing them. Search again for new papers around 9 January.
@@ -46,7 +47,8 @@ Notes for writing the paper. Add to it after every finished piece of work.
 | 25 Dec | IPL 2009 is not a "game changed" case | Only one earlier season exists for training |
 | 26 Dec | Two LLMs: a small local one and Gemini 3.8 Live | They probably differ a lot in cricket memory, which helps question 2 |
 | 26 Dec | Gemini gives its checks and final answer as function calls | It answers in speech, and a transcript can change codes and numbers |
-| 26 Dec | Run the 10 practice cases on Google's normal text model too | Shows whether a speech model behaves differently. A reviewer may ask |
+| 26 Dec | Run the 10 practice cases on Google's normal text model too, but only the version with one prompt | Shows whether a speech model behaves differently. A reviewer may ask. The normal agent needs several requests per case, and Gemini 3.8 Flash allows only 20 per day |
+| 26 Dec | Do all planned runs on Gemini 3.8 Live | It has no limit on sessions. The program must stay below 65,000 input tokens per minute |
 | 26 Dec | Fact test: wrong label plus one true sentence, local LLM only | The two LLMs differ in more than memory. This changes only what one LLM knows |
 | 26 Dec | No fine-tuning in the main study | We would be measuring our own training. It is an extra idea for later |
 | 26 Dec | Decision 1: continue as planned | Gemini got 10 of 10 in the quiz and needed 7. The local LLM got 4, so the two differ in memory |
@@ -89,10 +91,6 @@ IEEE asks authors to report AI-generated text, figures, images and code in the a
 - First try of the function-call test: Gemini got 18 of 20. All codes and numbers were right, but it wrote "period A" instead of "A" twice. Our function allowed free text. With fixed choices it got 20 of 20 on the same tests. The first result is in `results/runs/llm_check/gemini-3.8-live_first_try_free_text.json`.
 - Gemini can end its turn without a word. The program waited 60 seconds for more. Now it returns an empty reply at once.
 - Gemini reports its tokens only at the end of a turn, so the table has no token numbers for it.
-
-**Open:**
-
-- The daily limit of Gemini 3.8 Live. We used 62 sessions today without reaching it. The study needs about 1,400 sessions on two days.
 
 **Next:** Day 2, clean cricket data.
 

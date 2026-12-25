@@ -183,22 +183,22 @@ This model answers only in **speech**. A transcript of speech can turn `Venue_07
 - Gemini may end its turn without a word. The adapter returns an empty reply, and the agent must ask again.
 - Gemini reports its tokens only at the end of a turn, not after a function call.
 - Google's documentation shows no fixed seed for it, so repeat some runs to see how much the answers vary.
-- Google's public limits page does not list this model. Look up your real limits at <https://aistudio.google.com/rate-limit> on Day 1.
+- **Limits of the free tier on 26 December:** no limit on sessions, but only 65,000 input tokens per minute. Google can change this, so look again before Day 8: <https://aistudio.google.com/rate-limit>
 - On the free tier, Google may use what you send to improve its products. Send only cricket data.
 
 ## 4. Every day
 
 **Start:** read the last entry in `journal.md` and today's goal here.
 
-**End:** run the checks, write in `journal.md`, tick the boxes here, then commit.
+**End:** run the checks, write in `journal.md`, tick the boxes here, then commit. The commands are for Git Bash.
 
-```powershell
+```bash
 uv run pytest -q
 uv run ruff check .
 uv run lint-imports
 ```
 
-```powershell
+```bash
 git add .
 git status
 git commit -m "message from the end of the day"
@@ -246,7 +246,7 @@ Read the `git status` list before you commit. `.env` and the `data` folder must 
 #### Gemini
 
 - [x] 1.8 Put your key in `.env` as `GEMINI_API_KEY=...`. Create `.env.example` without the key.
-- [ ] 1.9 Write down your limits for `gemini-3.8-live`: requests per minute, tokens per minute, requests per day.
+- [x] 1.9 Write down your limits for `gemini-3.8-live`: requests per minute, tokens per minute, requests per day.
 - [x] 1.10 Write `adapters/gemini_live_chat.py` with the rules from Section 3.
 
 #### Test both with the same command
@@ -264,7 +264,7 @@ Read the `git status` list before you commit. `.env` and the `data` folder must 
 | Gemini's limit is too small for all runs (about 1,400 sessions on Days 8 and 9, one session per run) | Do only steps 1 and 2 of the run order on Day 9 (425 sessions) |
 | Gemini's limit is too small even for 425 sessions | Use `gemini-3.8-flash` for the whole study if its limit is larger. Never mix two Gemini models in one table |
 
-**Result on 26 December:** Gemini got 10 of 10 cricket questions and 20 of 20 function-call tests. The local LLM got 4 of 10 and 20 of 20, and runs 100% on the GPU. **Continue as planned.** Step 1.9 (Gemini's limits) is still open.
+**Result on 26 December:** Gemini got 10 of 10 cricket questions and 20 of 20 function-call tests. The local LLM got 4 of 10 and 20 of 20, and runs 100% on the GPU. Gemini 3.8 Live has no limit on sessions, only 65,000 input tokens per minute. **Continue as planned, with all runs.**
 
 - **Done when:** `check-llm` prints the results for both LLMs, and all checks in Section 4 pass.
 - **Journal:** speed, function-call score, quiz score, Gemini limits, chosen LLMs and why.
@@ -278,10 +278,10 @@ Read the `git status` list before you commit. `.env` and the `data` folder must 
 
 - [ ] 2.1 Download the data (7 MB):
 
-  ```powershell
-  Invoke-WebRequest https://cricsheet.org/downloads/ipl_json.zip -OutFile data\raw\ipl_json.zip -UseBasicParsing
-  Invoke-WebRequest https://cricsheet.org/downloads/bpl_json.zip -OutFile data\raw\bpl_json.zip -UseBasicParsing
-  Get-FileHash data\raw\*.zip -Algorithm SHA256
+  ```bash
+  curl -L -o data/raw/ipl_json.zip https://cricsheet.org/downloads/ipl_json.zip
+  curl -L -o data/raw/bpl_json.zip https://cricsheet.org/downloads/bpl_json.zip
+  sha256sum data/raw/*.zip
   ```
 
 - [ ] 2.2 `adapters/cricsheet_source.py`: read every ball. Columns: match, league, season, date, venue, batting team, bowling team, over, ball, batter, bowler, runs, extras, wicket.
@@ -415,8 +415,8 @@ Read the `git status` list before you commit. `.env` and the `data` folder must 
 - [ ] 7.5 Full memory quiz: 5 questions for each season (new rule, grounds or country, new teams, champion, average first-innings total within 5 runs). Write the answer key **before** you ask the LLMs.
 - [ ] 7.6 Use Gemini's score to choose 3 famous and 3 quiet seasons. Both LLMs get the same labels.
 - [ ] 7.7 Create the 4 labels for every case, and the fact test for the local LLM (famous wrong label plus one true sentence).
-- [ ] 7.8 Write `adapters/gemini_text_chat.py` for `gemini-3.8-flash`. You need it for the speech check tomorrow.
-- [ ] 7.9 `application/run_experiment.py`: run many cases in the order of Day 9, save after every run, skip finished runs, and try again after a lost connection. `whyfail progress` shows finished runs, failed runs and seconds per run. Test it with the fake LLM: stop it halfway and start it again.
+- [ ] 7.8 Write `adapters/gemini_text_chat.py` for `gemini-3.8-flash`. You need it for the speech check tomorrow. It allows only 5 requests per minute and 20 per day.
+- [ ] 7.9 `application/run_experiment.py`: run many cases in the order of Day 9, save after every run, skip finished runs, and try again after a lost connection. For Gemini, count the input tokens and wait when a minute comes close to 65,000. `whyfail progress` shows finished runs, failed runs and seconds per run. Test it with the fake LLM: stop it halfway and start it again.
 
 - **Done when:** every agent version finishes 1 practice case on both LLMs, and the quiz table is saved.
 - **Journal:** quiz scores by season and LLM, chosen famous and quiet seasons.
@@ -430,8 +430,8 @@ Read the `git status` list before you commit. `.env` and the `data` folder must 
 
 - [ ] 8.1 Run the 10 practice cases with all labels, all agent versions and both LLMs.
 - [ ] 8.2 Read at least 20 logs. Fix prompts and checks now. This is the last chance.
-- [ ] 8.3 Speech check: run the 10 practice cases on `gemini-3.8-flash` too, Google's normal text model. Do its answers agree with Gemini 3.8 Live? A reviewer may ask why you used a speech model.
-- [ ] 8.4 Measure the time: `hours = runs x seconds per run / 3600`. A rough guess for the local LLM is 5 hours or more for 850 runs. The practice runs give the real number.
+- [ ] 8.3 Speech check: run the "one prompt" version of the 10 practice cases on `gemini-3.8-flash` too, Google's normal text model. That is 10 requests, and 20 per day are allowed. The normal agent needs too many. Do the answers agree with Gemini 3.8 Live? A reviewer may ask why you used a speech model.
+- [ ] 8.4 Measure the time: `hours = runs x seconds per run / 3600`. A rough guess for the local LLM is 5 hours or more for 850 runs. The practice runs give the real number. For Gemini also check the token limit: `minutes = runs x input tokens per run / 65000`.
 - [ ] 8.5 Write your predictions in the journal **before** the main runs: what do you expect for each of the 3 questions?
 
 #### Decision 4: ready to freeze?
@@ -443,10 +443,10 @@ Read the `git status` list before you commit. `.env` and the `data` folder must 
 | Can both LLMs solve some hidden-label cases? | Make the check results easier to read |
 
 - [ ] 8.6 Freeze: save prompts, configs, LLM versions and package versions in `results/tables/frozen_setup.json`. **After this, change nothing.** If you must change something, run everything again.
-- [ ] 8.7 Start the main runs in the evening, in two windows: the local LLM on your GPU, and Gemini through the API. Stop Windows from sleeping first:
+- [ ] 8.7 Start the main runs in the evening, in two windows: the local LLM on your GPU, and Gemini through the API. Windows must not sleep. On 26 December sleep was already off. Check it again (0x00000000 = never):
 
-  ```powershell
-  powercfg /change standby-timeout-ac 0
+  ```bash
+  powercfg -query SCHEME_CURRENT SUB_SLEEP STANDBYIDLE | grep AC
   ```
 
 - **Journal:** predictions, seconds per run, failed runs, result of the speech check, frozen settings.
@@ -499,7 +499,6 @@ Steps 1 to 4 are the 850 agent runs.
 - [ ] 10.8 `uv run whyfail make-results` must rebuild every table and figure from the saved runs.
 - [ ] 10.9 Write the README. Test it in a fresh copy of the project.
 - [ ] 10.10 Put the IEEE template in `paper/` with section headings only.
-- [ ] 10.11 Let Windows sleep again, for example after 30 minutes: `powercfg /change standby-timeout-ac 30`
 
 - **Journal:** the 5 most important findings, each with its number and file name. Were your predictions right?
 - **Commit:** `git commit -m "Add final tables and figures"`
