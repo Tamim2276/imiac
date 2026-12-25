@@ -1,0 +1,10 @@
+cause,bug,cases,ipl_cases,smallest_size,largest_size,lowest_direction,highest_direction,alert_error,no_fix_error,retrain_error,repair_error,repair_then_retrain_error,retrain_works,repair_works,repair_then_retrain_works
+both,lost_runs,2,2,0.13,0.21,-20.2,-0.96,19.57,18.54,22.43,18.54,15.72,0,0,2
+both,missing_balls,2,1,0.1,0.13,-18.9,1.14,21.65,19.88,17.18,19.88,16.6,0,0,2
+both,repeated_balls,5,5,0.17,0.48,-11.62,-2.8,22.36,24.3,22.47,24.3,17.13,0,0,5
+both,repeated_wickets,1,1,0.62,0.62,-17.93,-17.93,26.28,23.28,20.35,23.28,18.67,0,0,1
+data_broke,lost_runs,17,10,0.05,0.37,-20.95,-9.35,22.45,16.6,23.09,16.6,17.86,0,17,4
+data_broke,missing_balls,17,10,0.09,0.47,-20.75,-8.77,22.99,16.6,25.2,16.6,17.86,0,17,4
+data_broke,repeated_balls,17,10,0.09,0.48,9.64,11.6,20.03,16.6,21.07,16.6,17.86,0,17,4
+data_broke,repeated_wickets,14,7,0.33,1.0,-19.06,-8.76,20.3,16.77,18.58,16.77,17.96,0,14,4
+game_changed,,10,9,0.0,0.0,-20.15,11.33,22.16,22.16,16.89,22.16,16.89,10,0,10

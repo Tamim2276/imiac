@@ -80,3 +80,38 @@ stages:
     outs:
       - results/tables/pairs.csv:
           cache: false
+
+  build-cases:
+    desc: All test cases with their true causes, and every fix tried in every case (Day 5)
+    cmd: whyfail build-cases
+    deps:
+      - configs/cases.yaml
+      - configs/score_model.yaml
+      - data/processed/balls.parquet
+      - data/processed/innings.parquet
+      - src/whyfail/adapters/case_files.py
+      - src/whyfail/adapters/parquet_store.py
+      - src/whyfail/adapters/score_models.py
+      - src/whyfail/application/build_cases.py
+      - src/whyfail/application/case_report.py
+      - src/whyfail/application/check_fix.py
+      - src/whyfail/application/half_seasons.py
+      - src/whyfail/application/leagues.py
+      - src/whyfail/application/match_bugs.py
+      - src/whyfail/application/score_errors.py
+      - src/whyfail/domain/bugs.py
+      - src/whyfail/domain/cases.py
+      - src/whyfail/domain/causes.py
+      - src/whyfail/domain/features.py
+      - src/whyfail/domain/hidden_names.py
+      - src/whyfail/domain/innings.py
+      - src/whyfail/domain/intervals.py
+      - src/whyfail/domain/measures.py
+    outs:
+      - data/cases
+      - results/tables/cases.csv:
+          cache: false
+      - results/tables/half_seasons.csv:
+          cache: false
+      - results/tables/rejected_cases.csv:
+          cache: false

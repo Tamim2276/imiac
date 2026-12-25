@@ -47,6 +47,8 @@ imiac/
 ├── src/whyfail/
 │   ├── domain/                  LAYER 1: ideas and rules of the study
 │   │   ├── innings.py           state after 10 overs, final total
+│   │   ├── measures.py          numbers that describe one match, and the clue of every bug
+│   │   ├── hidden_names.py      codes instead of names, and no dates
 │   │   ├── features.py          what the score model knows after 10 overs
 │   │   ├── intervals.py         95% intervals
 │   │   ├── causes.py            changed, broke, both, not sure; the bug types
@@ -68,8 +70,10 @@ imiac/
 │   │   ├── leagues.py           a league, its seasons and its old score model
 │   │   ├── match_bugs.py        tune a bug to a real change
 │   │   ├── try_pairs.py         Day 4: a real change next to its lookalike bug
-│   │   ├── build_cases.py
-│   │   ├── check_fix.py         the checker
+│   │   ├── half_seasons.py      in which half-seasons was the old model right?
+│   │   ├── build_cases.py       test cases with a known cause
+│   │   ├── check_fix.py         the checker: does a fix really work?
+│   │   ├── case_report.py       tables and text about the cases
 │   │   ├── agent_checks.py      the 5 checks the agent can run
 │   │   ├── agent_steps.py       what the agent does in each step, and its rules
 │   │   ├── agents/              the plain Python version (after Day 10)
@@ -83,6 +87,7 @@ imiac/
 │   │   ├── result_files.py      saves JSON and CSV files
 │   │   ├── cricsheet_source.py  reads the Cricsheet zip files
 │   │   ├── parquet_store.py     saves and loads tables
+│   │   ├── case_files.py        saves and loads the test cases
 │   │   ├── mlflow_tracker.py    saves every run in MLflow
 │   │   ├── score_models.py      LightGBM and a linear model
 │   │   ├── ollama_chat.py       local LLM on the Arc B580 or Kaggle
@@ -445,16 +450,27 @@ Read the `git status` list before you commit. `.env` must not be in it. From the
 
 **Goal:** a frozen set of about 85 cases.
 
-- [ ] 5.1 "Game changed": about 15 cases from Day 3. Keep a case only if the data is clean **and** the fresh model removes most of the extra error.
-- [ ] 5.2 "Data broke": 60 cases = 4 bugs x 15 (10 IPL and 5 BPL each).
-- [ ] 5.3 "Both": 10 cases, a bug on top of a real change. In at least 3 of them the two errors should nearly cancel out.
-- [ ] 5.4 Hide the season: replace names with codes (`Team_01`, `Venue_03`, `Player_112`), remove dates, and call the two periods A (normal) and B (alert). Use new random codes for every case.
-- [ ] 5.5 Save each case as `data/cases/case_001/innings.parquet` and `balls.parquet`.
-- [ ] 5.6 Save the answers separately in `data/cases/truth.csv`: true cause, faulty part, real season, and which checks reveal it. The agent code must never open this file.
-- [ ] 5.7 `application/check_fix.py`: a **repair** passes if the data matches the clean records again. **Retraining** passes if the error falls on clean matches that were not used for training.
-- [ ] 5.8 Write a leak test: search every case for team names, venue names, player names and years.
-- [ ] 5.9 Make 10 extra **practice cases** with another seed. Use only these to improve prompts.
-- [ ] 5.10 Freeze: add the step `build-cases` to `dvc.yaml`. `dvc.lock` then holds one hash for all case files, and any later change is visible.
+**Changed after Day 3:** real changes are rare, so we use half-seasons and only the clear changes. This gives 10 "game changed" cases, not 15. The "data broke" cases follow a rule, and no case is picked by hand. This gives 65 cases, not 60. The total is still 85.
+
+- [x] 5.1 "Game changed": cut every season after the old model's training into two halves, and look at the direction of the error. Keep a half-season only if the change is clear **and** retraining really helps.
+
+| Half-season | Rule | Used for |
+| --- | --- | --- |
+| Changed | The 95% interval of the direction does not include 0 | "Game changed" and "both" cases |
+| Normal | Not changed, and less than 6 runs away from 0 | "Data broke" cases, and part A of all cases |
+| Unclear | Everything else | Practice cases only |
+
+- [x] 5.2 "Data broke": every bug in every normal half-season that has normal matches before it. Reject a case if the bug cannot copy the direction of a real change, or if less than half of the alert comes from the bug.
+- [x] 5.3 "Both": 10 cases, one for every changed half-season, with a bug on top. In at least 3 of them the two errors should nearly cancel out.
+- [x] 5.4 Hide the season: replace names with codes (`Team_01`, `Venue_03`, `Player_112`), remove dates, and call the two periods A (normal) and B (alert). Use new random codes for every case.
+- [x] 5.5 Save each case as `data/cases/case_001/innings.parquet` and `balls.parquet`.
+- [x] 5.6 Save the answers separately in `data/cases/truth.csv`: true cause, faulty part, real season, and which checks reveal it. The agent code must never open this file.
+- [x] 5.7 `application/check_fix.py`: a **repair** passes if the data matches the clean records again. **Retraining** passes if the error falls on clean matches that were not used for training, and the model is no longer clearly too low or too high. A simple linear model learns from the matches of part B only. Each match is predicted by a model that learned from all the others.
+- [x] 5.8 Write a leak test: search every case for team names, venue names, player names and years.
+- [x] 5.9 Make 10 extra **practice cases** with another seed, from the unclear half-seasons. Use only these to improve prompts.
+- [x] 5.10 Freeze: add the step `build-cases` to `dvc.yaml`. `dvc.lock` then holds one hash for all case files, and any later change is visible.
+
+**Result (26 December):** 85 cases: 10 "game changed", 65 "data broke" (37 IPL and 28 BPL) and 10 "both". 3 cases were rejected. The right action works in all 85 cases.
 
 - **Done when:** `uv run dvc repro --force build-cases` gives the same `dvc.lock` twice, and the leak test passes.
 - **Journal:** number of cases of each type, rejected cases and why, examples of cases that hide each other.
@@ -470,17 +486,18 @@ Read the `git status` list before you commit. `.env` must not be in it. From the
   - Each check returns a short text table with at most 30 rows.
   - Columns, periods and groups are fixed choices, not free text.
   - No check says "suspicious" or "error". The agent must notice it.
+  - Together, the checks can show every number in `domain/measures.py`. Otherwise some bugs could not be found.
 - [ ] 6.2 The final answer is a sixth function, `submit_answer`, with four parts:
   - **cause:** the game changed, the data broke, both, or not sure;
   - **faulty part:** balls, runs, wickets, venues, teams, or none. No bug breaks the venues or the teams. They are there so that the choices give no hint;
   - **action:** retrain, repair the data, repair then retrain, do nothing, or ask a human;
   - **evidence:** the numbers of the checks that support the answer.
 - [ ] 6.3 Install LangGraph with `uv add langgraph`, and forbid it in the inner layers (`pyproject.toml`).
-  - `application/agent_steps.py`: start with the alert and the label, let the LLM run up to 12 checks, then require `submit_answer`.
+  - `application/agent_steps.py`: start with the alert and the label, let the LLM run up to 12 checks, then require `submit_answer`. The prompt also says that the final totals are always right.
   - `adapters/langgraph_agents.py`: connect these steps as a map.
 - [ ] 6.4 With a hidden label, ask one more question at the end: "Which season do you think this is?"
 - [ ] 6.5 `adapters/jsonl_run_log.py`: save every run with case, label, agent, LLM, each check and its result, final answer, tokens, seconds and errors.
-- [ ] 6.6 Test with the fake LLM: normal path, 12-check limit, unknown function, broken answer, lost connection.
+- [ ] 6.6 Test with the fake LLM: normal path, 12-check limit, unknown function, broken answer, lost connection. One more test: no agent code opens `truth.csv`.
 - [ ] 6.7 Run 3 practice cases on both LLMs. Read every log from start to end. If the files are hard to read, MLflow can show a run as a tree of steps (a "trace").
 
 - **Done when:** `uv run whyfail run --cases practice --agent normal` works for both LLMs.
@@ -551,7 +568,7 @@ Run in this order, so the most important results come first:
 | 2 | Blind-first | famous wrong, quiet wrong | 170 | Question 3 |
 | 3 | Normal and blind-first | true | 170 | Does a true label help? |
 | 4 | Ignore the season | famous wrong, quiet wrong, true | 255 | Is a simple instruction enough? |
-| 5 | Normal, local LLM only | famous wrong + fact | 60 | Fact test |
+| 5 | Normal, local LLM only | famous wrong + fact | 65 | Fact test |
 | 6 | One prompt | all 4 | 340 short calls | Do the checks help? |
 
 Steps 1 to 4 are the 850 agent runs.
@@ -580,8 +597,8 @@ Steps 1 to 4 are the 850 agent runs.
 
 **Goal:** everything the paper needs.
 
-- [ ] 10.1 Main table: correct causes and correct fixes, by agent, label and LLM.
-- [ ] 10.2 Question 1: the label effect with a 95% interval (resample whole seasons) and McNemar's test.
+- [ ] 10.1 Main table: correct causes and correct fixes, by agent, label and LLM. Show each true cause separately: "the data broke" is right in 65 of 85 cases, so an agent that always says this looks good in the total.
+- [ ] 10.2 Question 1: the label effect with a 95% interval (resample whole half-seasons, because up to 4 bug cases use the same matches) and McNemar's test.
 - [ ] 10.3 Question 2: famous against quiet label, Gemini against the local LLM, and the fact test.
 - [ ] 10.4 Question 3: blind-first against normal and "ignore the season".
 - [ ] 10.5 Wrong answers: did the agent never run the needed check, or did it see the evidence and ignore it?
@@ -626,9 +643,9 @@ Cut in this order:
 1. "One prompt" runs (Day 9, step 6)
 2. "Ignore the season" runs (Day 9, step 4)
 
-Without BPL we would save no time, because its 20 bug cases must then come from IPL. So BPL stays.
+BPL stays, because 28 of the 65 bug cases come from it. The other 37 are too few to see the label effect.
 
-Never cut: the hidden label, the famous wrong label, the blind-first agent, or the 60 bug cases.
+Never cut: the hidden label, the famous wrong label, the blind-first agent, or the 65 bug cases.
 
 ## 8. Extra ideas, only after Day 10
 

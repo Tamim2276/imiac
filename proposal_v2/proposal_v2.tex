@@ -259,9 +259,9 @@ really did. With two leagues, the results also do not depend on one league alone
 \toprule
 \textbf{True cause} & \textbf{Examples} & \textbf{Cases} \\
 \midrule
-The game changed & Higher totals in IPL since 2023, and a few shorter changes in both leagues & 10--15 \\
-The data broke & Missing balls, repeated balls, lost runs, repeated wickets (Table~\ref{tab:bugs}) & 60 \\
-Both & A bug added to a season that really changed & 10 \\
+The game changed & Higher totals in IPL since 2023, and a few shorter changes in both leagues & 10 \\
+The data broke & Missing balls, repeated balls, lost runs, repeated wickets (Table~\ref{tab:bugs}) & 65 \\
+Both & A bug added to matches that really changed & 10 \\
 \bottomrule
 \end{tabularx}
 \end{center}
@@ -275,19 +275,21 @@ Both & A bug added to a season that really changed & 10 \\
 \midrule
 Missing balls & Some balls never arrive & too low & Fewer than 60 legal balls after 10 overs \\
 Repeated balls & Some balls are counted twice & too high & More than 60 legal balls after 10 overs \\
-Lost runs & The batter's runs become 0 for some balls & too low & Too many balls without a run \\
+Lost runs & The batter's runs become 0 for some balls & too low & Batters change ends without a run \\
 Repeated wickets & A wicket is also written on the next ball & too low & Many wickets, but few new batters \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-Three rules keep the cases fair:
+Four rules keep the cases fair:
 \begin{itemize}
-  \item A case counts as ``the game changed'' only if the data is clean \emph{and} retraining on recent
-        clean data removes most of the extra error.
+  \item We cut every season into two halves. A half-season counts as ``the game changed'' only if the old model
+        is clearly too low or too high on clean data, \emph{and} retraining really helps.
+  \item We do not choose the bug cases by hand. We put every bug into every normal half-season, and keep a case
+        if the bug copies the direction of a real change.
   \item Team, venue and player names become codes such as Team\_01, and dates are removed. Otherwise
         they would reveal the season.
-  \item Cases from the same season are related, so we group them by season in the analysis.
+  \item Cases from the same half-season are related, so we group them in the analysis.
 \end{itemize}
 
 % ---------- 7 ----------
@@ -389,8 +391,8 @@ share of cases where a wrong label turns a right answer wrong, minus the share w
 answer right. The hidden-label answer is the starting point.
 
 \textbf{Size of the study.} There are about 850 agent runs for each LLM. In our simulation, 60 bug cases detect a
-label effect of 20 percentage points about 80\% of the time (McNemar's paired test). The 22 bug cases in
-version 1 would detect it only about 24\% of the time.
+label effect of 20 percentage points about 80\% of the time (McNemar's paired test), and we have 65. The 22 bug
+cases in version 1 would detect it only about 24\% of the time.
 
 % ---------- 9 ----------
 \section{Plan}
@@ -417,8 +419,8 @@ We tested three risks before building the agent, and all three went well: one LL
 score model gets worse after a real change (day 3), and the bugs are not too easy (day 4). These risks remain:
 \begin{itemize}
   \item \textbf{Real changes are rare.} The big change in IPL covers four seasons in a row, and there are only a few
-        other clear changes. We may get only about 10 cases of this type.
-  \item \textbf{The label may have no effect.} This is also a result, and 60 bug cases are enough to notice a
+        other clear changes. So we have only 10 cases of this type.
+  \item \textbf{The label may have no effect.} This is also a result, and 65 bug cases are enough to notice a
         large effect.
   \item \textbf{The LLM may guess the hidden season.} We ask it to guess, report how often it is right, and
         analyse those cases separately.
@@ -431,7 +433,7 @@ score model gets worse after a real change (day 3), and the bugs are not too eas
 \section{What we will deliver}
 \begin{itemize}
   \item A paper of 4 to 6 pages for the Trustworthy AI track of IEEE MIAC 2027.
-  \item 80 to 85 test cases with known causes, and all the code. The Cricsheet licence allows sharing with credit.
+  \item 85 test cases with known causes, and all the code. The Cricsheet licence allows sharing with credit.
   \item Clear advice on whether AI agents that look after ML models should see names and dates.
 \end{itemize}
 

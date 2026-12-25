@@ -18,7 +18,7 @@ from whyfail.adapters.settings import (
     load_score_model_settings,
     read_gemini_key,
 )
-from whyfail.domain.causes import Bug
+from whyfail.domain.causes import Bug, Cause
 
 ROOT = Path(__file__).parents[2]
 
@@ -48,6 +48,21 @@ def test_the_pairs_use_every_bug_and_only_seasons_that_the_old_model_did_not_see
     for pair in settings.pairs:
         _, last = settings.old_models[pair.league]
         assert last < pair.normal < pair.changed
+
+
+def test_the_cases_that_we_chose_by_hand():
+    settings = load_case_settings(ROOT / "configs/cases.yaml").cases
+    assert {plan.cause for plan in settings.both} == {Cause.BOTH}
+    assert {plan.bug for plan in settings.both} == set(Bug)
+    assert len({plan.half for plan in settings.both}) == len(settings.both) == 10
+    assert len(settings.practice) == 10
+    assert {plan.bug for plan in settings.practice} == {None, *Bug}
+    assert not {plan.half for plan in settings.practice} & {plan.half for plan in settings.both}
+
+
+def test_practice_cases_have_their_own_seed():
+    settings = load_case_settings(ROOT / "configs/cases.yaml")
+    assert settings.cases.practice_seed != settings.seed
 
 
 def test_a_misspelled_setting_is_an_error(tmp_path):

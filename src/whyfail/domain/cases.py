@@ -5,6 +5,7 @@ from dataclasses import dataclass
 import pandas as pd
 
 from whyfail.domain.causes import Action, Cause, FaultyPart
+from whyfail.domain.measures import Measure
 
 _RIGHT_ACTIONS = {
     Cause.GAME_CHANGED: Action.RETRAIN,
@@ -24,13 +25,16 @@ class Case:
 
 @dataclass(frozen=True)
 class Truth:
-    """What really happened in a case. Agents must never see this."""
+    """What really happened in a case. Agents must never see this.
+
+    `clues` are the measures that show the cause. An agent needs all of them.
+    """
 
     case_id: str
     cause: Cause
     faulty_part: FaultyPart
     season: str
-    revealing_checks: tuple[str, ...]
+    clues: tuple[Measure, ...]
 
     def __post_init__(self) -> None:
         if self.cause not in _RIGHT_ACTIONS:

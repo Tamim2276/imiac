@@ -11,6 +11,7 @@ from typing import Annotated
 import pandas as pd
 import typer
 
+from whyfail.adapters.case_files import CaseFiles, CasesExistError
 from whyfail.adapters.cricsheet_source import CricsheetSource, SourceError
 from whyfail.adapters.gemini_live_chat import GeminiLiveChat
 from whyfail.adapters.mlflow_tracker import MlflowTracker
@@ -32,6 +33,13 @@ from whyfail.adapters.settings import (
     load_score_model_settings,
     read_gemini_key,
 )
+from whyfail.application.build_cases import (
+    CaseBuilder,
+    build_cases,
+    plan_main_cases,
+    truth_table,
+)
+from whyfail.application.case_report import describe_cases, summarise_cases, track_cases
 from whyfail.application.check_llm import make_call_tests, run_call_tests
 from whyfail.application.choose_model import (
     Try,
@@ -39,6 +47,7 @@ from whyfail.application.choose_model import (
     compare_tries,
     input_importance,
 )
+from whyfail.application.half_seasons import find_half_seasons, table_of_halves
 from whyfail.application.hand_check import describe_match, pick_matches
 from whyfail.application.leagues import League, make_leagues
 from whyfail.application.llm_report import LLMReport
@@ -281,6 +290,43 @@ def try_lookalike_pairs() -> None:
     save_table(TABLES / "pairs.csv", table.round(2))
     track_pairs(table, settings.bugs, settings.seed, MlflowTracker(MLFLOW_DATABASE, MLFLOW_FILES))
     typer.echo(f"\n{describe_pairs(table)}\n\nSaved in {TABLES / 'pairs.csv'} and MLflow")
+
+
+@app.command("build-cases")
+def build_test_cases() -> None:
+    """Day 5: build all test cases, and try every fix in every case."""
+    settings = load_case_settings(CASE_CONFIG)
+    seed, cases = settings.seed, settings.cases
+    files = CaseFiles(cases.folder)
+    try:
+        files.require_empty()
+    except CasesExistError as error:
+        typer.echo(f"Stopped: {error}")
+        raise typer.Exit(code=1) from None
+
+    leagues = _load_leagues(settings)
+    halves = find_half_seasons(leagues, settings.old_models, cases.normal_limit, seed)
+    old_models = {name: league.predict for name, league in leagues.items()}
+    builder = CaseBuilder(halves, old_models, LinearModel(), settings.bugs, cases.rules)
+    practice, impossible = build_cases(
+        cases.practice, builder, "practice", cases.practice_seed, only_sure=False
+    )
+    if len(impossible):
+        typer.echo(f"Stopped: impossible practice cases\n{impossible.to_string(index=False)}")
+        raise typer.Exit(code=1)
+    plans = plan_main_cases(halves, cases.both)
+    main_cases, rejected = build_cases(plans, builder, "case", seed, only_sure=True)
+    every_case = [*main_cases, *practice]
+    files.save([one.case for one in every_case], truth_table(every_case).round(2))
+
+    halves_table, truth = table_of_halves(halves), truth_table(main_cases)
+    save_table(TABLES / "half_seasons.csv", halves_table.round(2))
+    save_table(TABLES / "cases.csv", summarise_cases(truth).round(2))
+    save_table(TABLES / "rejected_cases.csv", rejected)
+    tracker = MlflowTracker(MLFLOW_DATABASE, MLFLOW_FILES)
+    track_cases(truth, rejected, seed, "main cases", tracker)
+    typer.echo(f"\n{describe_cases(halves_table, truth, rejected)}")
+    typer.echo(f"\nSaved these and {len(practice)} practice cases in {cases.folder}")
 
 
 def _load_leagues(settings: CaseSettings) -> dict[str, League]:

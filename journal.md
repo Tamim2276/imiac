@@ -32,6 +32,14 @@ Notes for writing the paper. Add to it after every finished piece of work.
 | Lookalike pairs | 5 pairs: a real change, and a bug in a normal season. The directions differ by at most 0.3 runs (allowed: 1), the average errors by at most 2.4 runs. Bug sizes: 19% to 35% of the balls, or 61% of the wickets | `uv run whyfail try-pairs`, `results/tables/pairs.csv` |
 | Fixed rules (no LLM) on the pairs | Solve 3 of 5. An over must have 6 legal balls, and this finds missing and repeated balls. No rule finds lost runs or repeated wickets. No rule breaks on a real change | `results/tables/pairs.csv` |
 | Fixed rules on clean data | Quiet in all 31 clean seasons (first 10 overs, limit 1%) | `uv run pytest tests/integration/test_real_data.py` |
+| Half-seasons | 34 half-seasons that the old models did not learn from. The old model is clearly too low or too high in 10 (9 IPL, 1 BPL), normal in 19 (11 IPL, 8 BPL), and 5 are unclear | `results/tables/half_seasons.csv` |
+| Test cases | 85: 10 "the game changed", 65 "the data broke" (37 IPL and 28 BPL), 10 "both". Plus 10 practice cases. 3 cases were rejected | `uv run dvc repro`, `results/tables/cases.csv` and `rejected_cases.csv` |
+| The alerts of both causes look the same | "The game changed": direction between -20.2 and 11.3 runs, average error 22.2. "The data broke": direction between -21.0 and 11.6, average error 20.0 to 23.0 for the 4 bugs | `results/tables/cases.csv` |
+| The right fix works | In all 85 cases. In the 10 changed half-seasons, retraining on clean data lowers the average error from 22.2 to 16.9 runs | `results/tables/cases.csv` |
+| Cost of the wrong fix, real matches | The data is broken, but we retrain. The average error on clean matches rises from 16.6 to 25.2 runs (missing balls), 23.1 (lost runs) and 21.1 (repeated balls), and from 16.8 to 18.6 (repeated wickets) | `results/tables/cases.csv` |
+| Two problems hide each other, real matches | Second half of IPL 2021, played in the UAE: the old model is 10.1 runs too high, average error 18.7. With 21% lost runs on top, the direction is -1.0 and the average error 14.9, so everything looks normal. After the right repair, the error **rises** to 18.7. Only repair and retraining together help (14.3) | `data/cases/truth.csv` (built by `uv run dvc repro`) |
+| Clue of every bug | Every bug breaks a law of cricket. Example: batters change ends only after a run. In clean data, they do it without a run less than 0.03 times per match (average of a case). With lost runs, it is more than 10 times as often | `uv run pytest tests/integration/test_cases.py` |
+| Nothing shows the season | No team, ground, player, league or date in the case files. All names are random codes, and every case gets new ones | `uv run pytest tests/integration/test_cases.py tests/unit/test_build_cases.py` |
 | Matching a bug to a change | Toy data: faster scoring gave an error of 19.3 runs, direction -17.5. Missing balls tuned to match: 19.3 runs, direction -17.4 | `proposal_v2/toy_simulation.py match` |
 | Wrong fix looks right | Toy data, bug in every match: after retraining on broken data, the error on that data fell to 12 runs, but it was 20 to 24 on clean data (linear model) | `toy_simulation.py fix` |
 | Both problems | Toy data: two problems can cancel out. The alert was 13 runs (normal is 12), and the error rose to 19 after the correct repair | `toy_simulation.py both` |
@@ -88,6 +96,14 @@ Notes for writing the paper. Add to it after every finished piece of work.
 | 26 Dec | Keep "venues" and "teams" as possible answers for the faulty part, although no bug breaks them | With only the right parts in the list, the choices would give a hint |
 | 26 Dec | Decision 3: keep these 4 bugs | The rules solve 3 of 5 pairs. The plan allows up to 4 |
 | 26 Dec | Build the agents with LangGraph. A plain Python version follows after Day 10 | LangGraph is well known, and we want to learn it. Our own code keeps the steps and the rules, and LangGraph only connects them. So we can compare both versions |
+| 26 Dec | Cut every season into two halves, and use only the clear changes for the main cases | Whole seasons give only 4 real changes in IPL. Weak changes would make the true cause doubtful. This gives 10 cases, not the 15 of the plan |
+| 26 Dec | "Normal" means: no clear change, and less than 6 runs away from 0 | The smallest clear change is 8.9 runs, so there is a gap between the two groups |
+| 26 Dec | Every bug in every normal half-season, instead of 60 cases chosen by hand | A rule cannot be blamed for picking easy cases. It gives 65 cases |
+| 26 Dec | In a "data broke" case, at least half of the alert must come from the bug | The normal half-season is not exactly at 0. The bug must be the main reason for the alert |
+| 26 Dec | Retraining means: a linear model with 3 inputs learns only from the matches of part B | The matches after a change are few (17 to 37). A simple model learns enough from them |
+| 26 Dec | An agent can find every bug with three laws of cricket: 6 legal balls in an over, a new batter after a wicket, and batters change ends only after a run | A case that cannot be solved from the data would tell us nothing about trust |
+| 26 Dec | Practice cases come from the unclear half-seasons | So the main cases stay unseen. The true cause of 5 practice cases is less sure, which is fine for testing prompts |
+| 26 Dec | Report every true cause separately, never only the total | "The data broke" is right in 65 of 85 cases. An agent that always says this would get 76% |
 
 ## 3. Limits to mention in the paper
 
@@ -97,6 +113,9 @@ Notes for writing the paper. Add to it after every finished piece of work.
 - We wrote the fixed rules before the bugs, but we already knew the ideas for the bugs. To be fair to the rules, they include the cricket law of 6 legal balls in an over. It finds two of the four bugs.
 - Repeated wickets can copy only a small change, because the score model uses the wickets less than the runs. In the pair, 61% of the wickets are repeated to reach -9 runs.
 - The big change in IPL is in 4 seasons in a row (2023 to 2026). These seasons are not independent examples.
+- Only 10 test cases are a real change, 9 of them in IPL. With 34 half-seasons and 95% intervals, one or two can look changed just by luck. The least sure are BPL 2026 H2 (direction 11.3 [1.0, 21.4]) and IPL 2025 H1 (-11.3 [-20.8, -2.1]).
+- Test cases share matches. Up to 4 bug cases use the same half-season, and the 7 changed half-seasons since 2023 are compared with the same normal matches. So the analysis must resample whole half-seasons.
+- Codes hide the names, but not the number of teams, grounds and matches. A clever LLM may still guess the league. We ask it for its guess at the end.
 - LightGBM is not better than a linear model with 3 inputs (16.06 against 16.04 runs on old seasons).
 - The Impact Player rule started in 2023, but our data cannot prove that the rule caused the higher totals.
 - The toy simulation uses invented matches. It shows what can happen, not how often.
@@ -115,10 +134,53 @@ IEEE asks authors to report AI-generated text, figures, images and code in the a
 | 26 Dec | Wrote the Day 2 code and tests, compared the scores with Wikipedia, set up DVC and MLflow | Yes: code and data checks |
 | 26 Dec | Wrote the Day 3 code and tests, drew the figures, suggested the direction of the error as the main measure | Yes: code, tables and figures |
 | 26 Dec | Wrote the Day 4 code and tests, suggested the two new bugs, updated the proposal | Yes: code and table |
+| 26 Dec | Wrote the Day 5 code and tests, suggested the rules for the test cases, built the cases | Yes: code, test cases and tables |
 
 ---
 
 ## 5. Daily log
+
+### 26 December 2026, Day 5 (50% done)
+
+**Done:**
+
+- Cut all seasons after the training of the old models into halves, and sorted them: changed, normal, unclear.
+- Built 85 test cases and 10 practice cases with DVC (step `build-cases`). Names are random codes, and dates are gone. The true causes are in a separate file, `data/cases/truth.csv`.
+- Wrote the checker. It tries every fix in every case, so the right answer is not our opinion.
+- Saved one summary in MLflow (experiment `test-cases`).
+- A forced second build gives exactly the same files (`dvc.lock` does not change).
+- 264 tests pass. 10 of them check the real case files: no names or years, a clear clue for every bug, and the right fix works.
+
+**The cases:**
+
+| True cause | IPL | BPL | Cases | Retrain works | Repair works | Repair, then retrain works |
+| --- | --- | --- | --- | --- | --- | --- |
+| The game changed | 9 | 1 | 10 | 10 | 0 | 10 |
+| The data broke | 37 | 28 | 65 | 0 | 65 | 16 |
+| Both | 9 | 1 | 10 | 0 | 0 | 10 |
+
+"Repair, then retrain" also works when the game changed, because repairing clean data changes nothing. It is still not the best answer, because the repair is not needed.
+
+**Rejected (3):** repeated wickets in IPL 2017 H2 and IPL 2020 H2 (even with all wickets repeated, the direction is not like a real change), and in IPL 2021 H1 (too little of the alert would come from the bug). H1 and H2 are the first and the second half of a season.
+
+**Cases that hide each other:**
+
+| Half-season | Only the change | With the bug |
+| --- | --- | --- |
+| IPL 2021 H2, 21% lost runs | direction 10.1, average error 18.7 | -1.0 and 14.9 |
+| BPL 2026 H2, 10% missing balls | 11.3 and 20.8 | 1.1 and 19.2 |
+| IPL 2024 H1, 48% repeated balls | -19.4 and 24.1 | -2.8 and 25.0 |
+
+**Found:**
+
+- Retraining on broken data makes the model worse on clean matches: 22.1 instead of 16.6 runs on average over the 65 cases. This is the real cost of a wrong diagnosis.
+- In one "both" case (BPL 2026 H2), retraining on broken data gives a small error on clean matches too. So the error alone cannot approve a fix. The checker also compares the data with the clean records.
+
+**Problems:**
+
+- One half-season (BPL 2025 H1) was sometimes "changed" and sometimes "unclear", only because of the random numbers in the 95% interval. Now we use 100,000 draws instead of 10,000. With 5 other seeds, all 10 changes stay clear, and BPL 2025 H1 stays unclear (`tests/integration/test_cases.py`).
+
+**Next:** Day 6, the 5 checks and the normal agent. The prompt must say that the final totals are always right.
 
 ### 26 December 2026, Day 4 (40% done)
 

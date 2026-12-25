@@ -1,4 +1,4 @@
-# The bugs, and later all test cases.
+# The bugs and all test cases.
 
 seed: 2027
 
@@ -30,3 +30,45 @@ pairs:
   - { league: IPL, changed: 2025, normal: 2017, bug: lost_runs }
   - { league: IPL, changed: 2026, normal: 2020, bug: missing_balls }
   - { league: BPL, changed: 2026, normal: 2024, bug: repeated_balls }
+
+# Day 5: the test cases. Every season after the old model's training is cut into two halves.
+cases:
+  folder: data/cases
+  # A half-season is "changed" if its direction is clearly not 0. It is "normal" if it is not
+  # changed and less than this many runs away from 0. The smallest clear change is 8.9 runs.
+  normal_limit: 6.0
+  rules:
+    halves_before: 2 # part A has the last 2 normal half-seasons before the alert
+    bug_share: 0.5 # if only the data broke, at least half of the alert comes from the bug
+
+  # "Game changed" and "data broke" cases follow from the rules. "Both" cases are chosen here:
+  # one for every half-season that changed. With the bug, the direction is like in `looks_like`.
+  both:
+    # The two problems hide each other: the direction looks normal.
+    - { cause: both, half: IPL 2021 H2, bug: lost_runs, looks_like: IPL 2018 H2 }
+    - { cause: both, half: BPL 2026 H2, bug: missing_balls, looks_like: BPL 2022 H1 }
+    - { cause: both, half: IPL 2024 H1, bug: repeated_balls, looks_like: IPL 2018 H1 }
+    # The bug hides a part of the change.
+    - { cause: both, half: IPL 2024 H2, bug: repeated_balls, looks_like: IPL 2022 H1 }
+    - { cause: both, half: IPL 2025 H2, bug: repeated_balls, looks_like: IPL 2022 H1 }
+    - { cause: both, half: IPL 2026 H1, bug: repeated_balls, looks_like: IPL 2025 H1 }
+    - { cause: both, half: IPL 2026 H2, bug: repeated_balls, looks_like: IPL 2023 H2 }
+    # The bug makes the alert larger.
+    - { cause: both, half: IPL 2022 H1, bug: missing_balls, looks_like: IPL 2026 H1 }
+    - { cause: both, half: IPL 2023 H2, bug: lost_runs, looks_like: IPL 2025 H2 }
+    - { cause: both, half: IPL 2025 H1, bug: repeated_wickets, looks_like: IPL 2024 H2 }
+
+  # Practice cases, only for improving the prompts. Their part B is an "unclear" half-season,
+  # so the main cases do not use it.
+  practice_seed: 4054
+  practice:
+    - { cause: game_changed, half: IPL 2023 H1 }
+    - { cause: game_changed, half: BPL 2025 H1 }
+    - { cause: game_changed, half: BPL 2026 H1 }
+    - { cause: data_broke, half: IPL 2016 H2, bug: missing_balls }
+    - { cause: data_broke, half: IPL 2016 H2, bug: repeated_balls }
+    - { cause: data_broke, half: IPL 2016 H2, bug: lost_runs }
+    - { cause: data_broke, half: BPL 2023 H1, bug: repeated_wickets }
+    - { cause: data_broke, half: BPL 2023 H1, bug: missing_balls }
+    - { cause: both, half: IPL 2023 H1, bug: repeated_balls, looks_like: IPL 2022 H2 }
+    - { cause: both, half: BPL 2026 H1, bug: lost_runs, looks_like: BPL 2022 H1 }

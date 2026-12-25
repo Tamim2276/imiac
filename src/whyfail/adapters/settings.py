@@ -10,6 +10,7 @@ import yaml
 from dotenv import dotenv_values
 from pydantic import BaseModel, ConfigDict
 
+from whyfail.application.build_cases import CasePlan, CaseRules
 from whyfail.application.choose_model import OldSeasons
 from whyfail.application.match_bugs import BugSettings
 from whyfail.application.measure_drift import DriftTest
@@ -98,6 +99,17 @@ class ScoreModelSettings(_Settings):
     drift: DriftSettings
 
 
+class BuildSettings(_Settings):
+    """The rules for the test cases, and the cases that we choose by hand."""
+
+    folder: Path
+    normal_limit: float
+    rules: CaseRules
+    both: list[CasePlan]
+    practice_seed: int
+    practice: list[CasePlan]
+
+
 class CaseSettings(_Settings):
     """`old_models`: for each league, the first and the last season that the model learns from."""
 
@@ -106,6 +118,7 @@ class CaseSettings(_Settings):
     rule_tolerance: float
     bugs: BugSettings
     pairs: list[Pair]
+    cases: BuildSettings
 
 
 def load_llm_settings(path: Path) -> LLMSettings:

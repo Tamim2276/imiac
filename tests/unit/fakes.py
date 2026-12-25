@@ -1,5 +1,6 @@
 """Fake LLMs, models, runs and matches for the tests: fast, free, and always the same."""
 
+import itertools
 from collections.abc import Mapping, Sequence
 from datetime import date
 
@@ -135,31 +136,42 @@ def make_seasons(still_to_come: dict[int, int], matches: int = 20) -> pd.DataFra
 
 
 def make_balls_table(matches: Sequence[str], overs: int = 10) -> pd.DataFrame:
-    """Random balls. Every over has 6 legal balls, and its third ball is always a wide."""
-    names = ["match", "over", "ball"]
-    order = pd.MultiIndex.from_product([matches, range(1, overs + 1), range(1, 8)], names=names)
-    balls = order.to_frame(index=False)
+    """Random balls that follow the laws of cricket.
+
+    Every over has 6 legal balls, and its third ball is always a wide. The batters change ends
+    after 1 run and at the end of an over. A wicket brings a new batter.
+    """
+    shape = (len(matches), overs, 7)
     rng = np.random.default_rng(5)
-    legal = balls["ball"] != 3
-    wicket = legal & (rng.random(len(balls)) < 0.06)
-    already_out = wicket.groupby(balls["match"]).cumsum() - wicket
-    return balls.assign(
-        batter=[f"bat{number}" for number in already_out + balls["over"] % 2],
-        bowler=[f"bowl{over % 5}" for over in balls["over"]],
-        runs=np.where(legal, rng.choice([0, 0, 1, 1, 2, 4, 6], len(balls)), 1),
-        extras=np.where(legal, 0, 1),
-        legal=legal,
-        wicket=wicket,
-    )
+    scores, dangers = rng.choice([0, 0, 1, 1, 2, 4, 6], shape), rng.random(shape)
+    rows = []
+    for number, match in enumerate(matches):
+        batter, partner, newest = 0, 1, 1
+        for over, ball in itertools.product(range(overs), range(7)):
+            wide = ball == 2
+            wicket = not wide and dangers[number, over, ball] < 0.06
+            runs = 1 if wide else 0 if wicket else int(scores[number, over, ball])
+            names = f"bat{batter}", f"bowl{over % 5}"
+            rows.append((match, over + 1, ball + 1, *names, runs, int(wide), not wide, wicket))
+            if wicket:
+                newest += 1
+                batter = newest
+            if (runs == 1 and not wide) != (ball == 6):
+                batter, partner = partner, batter
+    return pd.DataFrame(rows, columns=["match", *BallRecord._fields])
 
 
-def make_matches(still_to_come: Mapping[int, int], matches: int = 20) -> Matches:
-    """Matches with their balls. In every season, exactly the same runs come after 10 overs."""
+def make_matches(still_to_come: Mapping[int, int], matches: int = 20, luck: int = 0) -> Matches:
+    """Matches with their balls. In every season, the same runs come after 10 overs.
+
+    With luck, every second match gets more runs and the others fewer.
+    """
     seasons = {f"{season}-{n:02}": season for season in still_to_come for n in range(matches)}
     balls = make_balls_table(list(seasons))
     innings = state_after_10(balls).reset_index()
     season = innings["match"].map(seasons)
     day = pd.to_timedelta(innings.index % matches, unit="D")
+    good_or_bad = np.where(innings.index % 2, luck, -luck)
     return Matches(
         innings.assign(
             league="IPL",
@@ -171,7 +183,7 @@ def make_matches(still_to_come: Mapping[int, int], matches: int = 20) -> Matches
             venue_average=160.0,
             batting_average=160.0,
             bowling_average=160.0,
-            total=innings["runs_10"] + season.map(still_to_come),
+            total=innings["runs_10"] + season.map(still_to_come) + good_or_bad,
         ),
         balls,
     )

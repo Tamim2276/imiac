@@ -141,8 +141,8 @@ stages:
     deps:
     - path: configs/cases.yaml
       hash: md5
-      md5: 5a3112c8ca43fd107c24bcfcc6292573
-      size: 1255
+      md5: 8cdf1b73f6940786e41ad46a156aac37
+      size: 3785
     - path: configs/score_model.yaml
       hash: md5
       md5: f21d00621b58d1a70f9d5929cf711d85
@@ -169,8 +169,8 @@ stages:
       size: 1669
     - path: src/whyfail/application/match_bugs.py
       hash: md5
-      md5: 0d6659354da269e31cbcf06b033b7593
-      size: 2555
+      md5: 70a179b7a608e15412955b6866e722f8
+      size: 3157
     - path: src/whyfail/application/score_errors.py
       hash: md5
       md5: 2e5ca5183bf118ac320a152249f03367
@@ -200,3 +200,112 @@ stages:
       hash: md5
       md5: d84f0040c9a0b2deaa0e9c9cd969db12
       size: 759
+  build-cases:
+    cmd: whyfail build-cases
+    deps:
+    - path: configs/cases.yaml
+      hash: md5
+      md5: 8cdf1b73f6940786e41ad46a156aac37
+      size: 3785
+    - path: configs/score_model.yaml
+      hash: md5
+      md5: f21d00621b58d1a70f9d5929cf711d85
+      size: 1436
+    - path: data/processed/balls.parquet
+      hash: md5
+      md5: eef5f2c122cf3700521155a567de2129
+      size: 541930
+    - path: data/processed/innings.parquet
+      hash: md5
+      md5: 78ff7ff5bafd177b0bc87df517478a84
+      size: 41480
+    - path: src/whyfail/adapters/case_files.py
+      hash: md5
+      md5: fc85bd6c52bdd5c5fcb4b4c7ceb93f37
+      size: 1722
+    - path: src/whyfail/adapters/parquet_store.py
+      hash: md5
+      md5: 1c0ae2a03d449670625403a507beee22
+      size: 666
+    - path: src/whyfail/adapters/score_models.py
+      hash: md5
+      md5: 71fb84b1e2576f4798ca312a6fc02c26
+      size: 1410
+    - path: src/whyfail/application/build_cases.py
+      hash: md5
+      md5: 7bc17f47f5e627d55c28693fc7176768
+      size: 8358
+    - path: src/whyfail/application/case_report.py
+      hash: md5
+      md5: 78dcc65364e22b788a50b48dfaa88812
+      size: 2932
+    - path: src/whyfail/application/check_fix.py
+      hash: md5
+      md5: 62dc5cf5484cc5d2019e7b5b99b7137b
+      size: 2868
+    - path: src/whyfail/application/half_seasons.py
+      hash: md5
+      md5: 1d7a1d9b56298a30e04fbf90102b224a
+      size: 4453
+    - path: src/whyfail/application/leagues.py
+      hash: md5
+      md5: e6a28248ed8647b6a96b806f8f0f82ae
+      size: 1669
+    - path: src/whyfail/application/match_bugs.py
+      hash: md5
+      md5: 70a179b7a608e15412955b6866e722f8
+      size: 3157
+    - path: src/whyfail/application/score_errors.py
+      hash: md5
+      md5: 2e5ca5183bf118ac320a152249f03367
+      size: 786
+    - path: src/whyfail/domain/bugs.py
+      hash: md5
+      md5: aaac5615de016828430f4adb37fa6b04
+      size: 2275
+    - path: src/whyfail/domain/cases.py
+      hash: md5
+      md5: 0af95bd500c6a0aabeb33f6487539c6c
+      size: 1312
+    - path: src/whyfail/domain/causes.py
+      hash: md5
+      md5: 6214d287482e08b9002fcb0504d86b6d
+      size: 1312
+    - path: src/whyfail/domain/features.py
+      hash: md5
+      md5: 4f6f784e617a073e2b5eb270b50f5903
+      size: 1693
+    - path: src/whyfail/domain/hidden_names.py
+      hash: md5
+      md5: 82c445962933df83e8c8af4c985a2e47
+      size: 2107
+    - path: src/whyfail/domain/innings.py
+      hash: md5
+      md5: 569ba674cf7e34bd35c075c9016fe50b
+      size: 1709
+    - path: src/whyfail/domain/intervals.py
+      hash: md5
+      md5: 13a03941e73fa2efc1bbdef50e067eb3
+      size: 560
+    - path: src/whyfail/domain/measures.py
+      hash: md5
+      md5: ef7f4f02a300cc47e09a524ef1c4b762
+      size: 2297
+    outs:
+    - path: data/cases
+      hash: md5
+      md5: f2e298026a0d35840469c0b9efa98b8c.dir
+      size: 2391011
+      nfiles: 191
+    - path: results/tables/cases.csv
+      hash: md5
+      md5: 3c869631bf2570a018e8a8fdbeca4e24
+      size: 969
+    - path: results/tables/half_seasons.csv
+      hash: md5
+      md5: 5915b44ae7c162d55b5d02a946936397
+      size: 1862
+    - path: results/tables/rejected_cases.csv
+      hash: md5
+      md5: 1901885a0e99c3cce0bbc0081e2b2979
+      size: 262
