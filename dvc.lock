@@ -1,0 +1,50 @@
+schema: '2.0'
+stages:
+  prepare-data:
+    cmd: whyfail prepare-data
+    deps:
+    - path: configs/data.yaml
+      hash: md5
+      md5: 40e132b775a851032fd020216dd1e936
+      size: 2821
+    - path: data/raw/bpl_json.zip
+      hash: md5
+      md5: f52f80af65d546353b9de7acfe3063ed
+      size: 2001357
+    - path: data/raw/ipl_json.zip
+      hash: md5
+      md5: 2c2b1ed7620c6b71b989cda19ece6665
+      size: 5214168
+    - path: src/whyfail/adapters/cricsheet_source.py
+      hash: md5
+      md5: fb1cd776dad02578ea7f7fa868b3cee8
+      size: 3063
+    - path: src/whyfail/adapters/parquet_store.py
+      hash: md5
+      md5: 1c0ae2a03d449670625403a507beee22
+      size: 666
+    - path: src/whyfail/application/prepare_data.py
+      hash: md5
+      md5: b9913c9d11695e3625892cdb4efe34f9
+      size: 6344
+    - path: src/whyfail/domain/innings.py
+      hash: md5
+      md5: 2452a89e3c7d029599ac95d488136391
+      size: 1485
+    outs:
+    - path: data/processed/balls.parquet
+      hash: md5
+      md5: eef5f2c122cf3700521155a567de2129
+      size: 541930
+    - path: data/processed/innings.parquet
+      hash: md5
+      md5: 78ff7ff5bafd177b0bc87df517478a84
+      size: 41480
+    - path: results/tables/matches_kept.csv
+      hash: md5
+      md5: 47d5cf5698ba447a247dd7434afce6e8
+      size: 93
+    - path: results/tables/season_averages.csv
+      hash: md5
+      md5: 123644b491e2f479095168664647faa0
+      size: 908

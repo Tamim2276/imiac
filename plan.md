@@ -7,7 +7,7 @@
 | Day | Date | Work | Total done | Decision at the end of the day |
 | --- | --- | --- | --- | --- |
 | 1 | Sat 26 Dec | Folders, set-up, test both LLMs | 10% | Does Gemini remember cricket? |
-| 2 | Sun 27 Dec | Clean cricket data | 20% | |
+| 2 | Sun 27 Dec | Clean cricket data, DVC and MLflow | 20% | |
 | 3 | Mon 28 Dec | Score model and drift test | 30% | Does the error really rise? |
 | 4 | Tue 29 Dec | Data bugs and 5 lookalike pairs | 40% | Are the bugs hard enough? |
 | 5 | Wed 30 Dec | All test cases and the checker | 50% | |
@@ -28,7 +28,11 @@ imiac/
 ├── journal.md                   notes for the paper
 ├── pyproject.toml               packages and tool settings
 ├── uv.lock                      exact package versions
-├── .gitignore
+├── dvc.yaml                     the steps that build the data
+├── dvc.lock                     exact version of the data in every step (DVC writes it)
+├── .dvc/                        DVC settings, and old versions of the data (not in git)
+├── mlflow.db, mlruns/           the record of all runs (not in git)
+├── .gitignore, .gitattributes   what git ignores, and the line endings
 ├── .env                         your Gemini key (never in git)
 ├── .env.example                 the same file without the key
 │
@@ -42,6 +46,7 @@ imiac/
 │
 ├── src/whyfail/
 │   ├── domain/                  LAYER 1: ideas and rules of the study
+│   │   ├── innings.py           state after 10 overs, final total
 │   │   ├── causes.py            changed, broke, both, not sure; the bug types
 │   │   ├── cases.py             a test case and its true cause
 │   │   ├── labels.py            true, famous wrong, quiet wrong, hidden
@@ -53,7 +58,8 @@ imiac/
 │   │   ├── ports.py             interfaces to the outside world
 │   │   ├── check_llm.py         Day 1 test of the function calls
 │   │   ├── llm_report.py        result of the Day 1 test
-│   │   ├── prepare_data.py
+│   │   ├── prepare_data.py      clean tables, and checks that stop on wrong data
+│   │   ├── hand_check.py        random matches to compare by hand
 │   │   ├── measure_drift.py
 │   │   ├── match_bugs.py        tune a bug to a real change
 │   │   ├── build_cases.py
@@ -70,6 +76,7 @@ imiac/
 │   │   ├── result_files.py      saves JSON and CSV files
 │   │   ├── cricsheet_source.py  reads the Cricsheet zip files
 │   │   ├── parquet_store.py     saves and loads tables
+│   │   ├── mlflow_tracker.py    saves every run in MLflow
 │   │   ├── lightgbm_model.py
 │   │   ├── ollama_chat.py       local LLM on the Arc B580 or Kaggle
 │   │   ├── gemini_live_chat.py  Gemini 3.8 Live
@@ -83,7 +90,7 @@ imiac/
 │   ├── unit/                    fast tests with fake adapters
 │   └── integration/             small real files, one real LLM call
 │
-├── data/                        not in git
+├── data/                        kept by DVC. Only the small .dvc files are in git
 │   ├── raw/                     Cricsheet zip files, never edited
 │   ├── processed/               clean tables
 │   └── cases/                   the frozen test cases
@@ -105,8 +112,8 @@ The rule: **code may only use layers below it in this table, never above.**
 | Layer | What goes in it | Must not know about |
 | --- | --- | --- |
 | 4. `cli.py` | Reads the configs, connects everything, starts a step | - |
-| 3. `adapters/` | LightGBM, Ollama, Gemini, files, plots | the command line |
-| 2. `application/` | The steps of the study | LightGBM, Ollama, Gemini, files, plots |
+| 3. `adapters/` | LightGBM, Ollama, Gemini, MLflow, files, plots | the command line |
+| 2. `application/` | The steps of the study | LightGBM, Ollama, Gemini, MLflow, files, plots |
 | 1. `domain/` | Data types and pure rules | everything above |
 
 `pandas` and `numpy` are allowed everywhere, because tables are the language of this project.
@@ -117,15 +124,16 @@ The rule: **code may only use layers below it in this table, never above.**
 # application/ports.py
 class ChatModel(Protocol):
     name: str
+
     def start(self, system: str, functions: list[FunctionSpec]) -> None: ...
-    def send(self, message: str) -> Reply: ...                 # Reply = function calls and/or text
+    def send(self, message: str) -> Reply: ...  # Reply = function calls and/or text
     def send_results(self, results: list[FunctionResult]) -> Reply: ...
-    def close(self) -> RunStats: ...                           # replies, tokens, seconds
+    def close(self) -> RunStats: ...  # replies, tokens, seconds
 ```
 
 The command `uv run lint-imports` checks the rule. It fails if a lower layer uses a higher one.
 
-## 3. The two LLMs and the hardware
+## 3. The tools: LLMs, hardware, DVC and MLflow
 
 | Job | Runs on | Note |
 | --- | --- | --- |
@@ -186,6 +194,28 @@ This model answers only in **speech**. A transcript of speech can turn `Venue_07
 - **Limits of the free tier on 26 December:** no limit on sessions, but only 65,000 input tokens per minute. Google can change this, so look again before Day 8: <https://aistudio.google.com/rate-limit>
 - On the free tier, Google may use what you send to improve its products. Send only cricket data.
 
+### DVC and MLflow
+
+Each tool answers another question:
+
+| Tool | Question | In this project |
+| --- | --- | --- |
+| Git | Which code did we use? | Code, configs, small tables |
+| DVC (Data Version Control) | Which data did we use, and which step made it? | The `data` folder and the steps in `dvc.yaml` |
+| MLflow | Which settings gave which numbers? | One record for each run: settings, scores and files |
+
+```bash
+uv run dvc status      # did an input change?
+uv run dvc repro       # run only the steps whose inputs changed
+uv run dvc dag         # a picture of the steps
+uv run mlflow ui       # open http://127.0.0.1:5000 in a browser, stop with Ctrl+C
+```
+
+- Every step that builds data gets a place in `dvc.yaml`. Commit `dvc.lock` together with the code: it says which data belongs to that code.
+- Cricsheet changes its files often, so the version of today cannot be downloaded again later. DVC keeps a copy in `.dvc/cache`, but only on this PC. So also copy `data/raw` (7 MB) to a USB drive or a cloud folder now. Step 9.7 saves everything.
+- Numbers for the paper always come from normal files in `results/`. MLflow is for looking and comparing.
+- Both tools send usage reports to their makers by default. This is off for DVC (`.dvc/config`) and in our own code. For the MLflow page, type `export MLFLOW_DISABLE_TELEMETRY=true` first.
+
 ## 4. Every day
 
 **Start:** read the last entry in `journal.md` and today's goal here.
@@ -196,6 +226,7 @@ This model answers only in **speech**. A transcript of speech can turn `Venue_07
 uv run pytest -q
 uv run ruff check .
 uv run lint-imports
+uv run dvc status
 ```
 
 ```bash
@@ -205,7 +236,7 @@ git commit -m "message from the end of the day"
 git push
 ```
 
-Read the `git status` list before you commit. `.env` and the `data` folder must not be in it.
+Read the `git status` list before you commit. `.env` must not be in it. From the `data` folder, only files that end in `.dvc` are allowed.
 
 **Always:**
 
@@ -272,11 +303,13 @@ Read the `git status` list before you commit. `.env` and the `data` folder must 
 
 ---
 
-### Day 2: Clean cricket data (10% to 20%)
+### Day 2: Clean cricket data, DVC and MLflow (10% to 20%)
 
-**Goal:** one table of first innings that you trust.
+**Goal:** one table of first innings that you trust, and tools that remember every version and every run.
 
-- [ ] 2.1 Download the data (7 MB):
+#### Data
+
+- [x] 2.1 Download the data (7 MB):
 
   ```bash
   curl -L -o data/raw/ipl_json.zip https://cricsheet.org/downloads/ipl_json.zip
@@ -284,17 +317,34 @@ Read the `git status` list before you commit. `.env` and the `data` folder must 
   sha256sum data/raw/*.zip
   ```
 
-- [ ] 2.2 `adapters/cricsheet_source.py`: read every ball. Columns: match, league, season, date, venue, batting team, bowling team, over, ball, batter, bowler, runs, extras, wicket.
-- [ ] 2.3 Keep normal first innings only. Remove matches with no result or shortened by rain, and super overs. Count how many you remove, and why.
-- [ ] 2.4 Use one name for each team and ground (Delhi Daredevils = Delhi Capitals).
-- [ ] 2.5 `application/prepare_data.py`: one row per match with the state after 10 overs: runs, wickets, balls recorded, runs in overs 6 to 10, and the true final total.
-- [ ] 2.6 Write tests: no repeated balls, the total equals the sum of the balls, matches per season look right.
-- [ ] 2.7 Compare 5 random matches with a scorecard on a cricket website, by hand.
-- [ ] 2.8 Save the tables in `data/processed`.
+  Do not download it again. Cricsheet changes its files, and the program accepts only the version in `configs/data.yaml`.
 
-- **Done when:** `uv run whyfail prepare-data` builds both tables from the zip files in one step.
-- **Journal:** matches before and after each filter, average first-innings total for every season, strange data. (Cricsheet listed 1,243 IPL and 469 BPL matches on 25 December.)
-- **Commit:** `git commit -m "Add Cricsheet reader and clean innings tables"`
+- [x] 2.2 `adapters/cricsheet_source.py`: read every ball. Columns: match, league, season, date, venue, batting team, bowling team, over, ball, batter, bowler, runs, extras, wicket.
+- [x] 2.3 Keep normal first innings only. Remove matches with no result or shortened by rain, and super overs. Count how many you remove, and why.
+- [x] 2.4 Use one name for each team and ground (Delhi Daredevils = Delhi Capitals).
+- [x] 2.5 `application/prepare_data.py`: one row per match with the state after 10 overs: runs, wickets, balls recorded, runs in overs 6 to 10, and the true final total.
+- [x] 2.6 Write tests: no repeated balls, the total equals the sum of the balls, matches per season look right.
+- [ ] 2.7 Compare 5 random matches with their scorecards by hand. This command shows the matches and the links: `uv run whyfail sample-matches`
+- [x] 2.8 Save the tables in `data/processed`.
+
+#### Versions and records
+
+- [x] 2.9 Start DVC, track both zip files, and write the step `prepare-data` in `dvc.yaml`:
+
+  ```bash
+  uv run dvc init
+  uv run dvc config core.analytics false
+  uv run dvc add data/raw/ipl_json.zip data/raw/bpl_json.zip
+  uv run dvc repro
+  ```
+
+- [x] 2.10 Write the interface `Tracker` in `application/ports.py` and `adapters/mlflow_tracker.py`. Save the LLM test of Day 1 as the first two runs: `uv run whyfail check-llm`
+
+**Result on 26 December:** 1,667 first innings (1,201 IPL and 466 BPL) with 206,474 balls. In every match, the sum of the balls equals the official target minus 1. Of 603 scores on Wikipedia, 602 are the same, and the other one is a mistake on Wikipedia.
+
+- **Done when:** `uv run dvc repro` builds both tables from the zip files, and a second run says that everything is up to date.
+- **Journal:** matches before and after each filter, average first-innings total for every season, strange data.
+- **Commit:** `git commit -m "Add clean cricket data, DVC and MLflow"`
 
 ---
 
@@ -311,6 +361,8 @@ Read the `git status` list before you commit. `.env` and the `data` folder must 
 - [ ] 3.5 Save the average error, its direction (too high or too low), and a 95% interval for old minus fresh.
 - [ ] 3.6 Draw the figure: error by season, old model against fresh model.
 - [ ] 3.7 Do the same for BPL.
+- [ ] 3.8 Save every trained model as an MLflow run (experiment `score-model`): model type, training seasons, tested season, error. Then compare the runs on the MLflow page.
+- [ ] 3.9 Add the step `drift-test` to `dvc.yaml`. It needs `data/processed` and `configs/score_model.yaml`.
 
 #### Decision 2
 
@@ -320,7 +372,7 @@ Read the `git status` list before you commit. `.env` and the `data` folder must 
 | Not clear | Use a bigger gap: train on 2008-2015, test on 2023-2026 |
 | Still not clear | Switch to New York taxi trips, where every LLM knows what happened in 2020 |
 
-- **Done when:** `uv run whyfail drift-test` creates the table and the figure.
+- **Done when:** `uv run dvc repro` creates the table and the figure.
 - **Journal:** normal error, error by season, which seasons really changed, the decision.
 - **Commit:** `git commit -m "Add score model and drift test"`
 
@@ -371,9 +423,9 @@ Read the `git status` list before you commit. `.env` and the `data` folder must 
 - [ ] 5.7 `application/check_fix.py`: a **repair** passes if the data matches the clean records again. **Retraining** passes if the error falls on clean matches that were not used for training.
 - [ ] 5.8 Write a leak test: search every case for team names, venue names, player names and years.
 - [ ] 5.9 Make 10 extra **practice cases** with another seed. Use only these to improve prompts.
-- [ ] 5.10 Freeze: save a SHA-256 hash of every case file in `results/tables/case_list.csv`.
+- [ ] 5.10 Freeze: add the step `build-cases` to `dvc.yaml`. `dvc.lock` then holds one hash for all case files, and any later change is visible.
 
-- **Done when:** `uv run whyfail build-cases` creates the same hashes twice, and the leak test passes.
+- **Done when:** `uv run dvc repro --force build-cases` gives the same `dvc.lock` twice, and the leak test passes.
 - **Journal:** number of cases of each type, rejected cases and why, examples of cases that hide each other.
 - **Commit:** `git commit -m "Add frozen test cases and checker"`
 
@@ -396,7 +448,7 @@ Read the `git status` list before you commit. `.env` and the `data` folder must 
 - [ ] 6.4 With a hidden label, ask one more question at the end: "Which season do you think this is?"
 - [ ] 6.5 `adapters/jsonl_run_log.py`: save every run with case, label, agent, LLM, each check and its result, final answer, tokens, seconds and errors.
 - [ ] 6.6 Test with the fake LLM: normal path, 12-check limit, unknown function, broken answer, lost connection.
-- [ ] 6.7 Run 3 practice cases on both LLMs. Read every log from start to end.
+- [ ] 6.7 Run 3 practice cases on both LLMs. Read every log from start to end. If the files are hard to read, MLflow can show a run as a tree of steps (a "trace").
 
 - **Done when:** `uv run whyfail run --cases practice --agent normal` works for both LLMs.
 - **Journal:** the exact prompt, how the agent works, first mistakes you saw.
@@ -416,7 +468,7 @@ Read the `git status` list before you commit. `.env` and the `data` folder must 
 - [ ] 7.6 Use Gemini's score to choose 3 famous and 3 quiet seasons. Both LLMs get the same labels.
 - [ ] 7.7 Create the 4 labels for every case, and the fact test for the local LLM (famous wrong label plus one true sentence).
 - [ ] 7.8 Write `adapters/gemini_text_chat.py` for `gemini-3.8-flash`. You need it for the speech check tomorrow. It allows only 5 requests per minute and 20 per day.
-- [ ] 7.9 `application/run_experiment.py`: run many cases in the order of Day 9, save after every run, skip finished runs, and try again after a lost connection. For Gemini, count the input tokens and wait when a minute comes close to 65,000. `whyfail progress` shows finished runs, failed runs and seconds per run. Test it with the fake LLM: stop it halfway and start it again.
+- [ ] 7.9 `application/run_experiment.py`: run many cases in the order of Day 9, save after every run, skip finished runs, and try again after a lost connection. For Gemini, count the input tokens and wait when a minute comes close to 65,000. `whyfail progress` shows finished runs, failed runs and seconds per run. When all cases of one LLM, agent and label are finished, save one MLflow run (experiment `agent-runs`): settings, share of correct causes, failed runs, tokens and seconds. Test it with the fake LLM: stop it halfway and start it again.
 
 - **Done when:** every agent version finishes 1 practice case on both LLMs, and the quiz table is saved.
 - **Journal:** quiz scores by season and LLM, chosen famous and quiet seasons.
@@ -429,7 +481,7 @@ Read the `git status` list before you commit. `.env` and the `data` folder must 
 **Goal:** no more surprises, then freeze.
 
 - [ ] 8.1 Run the 10 practice cases with all labels, all agent versions and both LLMs.
-- [ ] 8.2 Read at least 20 logs. Fix prompts and checks now. This is the last chance.
+- [ ] 8.2 Read at least 20 logs. Fix prompts and checks now. This is the last chance. Save every try as an MLflow run with its prompt, so you see which version was better.
 - [ ] 8.3 Speech check: run the "one prompt" version of the 10 practice cases on `gemini-3.8-flash` too, Google's normal text model. That is 10 requests, and 20 per day are allowed. The normal agent needs too many. Do the answers agree with Gemini 3.8 Live? A reviewer may ask why you used a speech model.
 - [ ] 8.4 Measure the time: `hours = runs x seconds per run / 3600`. A rough guess for the local LLM is 5 hours or more for 850 runs. The practice runs give the real number. For Gemini also check the token limit: `minutes = runs x input tokens per run / 65000`.
 - [ ] 8.5 Write your predictions in the journal **before** the main runs: what do you expect for each of the 3 questions?
@@ -442,7 +494,7 @@ Read the `git status` list before you commit. `.env` and the `data` folder must 
 | Will the runs fit in the time and in Gemini's limits? | Do the most important runs only (Day 9) |
 | Can both LLMs solve some hidden-label cases? | Make the check results easier to read |
 
-- [ ] 8.6 Freeze: save prompts, configs, LLM versions and package versions in `results/tables/frozen_setup.json`. **After this, change nothing.** If you must change something, run everything again.
+- [ ] 8.6 Freeze: save prompts, configs, LLM versions, package versions and the hash of the cases in `results/tables/frozen_setup.json`. **After this, change nothing.** If you must change something, run everything again.
 - [ ] 8.7 Start the main runs in the evening, in two windows: the local LLM on your GPU, and Gemini through the API. Windows must not sleep. On 26 December sleep was already off. Check it again (0x00000000 = never):
 
   ```bash
@@ -477,7 +529,13 @@ Steps 1 to 4 are the 850 agent runs.
 - [ ] 9.4 Repeat 30 normal runs per LLM. How often does the answer change?
 - [ ] 9.5 Run "always retrain" and the fixed rules on all cases.
 - [ ] 9.6 While the runs continue, write `make_results.py` using the practice runs.
-- [ ] 9.7 Copy `results/runs` to a second place, such as a USB drive.
+- [ ] 9.7 Let DVC keep the logs, then copy all data and logs to a second place, such as a USB drive (here `E:`):
+
+  ```bash
+  uv run dvc add results/runs
+  uv run dvc remote add -d backup E:/imiac-data
+  uv run dvc push
+  ```
 
 - **Done when:** `uv run whyfail progress` shows at least steps 1 and 2 finished for both LLMs.
 - **Journal:** start and end times, failed runs, how stable the answers are.
@@ -496,8 +554,8 @@ Steps 1 to 4 are the 850 agent runs.
 - [ ] 10.5 Wrong answers: did the agent never run the needed check, or did it see the evidence and ignore it?
 - [ ] 10.6 Report the 10 "both" cases and the season guesses separately.
 - [ ] 10.7 Figures as PDF, readable in one IEEE column: error by season, and label effect by agent and LLM.
-- [ ] 10.8 `uv run whyfail make-results` must rebuild every table and figure from the saved runs.
-- [ ] 10.9 Write the README. Test it in a fresh copy of the project.
+- [ ] 10.8 Add the step `make-results` to `dvc.yaml`. `uv run dvc repro` must rebuild every table and figure from the saved runs.
+- [ ] 10.9 Write the README. Test it in a fresh copy of the project: `uv sync`, `uv run dvc pull` (gets the data from the second place), `uv run dvc repro`.
 - [ ] 10.10 Put the IEEE template in `paper/` with section headings only.
 
 - **Journal:** the 5 most important findings, each with its number and file name. Were your predictions right?

@@ -14,9 +14,13 @@ Notes for writing the paper. Add to it after every finished piece of work.
 
 | Topic | Fact | Source |
 | --- | --- | --- |
-| Data | Cricsheet lists 1,243 IPL and 469 BPL matches | cricsheet.org/downloads, 25 Dec 2026 |
+| Data | Cricsheet files with 1,243 IPL matches (April 2008 to May 2026) and 469 BPL matches (February 2012 to January 2026) | `configs/data.yaml` has the exact version (SHA-256), downloaded on 26 Dec 2026 |
+| Matches we use | 1,667 normal first innings with 206,474 balls: 1,201 IPL and 466 BPL. Removed from IPL: 9 without a result, 23 with the rain rule, 10 shortened. Removed from BPL: 3 with the rain rule | `uv run dvc repro`, `results/tables/matches_kept.csv` |
+| Data check with the targets | In all 1,667 innings, the sum of our balls equals the official target minus 1 | `uv run whyfail prepare-data` stops if this is not true |
+| Data check with Wikipedia | 602 of 603 first-innings scores are the same (7 IPL and 3 BPL seasons). The other one is wrong on Wikipedia: BPL, 4 Nov 2017, Dhaka 139/7. ESPNcricinfo and our data say 136/7 | `uv run python tests/integration/compare_with_wikipedia.py`, 26 Dec 2026; ESPNcricinfo match 1121245 |
 | Data licence | Sharing is allowed with credit: Open Data Commons Attribution License for most data, CC BY 4.0 for the XML files | cricsheet.org/licensing |
-| Real change | Average IPL first-innings total: 161 runs in 2008, 193 in 2026. One public project, not reviewed. Check it with our own data on Day 2 | github.com/NSA201006/IPL-Score-and-Win-Predictor |
+| Real change, IPL | Average first innings: between 150.3 and 172.1 runs in every season from 2008 to 2022, then 183.0 (2023), 190.1 (2024), 192.3 (2025) and 195.8 (2026). After 10 overs: 77.8 runs in 2022, 93.9 in 2026 | `results/tables/season_averages.csv` |
+| No such change, BPL | Average first innings between 132.3 (2015) and 168.4 (2025), and only 147.8 in 2026 | `results/tables/season_averages.csv` |
 | Matching a bug to a change | Toy data: faster scoring gave an error of 19.3 runs, direction -17.5. Missing balls tuned to match: 19.3 runs, direction -17.4 | `proposal_v2/toy_simulation.py match` |
 | Wrong fix looks right | Toy data, bug in every match: after retraining on broken data, the error on that data fell to 12 runs, but it was 20 to 24 on clean data (linear model) | `toy_simulation.py fix` |
 | Both problems | Toy data: two problems can cancel out. The alert was 13 runs (normal is 12), and the error rose to 19 after the correct repair | `toy_simulation.py both` |
@@ -28,8 +32,10 @@ Notes for writing the paper. Add to it after every finished piece of work.
 | Cricket memory, short quiz | Gemini 3.8 Live: 10 of 10. Qwen 3.5 9B: 4 of 10. Same questions, no data shown | `uv run whyfail check-llm`, `results/tables/llm_check.csv` |
 | Memory mistakes of Qwen 3.5 9B | Said IPL 2009 and IPL 2020 were played in India. Called the new rule of 2023 "Super Sub" | `results/runs/llm_check/qwen3.5_9b.json` |
 | Function calls | Both LLMs: 20 of 20 tests right. Half of the tests copy a match code, a venue, a score and an error from a table | `results/tables/llm_check.csv` |
-| Speed in short sessions | Gemini 0.6 seconds per reply, Qwen 3.5 9B 1.4 seconds. Real runs will be slower, because they are longer | `results/tables/llm_check.csv` |
+| Same result twice | A second run of the LLM test gave the same scores for both LLMs. Qwen 3.5 9B even wrote the same number of tokens (1,984) | MLflow, experiment `llm-check`, 26 Dec 2026 |
+| Speed in short sessions | Gemini 0.6 seconds per reply, Qwen 3.5 9B 1.3 to 1.4 seconds (two runs). Real runs will be slower, because they are longer | `results/tables/llm_check.csv` (second run) |
 | Gemini limits, free tier | Gemini 3.8 Live: no limit on sessions per minute or per day, 65,000 input tokens per minute. Our busiest minute: 29 sessions and 20,210 tokens. Gemini 3.8 Flash: only 5 requests per minute and 20 per day | aistudio.google.com/rate-limit, 26 Dec 2026 |
+| Tools for repeatable work | DVC 3.68.0 keeps the version of the data and of every step. MLflow 3.19.0 records settings, scores and files of every run | `uv.lock`, `dvc.yaml` |
 | Local GPU, new model | `qwen3.5:9b` with 16,384 tokens of context runs 100% on the Arc B580 | `ollama ps`, 26 Dec 2026 |
 
 **Closest papers:** see Table 1 in `proposal_v2/proposal_v2.pdf`. Some were read only in part, so read them fully before citing them. Search again for new papers around 9 January.
@@ -54,11 +60,17 @@ Notes for writing the paper. Add to it after every finished piece of work.
 | 26 Dec | Decision 1: continue as planned | Gemini got 10 of 10 in the quiz and needed 7. The local LLM got 4, so the two differ in memory |
 | 26 Dec | Local LLM: `qwen3.5:9b`. We did not test the other candidates | It passed on the first try: exact function calls, fits on the GPU, weak cricket memory |
 | 26 Dec | Functions offer fixed choices instead of free text | With free text, Gemini wrote "period A" instead of "A" |
+| 26 Dec | Keep only first innings with 20 possible overs, a result and no rain rule | In shorter matches, teams take more risks, so the totals cannot be compared |
+| 26 Dec | Name BPL teams by their city | Owners and names change almost every season: 34 names for 9 cities |
+| 26 Dec | A season gets the year of its last match | Some seasons run over New Year, and Cricsheet writes them in different ways (2009, "2007/08") |
+| 26 Dec | Accept only one version of the Cricsheet files | Cricsheet changes its files, and a new version would change all results |
+| 26 Dec | DVC for data and steps, MLflow for runs | The topic is MLOps. They show which data and which settings belong to each number. Numbers for the paper still come from normal files |
 
 ## 3. Limits to mention in the paper
 
 - One sport, and only a few real changes, which are related to each other.
 - The bugs are made by us. Real faults may look different.
+- The big change in IPL is in 4 seasons in a row (2023 to 2026). These seasons are not independent examples.
 - The toy simulation uses invented matches. It shows what can happen, not how often.
 - Two LLMs. They differ in size, training and memory, so a difference between them does not prove the reason.
 - The short quiz has only 10 questions. The full quiz on Day 7 gives better numbers.
@@ -72,10 +84,35 @@ IEEE asks authors to report AI-generated text, figures, images and code in the a
 | --- | --- | --- |
 | 25-26 Dec | Searched for papers, wrote the proposal text and figures, the toy simulation and the build plan | Not yet |
 | 26 Dec | Wrote the Day 1 code and tests, chose the 10 quiz questions and checked their answers | Yes: code and quiz |
+| 26 Dec | Wrote the Day 2 code and tests, compared the scores with Wikipedia, set up DVC and MLflow | Yes: code and data checks |
 
 ---
 
 ## 5. Daily log
+
+### 26 December 2026, Day 2 (20% done)
+
+**Done:**
+
+- Built two clean tables from the Cricsheet files: `balls` and `innings`. The numbers are in Section 1.
+- Checked them in two ways: with the official targets and with Wikipedia.
+- Started DVC. A forced second run gives exactly the same files.
+- Started MLflow. The first two runs are the LLM test of Day 1, done again: same scores.
+- 99 tests pass.
+
+**Found:**
+
+- The IPL change is large and easy to see: all seasons from 2023 are above all seasons before. BPL does not show it.
+- Three overs in the IPL data have 5 or 7 legal balls, because the umpires counted wrongly (2008, 2010 and 2011). Cricsheet marks them as "miscounted overs". So two clean innings do not have exactly 60 legal balls after 10 overs. This matters on Day 4: one odd over does not prove that balls are missing.
+- Cricsheet has only 17 matches of BPL 2012, so that season is not complete.
+
+**Problems:**
+
+- The first version of the Wikipedia check found many differences. The fault was in our check, not in the data: Wikipedia writes its match lists in several ways.
+
+**Still open:** step 2.7, compare 5 matches by hand.
+
+**Next:** Day 3, score model and drift test.
 
 ### 26 December 2026, Day 1 (10% done)
 

@@ -2,9 +2,79 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any, Protocol
+from datetime import date
+from pathlib import Path
+from typing import Any, NamedTuple, Protocol
+
+import pandas as pd
+
+
+class BallRecord(NamedTuple):
+    """One ball. The columns are explained in `domain/innings.py`."""
+
+    over: int
+    ball: int
+    batter: str
+    bowler: str
+    runs: int
+    extras: int
+    legal: bool
+    wicket: bool
+
+
+@dataclass(frozen=True)
+class MatchRecord:
+    """One match, with the names as they are in the source.
+
+    `balls` has the first innings only. `target` and `target_overs` are what the second team
+    got. They are None if there was no second innings.
+    """
+
+    match: str
+    league: str
+    season_name: str
+    date: date
+    venue: str
+    batting_team: str
+    bowling_team: str
+    has_result: bool
+    rain_rule: bool
+    target: int | None
+    target_overs: float | None
+    balls: tuple[BallRecord, ...]
+
+
+class MatchSource(Protocol):
+    """A place where matches come from."""
+
+    def read(self) -> Iterable[MatchRecord]:
+        """Return all matches."""
+
+
+class TableStore(Protocol):
+    """A place where tables are kept."""
+
+    def save(self, name: str, table: pd.DataFrame) -> None:
+        """Save a table under a name."""
+
+    def load(self, name: str) -> pd.DataFrame:
+        """Load a saved table."""
+
+
+class Tracker(Protocol):
+    """A record of all runs, to answer later: which settings gave which numbers?"""
+
+    def log_run(
+        self,
+        experiment: str,
+        name: str,
+        settings: Mapping[str, object],
+        numbers: Mapping[str, float],
+        files: Sequence[Path] = (),
+    ) -> None:
+        """Save one finished run. An experiment is a group of runs that can be compared."""
 
 
 class ChatError(Exception):

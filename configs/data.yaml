@@ -1,0 +1,73 @@
+# Where the match data comes from, and which names mean the same team or ground.
+# Source: https://cricsheet.org/downloads/ (free to use, credit needed)
+
+# The program stops if a file is not exactly the one we used. A newer file changes all results.
+sources:
+  IPL:
+    file: data/raw/ipl_json.zip
+    sha256: 46ff2f5e41147510a55502e52ea8761b216a319974cad907d6ff2d8c2d4be495
+  BPL:
+    file: data/raw/bpl_json.zip
+    sha256: 1950777526c9dd8f2270f22ff8da389f789a34328bab407783d64fbcf148db3f
+
+processed_folder: data/processed
+
+# Cricsheet uses the match numbers of ESPNcricinfo, so every match has a scorecard there.
+scorecard_link: https://www.espncricinfo.com/ci/engine/match/{match}.html
+
+# Old name: name that we use. A name that is not in the list stays as it is.
+teams:
+  IPL:
+    Delhi Daredevils: Delhi Capitals
+    Kings XI Punjab: Punjab Kings
+    Rising Pune Supergiants: Rising Pune Supergiant
+    Royal Challengers Bangalore: Royal Challengers Bengaluru
+  # BPL teams get a new owner and a new name almost every season, so we use the city.
+  BPL:
+    Barisal Bulls: Barishal
+    Barisal Burners: Barishal
+    Fortune Barishal: Barishal
+    Chattogram Challengers: Chattogram
+    Chattogram Royals: Chattogram
+    Chittagong Kings: Chattogram
+    Chittagong Vikings: Chattogram
+    Comilla Victorians: Cumilla
+    Cumilla Warriors: Cumilla
+    Dhaka Capitals: Dhaka
+    Dhaka Dominators: Dhaka
+    Dhaka Dynamites: Dhaka
+    Dhaka Gladiators: Dhaka
+    Dhaka Platoon: Dhaka
+    Durdanto Dhaka: Dhaka
+    Minister Group Dhaka: Dhaka
+    Khulna Royal Bengals: Khulna
+    Khulna Tigers: Khulna
+    Khulna Titans: Khulna
+    Noakhali Express: Noakhali
+    Durbar Rajshahi: Rajshahi
+    Duronto Rajshahi: Rajshahi
+    Rajshahi Kings: Rajshahi
+    Rajshahi Royals: Rajshahi
+    Rajshahi Warriors: Rajshahi
+    Rangpur Rangers: Rangpur
+    Rangpur Riders: Rangpur
+    Sylhet Royals: Sylhet
+    Sylhet Sixers: Sylhet
+    Sylhet Strikers: Sylhet
+    Sylhet Sunrisers: Sylhet
+    Sylhet Super Stars: Sylhet
+    Sylhet Thunder: Sylhet
+    Sylhet Titans: Sylhet
+
+# Not in this list on purpose: "Chittagong Stadium" (BPL 2013) is MA Aziz Stadium, another ground.
+# The stadium in Ahmedabad was rebuilt between 2015 and 2020 at the same place.
+venues:
+  IPL:
+    Arun Jaitley Stadium: Arun Jaitley Stadium, Delhi
+    Feroz Shah Kotla, Delhi: Arun Jaitley Stadium, Delhi
+    M Chinnaswamy Stadium, Bangalore: M Chinnaswamy Stadium, Bengaluru
+    Punjab Cricket Association Stadium, Mohali, Chandigarh: Punjab Cricket Association IS Bindra Stadium, Mohali, Chandigarh
+    Sardar Patel Stadium, Motera, Ahmedabad: Narendra Modi Stadium, Ahmedabad
+    Subrata Roy Sahara Stadium, Pune: Maharashtra Cricket Association Stadium, Pune
+  BPL:
+    Zahur Ahmed Chowdhury Stadium, Chittagong: Zahur Ahmed Chowdhury Stadium, Chattogram

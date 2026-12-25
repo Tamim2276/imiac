@@ -1,0 +1,22 @@
+# The steps that build our data. Run them with: uv run dvc repro
+# DVC runs a step again only if one of its inputs (deps) has changed.
+stages:
+  prepare-data:
+    desc: Clean first innings from the Cricsheet files (Day 2)
+    cmd: whyfail prepare-data
+    deps:
+      - configs/data.yaml
+      - data/raw/bpl_json.zip
+      - data/raw/ipl_json.zip
+      - src/whyfail/adapters/cricsheet_source.py
+      - src/whyfail/adapters/parquet_store.py
+      - src/whyfail/application/prepare_data.py
+      - src/whyfail/domain/innings.py
+    outs:
+      - data/processed/balls.parquet
+      - data/processed/innings.parquet
+      # Small tables for the paper stay in git, not in DVC (cache: false).
+      - results/tables/matches_kept.csv:
+          cache: false
+      - results/tables/season_averages.csv:
+          cache: false

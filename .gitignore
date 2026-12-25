@@ -9,9 +9,16 @@ __pycache__/
 .ruff_cache/
 .import_linter_cache/
 
-# Data and raw results (the commands in plan.md rebuild them)
-data/
+# Data and raw results. DVC keeps the data, and its small .dvc files go to GitHub.
+data/**
+!data/**/
+!data/**/*.dvc
 results/runs/
+
+# MLflow notebook (stays on this computer)
+mlflow.db*
+mlruns/
+mlartifacts/
 
 # LaTeX build files
 *.aux

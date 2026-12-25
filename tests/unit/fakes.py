@@ -1,11 +1,14 @@
-"""A fake LLM: fast, free, and always the same."""
+"""Fake LLMs, runs and matches for the tests: fast, free, and always the same."""
 
 from collections.abc import Sequence
+from datetime import date
 
 from whyfail.application.ports import (
+    BallRecord,
     FunctionCall,
     FunctionResult,
     FunctionSpec,
+    MatchRecord,
     Reply,
     RunStats,
 )
@@ -44,6 +47,45 @@ class FakeChat:
         return reply
 
 
+class FakeTracker:
+    """Remembers the runs instead of saving them."""
+
+    def __init__(self) -> None:
+        self.runs: list[dict[str, object]] = []
+
+    def log_run(self, experiment, name, settings, numbers, files=()):
+        run = {"experiment": experiment, "name": name, "settings": dict(settings)}
+        self.runs.append({**run, "numbers": dict(numbers), "files": list(files)})
+
+
 def call(name: str, call_id: str = "c1", **arguments: object) -> Reply:
     """A reply with one function call."""
     return Reply(calls=(FunctionCall(call_id, name, dict(arguments)),))
+
+
+def make_balls(overs: int = 20, runs: int = 1, wickets_at: Sequence[tuple[int, int]] = ()):
+    """A first innings with 6 legal balls in every over, and the same runs for every ball."""
+    return tuple(
+        BallRecord(over, ball, f"bat{over % 2}", "bowl", runs, 0, True, (over, ball) in wickets_at)
+        for over in range(1, overs + 1)
+        for ball in range(1, 7)
+    )
+
+
+def make_match(match: str = "m1", **changes: object) -> MatchRecord:
+    """A normal match: 20 overs, 120 runs, target 121. Change what the test needs."""
+    normal = {
+        "match": match,
+        "league": "IPL",
+        "season_name": "2020/21",
+        "date": date(2020, 10, 1),
+        "venue": "Old Ground",
+        "batting_team": "Reds",
+        "bowling_team": "Blues",
+        "has_result": True,
+        "rain_rule": False,
+        "target": 121,
+        "target_overs": 20,
+        "balls": make_balls(),
+    }
+    return MatchRecord(**{**normal, **changes})

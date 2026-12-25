@@ -1,6 +1,7 @@
 """The commands of the study. This file reads the configs and connects everything."""
 
 import sys
+from collections.abc import Mapping
 from dataclasses import asdict
 from enum import StrEnum
 from pathlib import Path
@@ -8,26 +9,36 @@ from typing import Annotated
 
 import typer
 
+from whyfail.adapters.cricsheet_source import CricsheetSource, SourceError
 from whyfail.adapters.gemini_live_chat import GeminiLiveChat
+from whyfail.adapters.mlflow_tracker import MlflowTracker
 from whyfail.adapters.ollama_chat import OllamaChat
-from whyfail.adapters.result_files import save_json, update_table
+from whyfail.adapters.parquet_store import ParquetStore
+from whyfail.adapters.result_files import save_json, save_table, update_table
 from whyfail.adapters.settings import (
     CheckSettings,
     LLMSettings,
     MissingKeyError,
+    load_data_settings,
     load_llm_settings,
     load_quiz,
     read_gemini_key,
 )
 from whyfail.application.check_llm import make_call_tests, run_call_tests
+from whyfail.application.hand_check import describe_match, pick_matches
 from whyfail.application.llm_report import LLMReport
 from whyfail.application.memory_quiz import run_quiz
 from whyfail.application.ports import ChatError, ChatModel
+from whyfail.application.prepare_data import DataError, Names, prepare, season_averages
 
+DATA_CONFIG = Path("configs/data.yaml")
 LLM_CONFIG = Path("configs/llms.yaml")
 ENV_FILE = Path(".env")
-CHECK_TABLE = Path("results/tables/llm_check.csv")
+TABLES = Path("results/tables")
+CHECK_TABLE = TABLES / "llm_check.csv"
 CHECK_DETAILS = Path("results/runs/llm_check")
+MLFLOW_DATABASE = Path("mlflow.db")
+MLFLOW_FILES = Path("mlruns")
 
 app = typer.Typer(no_args_is_help=True, add_completion=False)
 
@@ -69,7 +80,7 @@ def _check_local(settings: LLMSettings, model: str | None) -> bool:
     except ChatError as error:
         typer.echo(f"  {error}")
         return False
-    _report(chat, settings.check, gpu_share)
+    _report(chat, local.model_dump(), settings.check, gpu_share)
     return True
 
 
@@ -80,11 +91,16 @@ def _check_gemini(settings: LLMSettings) -> bool:
     except MissingKeyError as error:
         typer.echo(f"  {error}")
         return False
-    _report(chat, settings.check, gpu_share=None)
+    _report(chat, settings.gemini.model_dump(), settings.check, gpu_share=None)
     return True
 
 
-def _report(chat: ChatModel, check: CheckSettings, gpu_share: float | None) -> None:
+def _report(
+    chat: ChatModel,
+    llm_settings: Mapping[str, object],
+    check: CheckSettings,
+    gpu_share: float | None,
+) -> None:
     calls = run_call_tests(chat, make_call_tests(check.call_tests, check.seed))
     quiz = run_quiz(chat, load_quiz(check.quiz_file))
     report = LLMReport(chat.name, tuple(calls), tuple(quiz), gpu_share)
@@ -114,4 +130,55 @@ def _report(chat: ChatModel, check: CheckSettings, gpu_share: float | None) -> N
     }
     path = save_json(CHECK_DETAILS, chat.name, details)
     update_table(CHECK_TABLE, "model", summary)
-    typer.echo(f"  saved in {CHECK_TABLE} and {path}")
+    MlflowTracker(MLFLOW_DATABASE, MLFLOW_FILES).log_run(
+        experiment="llm-check",
+        name=chat.name,
+        settings=llm_settings,
+        numbers={key: value for key, value in summary.items() if isinstance(value, int | float)},
+        files=[path],
+    )
+    typer.echo(f"  saved in {CHECK_TABLE}, {path} and MLflow")
+
+
+@app.command("prepare-data")
+def prepare_data() -> None:
+    """Day 2: build the clean tables `balls` and `innings` from the Cricsheet files."""
+    settings = load_data_settings(DATA_CONFIG)
+    try:
+        matches = [
+            match
+            for league, source in settings.sources.items()
+            for match in CricsheetSource(league, source.file, source.sha256).read()
+        ]
+        data = prepare(matches, Names(settings.teams, settings.venues))
+    except (SourceError, DataError) as error:
+        typer.echo(f"Stopped: {error}")
+        raise typer.Exit(code=1) from None
+
+    store = ParquetStore(settings.processed_folder)
+    store.save("balls", data.balls)
+    store.save("innings", data.innings)
+    averages = season_averages(data.innings)
+    save_table(TABLES / "matches_kept.csv", data.counts)
+    save_table(TABLES / "season_averages.csv", averages)
+
+    typer.echo(f"\nMatches\n{data.counts.to_string(index=False)}")
+    typer.echo(f"\nAverage first innings\n{averages.to_string(index=False)}")
+    typer.echo(
+        f"\nSaved {len(data.innings)} innings and {len(data.balls)} balls"
+        f" in {settings.processed_folder}, and two tables in {TABLES}"
+    )
+
+
+@app.command("sample-matches")
+def sample_matches(
+    count: Annotated[int, typer.Option(help="How many matches.")] = 5,
+    seed: Annotated[int, typer.Option(help="Another seed gives other matches.")] = 2027,
+) -> None:
+    """Day 2: show random matches, to compare them with scorecards by hand."""
+    settings = load_data_settings(DATA_CONFIG)
+    store = ParquetStore(settings.processed_folder)
+    balls, innings = store.load("balls"), store.load("innings")
+    for number, match in enumerate(pick_matches(innings, count, seed), start=1):
+        typer.echo(f"\n{number}. {describe_match(balls, innings, match)}")
+        typer.echo(f"   scorecard: {settings.scorecard_link.format(match=match)}")

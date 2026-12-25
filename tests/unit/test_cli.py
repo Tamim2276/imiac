@@ -1,11 +1,11 @@
-"""Test the command from start to end, with fake LLMs and a temporary results folder."""
+"""Test `check-llm` from start to end, with fake LLMs and a temporary results folder."""
 
 import csv
 import json
 from pathlib import Path
 
 import pytest
-from fakes import FakeChat, call
+from fakes import FakeChat, FakeTracker, call
 from typer.testing import CliRunner
 
 from whyfail import cli
@@ -31,7 +31,14 @@ class PerfectChat(FakeChat):
 
 
 @pytest.fixture
-def run(tmp_path, monkeypatch):
+def tracker(monkeypatch):
+    fake = FakeTracker()
+    monkeypatch.setattr(cli, "MlflowTracker", lambda database, files_folder: fake)
+    return fake
+
+
+@pytest.fixture
+def run(tmp_path, monkeypatch, tracker):
     monkeypatch.chdir(ROOT)
     monkeypatch.setattr(cli, "CHECK_TABLE", tmp_path / "llm_check.csv")
     monkeypatch.setattr(cli, "CHECK_DETAILS", tmp_path / "details")
@@ -50,6 +57,20 @@ def test_both_llms_are_tested_and_saved(run, tmp_path):
         assert [row["model"] for row in csv.DictReader(file)] == ["local:1b", "gemini-test"]
     details = json.loads((tmp_path / "details/local_1b.json").read_text(encoding="utf-8"))
     assert (len(details["calls"]), len(details["quiz"])) == (20, 10)
+
+
+def test_every_llm_becomes_one_tracked_run(run, tracker, tmp_path):
+    run("--model", "local:1b")
+    assert [(r["experiment"], r["name"]) for r in tracker.runs] == [
+        ("llm-check", "local:1b"),
+        ("llm-check", "gemini-test"),
+    ]
+    local = tracker.runs[0]
+    assert (local["settings"]["model"], local["settings"]["temperature"]) == ("local:1b", 0)
+    assert (local["numbers"]["calls_passed"], local["numbers"]["quiz_right"]) == (20, 0)
+    assert all(isinstance(value, int | float) for value in local["numbers"].values())
+    assert local["files"] == [tmp_path / "details/local_1b.json"]
+    assert "fake-key" not in str(tracker.runs)
 
 
 def test_a_missing_key_gives_advice_and_not_a_crash(run, monkeypatch, tmp_path):

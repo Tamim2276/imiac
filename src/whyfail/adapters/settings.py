@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
+from typing import Any
 
 import yaml
 from dotenv import dotenv_values
@@ -56,12 +57,31 @@ class LLMSettings(_Settings):
     check: CheckSettings
 
 
+class SourceSettings(_Settings):
+    file: Path
+    sha256: str
+
+
+class DataSettings(_Settings):
+    """`teams` and `venues`: for each league, old name -> the name that we use."""
+
+    sources: dict[str, SourceSettings]
+    processed_folder: Path
+    scorecard_link: str
+    teams: dict[str, dict[str, str]]
+    venues: dict[str, dict[str, str]]
+
+
 def load_llm_settings(path: Path) -> LLMSettings:
-    return LLMSettings.model_validate(yaml.safe_load(path.read_text(encoding="utf-8")))
+    return LLMSettings.model_validate(_read_yaml(path))
+
+
+def load_data_settings(path: Path) -> DataSettings:
+    return DataSettings.model_validate(_read_yaml(path))
 
 
 def load_quiz(path: Path) -> list[QuizQuestion]:
-    entries = yaml.safe_load(path.read_text(encoding="utf-8"))
+    entries = _read_yaml(path)
     return [
         QuizQuestion(
             name=entry["name"],
@@ -71,6 +91,10 @@ def load_quiz(path: Path) -> list[QuizQuestion]:
         )
         for entry in entries
     ]
+
+
+def _read_yaml(path: Path) -> Any:  # noqa: ANN401
+    return yaml.safe_load(path.read_text(encoding="utf-8"))
 
 
 def read_gemini_key(env_file: Path) -> str:

@@ -1,0 +1,64 @@
+"""Check the clean tables that were built from the real Cricsheet files."""
+
+from collections import Counter
+from pathlib import Path
+
+import pytest
+
+from whyfail.adapters.cricsheet_source import CricsheetSource
+from whyfail.adapters.settings import load_data_settings
+from whyfail.application.prepare_data import Names, prepare
+
+ROOT = Path(__file__).parents[2]
+SETTINGS = load_data_settings(ROOT / "configs/data.yaml")
+FILES = [ROOT / source.file for source in SETTINGS.sources.values()]
+
+pytestmark = pytest.mark.skipif(
+    not all(file.exists() for file in FILES), reason="the raw files are not on this computer"
+)
+
+
+@pytest.fixture(scope="module")
+def matches():
+    return [
+        match
+        for league, source in SETTINGS.sources.items()
+        for match in CricsheetSource(league, ROOT / source.file, source.sha256).read()
+    ]
+
+
+@pytest.fixture(scope="module")
+def data(matches):
+    return prepare(matches, Names(SETTINGS.teams, SETTINGS.venues))
+
+
+def test_every_match_was_found(matches):
+    assert Counter(match.league for match in matches) == {"IPL": 1243, "BPL": 469}
+
+
+def test_every_rename_is_used(matches):
+    """A misspelled old name in the config would silently do nothing."""
+    for league in SETTINGS.sources:
+        teams = {t for m in matches if m.league == league for t in (m.batting_team, m.bowling_team)}
+        venues = {m.venue for m in matches if m.league == league}
+        assert set(SETTINGS.teams[league]) <= teams
+        assert set(SETTINGS.venues[league]) <= venues
+
+
+def test_teams_and_seasons(data):
+    ipl = data.innings[data.innings["league"] == "IPL"]
+    bpl = data.innings[data.innings["league"] == "BPL"]
+    assert sorted(ipl["season"].unique()) == list(range(2008, 2027))
+    assert set(bpl["batting_team"]) | set(bpl["bowling_team"]) == {
+        "Barishal", "Chattogram", "Cumilla", "Dhaka", "Khulna",
+        "Noakhali", "Rajshahi", "Rangpur", "Sylhet",
+    }  # fmt: skip
+    teams = ipl.groupby("season")["batting_team"].nunique()
+    assert (teams[2010], teams[2011], teams[2021], teams[2022]) == (8, 10, 8, 10)
+
+
+def test_almost_every_match_has_60_legal_balls_in_10_overs(data):
+    """Umpires sometimes count wrongly, but very rarely."""
+    legal = data.innings["legal_balls_10"]
+    assert (legal != 60).mean() < 0.005
+    assert legal.between(59, 61).all()

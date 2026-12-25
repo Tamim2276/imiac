@@ -2,10 +2,12 @@ import csv
 import json
 from pathlib import Path
 
+import pandas as pd
 import pytest
 from pydantic import ValidationError
 
-from whyfail.adapters.result_files import save_json, update_table
+from whyfail.adapters.parquet_store import ParquetStore
+from whyfail.adapters.result_files import save_json, save_table, update_table
 from whyfail.adapters.settings import (
     KEY_NAME,
     PLACEHOLDER,
@@ -71,3 +73,16 @@ def test_a_table_keeps_one_row_for_each_key(tmp_path):
             {"model": "b", "score": "2"},
             {"model": "a", "score": "3"},
         ]
+
+
+def test_files_are_the_same_on_every_computer(tmp_path):
+    """Windows normally adds a second character to every line end. DVC would see a new file."""
+    save_table(tmp_path / "a.csv", pd.DataFrame({"x": [1, 2]}))
+    update_table(tmp_path / "b.csv", "x", {"x": 1})
+    save_json(tmp_path, "c", {"x": 1})
+    assert [b"\r" in file.read_bytes() for file in tmp_path.iterdir()] == [False] * 3
+
+
+def test_a_missing_table_says_what_to_do(tmp_path):
+    with pytest.raises(FileNotFoundError, match="uv run dvc repro"):
+        ParquetStore(tmp_path).load("innings")
