@@ -6,12 +6,22 @@ The balls table has one row per ball of a first innings:
     legal (False for a wide or a no-ball), wicket
 """
 
+from dataclasses import dataclass
+
 import pandas as pd
 
 FULL_OVERS = 20
 STATE_OVERS = 10
 ALL_OUT = 10
 BALL_KEY = ["match", "over", "ball"]
+
+
+@dataclass(frozen=True, eq=False)
+class Matches:
+    """Some matches: one row for each innings, and the balls of the first 10 overs."""
+
+    innings: pd.DataFrame
+    balls: pd.DataFrame
 
 
 def state_after_10(balls: pd.DataFrame) -> pd.DataFrame:

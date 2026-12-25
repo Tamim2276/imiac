@@ -65,11 +65,14 @@ imiac/
 │   │   ├── score_errors.py      train a score model, measure its errors
 │   │   ├── choose_model.py      compare model settings on old seasons
 │   │   ├── measure_drift.py     old model against fresh model
+│   │   ├── leagues.py           a league, its seasons and its old score model
 │   │   ├── match_bugs.py        tune a bug to a real change
+│   │   ├── try_pairs.py         Day 4: a real change next to its lookalike bug
 │   │   ├── build_cases.py
 │   │   ├── check_fix.py         the checker
 │   │   ├── agent_checks.py      the 5 checks the agent can run
-│   │   ├── agents/              normal, blind_first, ignore_season, one_prompt
+│   │   ├── agent_steps.py       what the agent does in each step, and its rules
+│   │   ├── agents/              the plain Python version (after Day 10)
 │   │   ├── baselines.py         always retrain, fixed rules
 │   │   ├── memory_quiz.py
 │   │   ├── run_experiment.py
@@ -85,6 +88,7 @@ imiac/
 │   │   ├── ollama_chat.py       local LLM on the Arc B580 or Kaggle
 │   │   ├── gemini_live_chat.py  Gemini 3.8 Live
 │   │   ├── gemini_text_chat.py  Google's normal text model (speech check, backup)
+│   │   ├── langgraph_agents.py  normal, blind-first, ignore-season, one-prompt
 │   │   ├── jsonl_run_log.py     evidence log
 │   │   └── plots.py             figures for the paper
 │   │
@@ -116,8 +120,8 @@ The rule: **code may only use layers below it in this table, never above.**
 | Layer | What goes in it | Must not know about |
 | --- | --- | --- |
 | 4. `cli.py` | Reads the configs, connects everything, starts a step | - |
-| 3. `adapters/` | LightGBM, Ollama, Gemini, MLflow, files, plots | the command line |
-| 2. `application/` | The steps of the study | LightGBM, Ollama, Gemini, MLflow, files, plots |
+| 3. `adapters/` | LightGBM, LangGraph, Ollama, Gemini, MLflow, files, plots | the command line |
+| 2. `application/` | The steps of the study | LightGBM, LangGraph, Ollama, Gemini, MLflow, files, plots |
 | 1. `domain/` | Data types and pure rules | everything above |
 
 `pandas` and `numpy` are allowed everywhere, because tables are the language of this project.
@@ -137,7 +141,7 @@ class ChatModel(Protocol):
 
 The command `uv run lint-imports` checks the rule. It fails if a lower layer uses a higher one.
 
-## 3. The tools: LLMs, hardware, DVC and MLflow
+## 3. The tools: LLMs, hardware, DVC, MLflow and LangGraph
 
 | Job | Runs on | Note |
 | --- | --- | --- |
@@ -219,6 +223,20 @@ uv run mlflow ui       # open http://127.0.0.1:5000 in a browser, stop with Ctrl
 - Cricsheet changes its files often, so the version of today cannot be downloaded again later. DVC keeps a copy in `.dvc/cache`, but only on this PC. So also copy `data/raw` (7 MB) to a USB drive or a cloud folder now. Step 9.7 saves everything.
 - Numbers for the paper always come from normal files in `results/`. MLflow is for looking and comparing.
 - Both tools send usage reports to their makers by default. This is off for DVC (`.dvc/config`) and in our own code. For the MLflow page, type `export MLFLOW_DISABLE_TELEMETRY=true` first.
+
+### LangGraph
+
+LangGraph builds an agent as a map: boxes are steps, and arrows say which step comes next. The map of our normal agent:
+
+```text
+start -> ask the LLM -> it wants a check?  -> run the check -> ask the LLM again
+                     -> it has an answer?  -> save the answer -> end
+```
+
+- LangGraph only connects the steps. What happens in each step, and rules like "at most 12 checks", stay in `application/agent_steps.py`.
+- Every step uses our own `ChatModel`, not the LLM connections of LangChain. So both LLMs are treated the same, and Gemini 3.8 Live works.
+- Its online record (LangSmith) stays off. We save every run ourselves.
+- After Day 10, we connect the same steps with a normal Python loop and compare the answers.
 
 ## 4. Every day
 
@@ -390,23 +408,23 @@ Read the `git status` list before you commit. `.env` must not be in it. From the
 
 **Goal:** bugs that look like real changes.
 
-**Decide first (found on Day 3):** mixed-up venues and mixed-up teams cannot raise an alert, because the score model hardly uses them. Mixing up all three averages adds only 0.1 runs to the error. We need two other bugs in the table below, and other choices for the "faulty part" on Day 6.
+**Changed after Day 3:** lost runs and repeated wickets replace mixed-up venues and mixed-up teams. The score model hardly uses venues and teams, so mixing them up raises no alert.
 
-- [ ] 4.1 **First** write the fixed rules in `application/baselines.py`: missing values, repeated rows, impossible values, unknown names. Do not change them after you see the bugs.
-- [ ] 4.2 Write the 4 bugs in `domain/bugs.py`. Each bug must leave a clue that a careful check can find:
+- [x] 4.1 **First** write the fixed rules in `application/baselines.py`: missing values, repeated rows, impossible values, 6 legal balls in every over, at most 10 wickets, unknown names. Do not change them after you see the bugs.
+- [x] 4.2 Write the 4 bugs in `domain/bugs.py`. Each bug must leave a clue that a careful check can find:
 
 | Bug | What it does | Clue it leaves |
 | --- | --- | --- |
 | Missing balls | Removes some balls and renumbers the rest | Fewer than 60 legal balls after 10 overs |
-| Balls counted twice | Repeats some balls with new ball numbers | Overs with more than 6 legal balls |
-| Venues mixed up | Swaps two venue codes from one match on | Teams suddenly play home matches at another ground |
-| Teams mixed up | Swaps two team codes from one match on | The same players appear in another team |
+| Repeated balls | Counts some balls twice, with new ball numbers | More than 60 legal balls after 10 overs |
+| Lost runs | The runs of the batter become 0 for some balls | Too many balls without a run |
+| Repeated wickets | Writes some wickets on the next ball too | Many wickets, but few new batters |
 
-- [ ] 4.3 Write tests: the same seed gives the same result, size 0 changes nothing, and the true final total never changes.
-- [ ] 4.4 `application/match_bugs.py`: change the size of a bug until the direction of its error is within 1 run of the real change. Compare the average error too.
-- [ ] 4.5 Build 5 lookalike pairs from the real changes of Day 3.
-- [ ] 4.6 Run the fixed rules on the 5 pairs.
-- [ ] 4.7 Update the proposal: the direction as the main number, the two new bugs, and why we use BPL.
+- [x] 4.3 Write tests: the same seed gives the same result, size 0 changes nothing, and the true final total never changes.
+- [x] 4.4 `application/match_bugs.py`: change the size of a bug until the direction of its error is within 1 run of the real change. Compare the average error too.
+- [x] 4.5 Build 5 lookalike pairs from the real changes of Day 3.
+- [x] 4.6 Run the fixed rules on the 5 pairs.
+- [x] 4.7 Update the proposal: the direction as the main number, the two new bugs, and why we use BPL.
 
 #### Decision 3
 
@@ -414,6 +432,8 @@ Read the `git status` list before you commit. `.env` must not be in it. From the
 | --- | --- |
 | The rules find the right cause in 4 pairs or fewer | Continue |
 | The rules solve all 5 | Make the bugs harder: affect fewer matches, hide the renumbering better. Then test again |
+
+**Result: continue.** The rules solve 3 of 5 pairs. They find missing and repeated balls, but not lost runs and repeated wickets.
 
 - **Done when:** `uv run whyfail try-pairs` prints the 5 pairs with both errors side by side.
 - **Journal:** size and direction for each pair, score of the fixed rules, the decision.
@@ -452,10 +472,12 @@ Read the `git status` list before you commit. `.env` must not be in it. From the
   - No check says "suspicious" or "error". The agent must notice it.
 - [ ] 6.2 The final answer is a sixth function, `submit_answer`, with four parts:
   - **cause:** the game changed, the data broke, both, or not sure;
-  - **faulty part:** balls, venues, teams, or none;
+  - **faulty part:** balls, runs, wickets, venues, teams, or none. No bug breaks the venues or the teams. They are there so that the choices give no hint;
   - **action:** retrain, repair the data, repair then retrain, do nothing, or ask a human;
   - **evidence:** the numbers of the checks that support the answer.
-- [ ] 6.3 `agents/normal.py`: start with the alert and the label, let the LLM run up to 12 checks, then require `submit_answer`.
+- [ ] 6.3 Install LangGraph with `uv add langgraph`, and forbid it in the inner layers (`pyproject.toml`).
+  - `application/agent_steps.py`: start with the alert and the label, let the LLM run up to 12 checks, then require `submit_answer`.
+  - `adapters/langgraph_agents.py`: connect these steps as a map.
 - [ ] 6.4 With a hidden label, ask one more question at the end: "Which season do you think this is?"
 - [ ] 6.5 `adapters/jsonl_run_log.py`: save every run with case, label, agent, LLM, each check and its result, final answer, tokens, seconds and errors.
 - [ ] 6.6 Test with the fake LLM: normal path, 12-check limit, unknown function, broken answer, lost connection.
@@ -471,9 +493,9 @@ Read the `git status` list before you commit. `.env` must not be in it. From the
 
 **Goal:** everything that will be compared is ready.
 
-- [ ] 7.1 `agents/blind_first.py`: open a new session and give the agent its own log and first answer from the finished hidden-label run. Then show the label and ask for the final answer, without new checks. The answer may change only if the agent names a check from its log. The **code** tests this, otherwise the first answer stays.
-- [ ] 7.2 `agents/ignore_season.py`: the normal agent plus one sentence: "Do not use the season name as evidence."
-- [ ] 7.3 `agents/one_prompt.py`: no checks, only a fixed summary table.
+- [ ] 7.1 Blind-first agent, a second map in `langgraph_agents.py`: open a new session and give the agent its own log and first answer from the finished hidden-label run. Then show the label and ask for the final answer, without new checks. The answer may change only if the agent names a check from its log. The **code** tests this, otherwise the first answer stays.
+- [ ] 7.2 Ignore-the-season agent: the normal agent plus one sentence: "Do not use the season name as evidence."
+- [ ] 7.3 One-prompt agent: no checks, only a fixed summary table.
 - [ ] 7.4 `application/baselines.py`: add "always retrain" next to the fixed rules.
 - [ ] 7.5 Full memory quiz: 5 questions for each season (new rule, grounds or country, new teams, champion, average first-innings total within 5 runs). Write the answer key **before** you ask the LLMs.
 - [ ] 7.6 Use Gemini's score to choose 3 famous and 3 quiet seasons. Both LLMs get the same labels.
@@ -601,14 +623,16 @@ Keep the GitHub repository **private** until the reviews are finished.
 
 Cut in this order:
 
-1. BPL cases (make those 20 bug cases from IPL instead)
-2. "One prompt" runs (Day 9, step 6)
-3. "Ignore the season" runs (Day 9, step 4)
+1. "One prompt" runs (Day 9, step 6)
+2. "Ignore the season" runs (Day 9, step 4)
+
+Without BPL we would save no time, because its 20 bug cases must then come from IPL. So BPL stays.
 
 Never cut: the hidden label, the famous wrong label, the blind-first agent, or the 60 bug cases.
 
 ## 8. Extra ideas, only after Day 10
 
+- **The same agent in plain Python (planned).** Connect the same steps with a normal loop, run the practice cases, and check that the answers are the same.
 - **Memory training test.** Teach the local LLM the season facts by fine-tuning, then repeat the label test. It is the same LLM before and after, so mostly its memory changes. This would be the strongest proof for question 2.
 - Do not fine-tune for the main study. The local LLM's weak memory is useful as the low-memory side, and research shows that LLMs learn new facts slowly from fine-tuning and then invent more ([Gekhman et al., 2024](https://arxiv.org/abs/2405.05904)).
 - A third LLM, or a second sport.

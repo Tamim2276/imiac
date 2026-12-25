@@ -1,6 +1,6 @@
 """Fake LLMs, models, runs and matches for the tests: fast, free, and always the same."""
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from datetime import date
 
 import numpy as np
@@ -15,6 +15,7 @@ from whyfail.application.ports import (
     Reply,
     RunStats,
 )
+from whyfail.domain.innings import Matches, state_after_10
 
 
 class FakeChat:
@@ -131,3 +132,46 @@ def make_seasons(still_to_come: dict[int, int], matches: int = 20) -> pd.DataFra
         for luck in rng.permutation(np.linspace(-15, 15, matches))
     ]
     return pd.DataFrame(rows).set_index("season", drop=False).rename_axis(None)
+
+
+def make_balls_table(matches: Sequence[str], overs: int = 10) -> pd.DataFrame:
+    """Random balls. Every over has 6 legal balls, and its third ball is always a wide."""
+    names = ["match", "over", "ball"]
+    order = pd.MultiIndex.from_product([matches, range(1, overs + 1), range(1, 8)], names=names)
+    balls = order.to_frame(index=False)
+    rng = np.random.default_rng(5)
+    legal = balls["ball"] != 3
+    wicket = legal & (rng.random(len(balls)) < 0.06)
+    already_out = wicket.groupby(balls["match"]).cumsum() - wicket
+    return balls.assign(
+        batter=[f"bat{number}" for number in already_out + balls["over"] % 2],
+        bowler=[f"bowl{over % 5}" for over in balls["over"]],
+        runs=np.where(legal, rng.choice([0, 0, 1, 1, 2, 4, 6], len(balls)), 1),
+        extras=np.where(legal, 0, 1),
+        legal=legal,
+        wicket=wicket,
+    )
+
+
+def make_matches(still_to_come: Mapping[int, int], matches: int = 20) -> Matches:
+    """Matches with their balls. In every season, exactly the same runs come after 10 overs."""
+    seasons = {f"{season}-{n:02}": season for season in still_to_come for n in range(matches)}
+    balls = make_balls_table(list(seasons))
+    innings = state_after_10(balls).reset_index()
+    season = innings["match"].map(seasons)
+    day = pd.to_timedelta(innings.index % matches, unit="D")
+    return Matches(
+        innings.assign(
+            league="IPL",
+            season=season,
+            date=pd.to_datetime(season.astype(str) + "-04-01") + day,
+            venue="Hill",
+            batting_team="Reds",
+            bowling_team="Blues",
+            venue_average=160.0,
+            batting_average=160.0,
+            bowling_average=160.0,
+            total=innings["runs_10"] + season.map(still_to_come),
+        ),
+        balls,
+    )

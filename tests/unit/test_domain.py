@@ -41,8 +41,8 @@ def test_wrong_answers_are_refused_with_a_clear_message(name, value):
     ("cause", "part", "action"),
     [
         (Cause.GAME_CHANGED, FaultyPart.NONE, Action.RETRAIN),
-        (Cause.DATA_BROKE, FaultyPart.VENUES, Action.REPAIR),
-        (Cause.BOTH, FaultyPart.TEAMS, Action.REPAIR_THEN_RETRAIN),
+        (Cause.DATA_BROKE, FaultyPart.RUNS, Action.REPAIR),
+        (Cause.BOTH, FaultyPart.WICKETS, Action.REPAIR_THEN_RETRAIN),
     ],
 )
 def test_each_cause_has_one_right_action(cause, part, action):
@@ -62,8 +62,8 @@ def test_impossible_truths_are_refused(cause, part):
         Truth("case_001", cause, part, "IPL 2023", ())
 
 
-def test_every_bug_breaks_a_known_part():
-    assert {bug.faulty_part for bug in Bug} == set(FaultyPart) - {FaultyPart.NONE}
+def test_every_bug_breaks_one_part():
+    assert [bug.faulty_part for bug in Bug] == ["balls", "balls", "runs", "wickets"]
 
 
 def test_labels():

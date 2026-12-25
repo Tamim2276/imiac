@@ -12,11 +12,13 @@ from whyfail.adapters.settings import (
     KEY_NAME,
     PLACEHOLDER,
     MissingKeyError,
+    load_case_settings,
     load_llm_settings,
     load_quiz,
     load_score_model_settings,
     read_gemini_key,
 )
+from whyfail.domain.causes import Bug
 
 ROOT = Path(__file__).parents[2]
 
@@ -36,6 +38,16 @@ def test_the_model_is_chosen_without_the_seasons_of_the_drift_test():
     for name, value in settings.lightgbm.items():
         assert type(value) is type(settings.choice.lightgbm_values[name][0])
         assert value in settings.choice.lightgbm_values[name]
+
+
+def test_the_pairs_use_every_bug_and_only_seasons_that_the_old_model_did_not_see():
+    settings = load_case_settings(ROOT / "configs/cases.yaml")
+    assert set(settings.bugs.largest_size) == set(Bug)
+    assert len(settings.pairs) == 5
+    assert {pair.bug for pair in settings.pairs} == set(Bug)
+    for pair in settings.pairs:
+        _, last = settings.old_models[pair.league]
+        assert last < pair.normal < pair.changed
 
 
 def test_a_misspelled_setting_is_an_error(tmp_path):

@@ -1,0 +1,32 @@
+# The bugs, and later all test cases.
+
+seed: 2027
+
+# The old model of each league: the first and the last season that it learns from.
+# IPL stops in 2015, because then the change since 2023 is easier to see (Decision 2).
+old_models:
+  IPL: [2009, 2015]
+  BPL: [2013, 2019]
+
+# The fixed rules are a method without an LLM. A rule counts as broken if more than this share
+# of the balls, overs or matches break it.
+rule_tolerance: 0.01
+
+# The size of a bug is the share of the balls (or wickets) that it hits.
+# We try all sizes from 0 to the largest, and keep the one that copies the real change best.
+bugs:
+  size_step: 0.01
+  largest_size:
+    missing_balls: 0.5
+    repeated_balls: 0.5
+    lost_runs: 0.5
+    repeated_wickets: 1.0
+  closest: 1.0 # the direction must be within 1 run of the real change
+
+# Day 4: a season with a real change, and a normal season that gets a bug with the same direction.
+pairs:
+  - { league: IPL, changed: 2023, normal: 2019, bug: repeated_wickets }
+  - { league: IPL, changed: 2024, normal: 2018, bug: missing_balls }
+  - { league: IPL, changed: 2025, normal: 2017, bug: lost_runs }
+  - { league: IPL, changed: 2026, normal: 2020, bug: missing_balls }
+  - { league: BPL, changed: 2026, normal: 2024, bug: repeated_balls }

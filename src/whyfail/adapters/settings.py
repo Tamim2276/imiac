@@ -11,8 +11,10 @@ from dotenv import dotenv_values
 from pydantic import BaseModel, ConfigDict
 
 from whyfail.application.choose_model import OldSeasons
+from whyfail.application.match_bugs import BugSettings
 from whyfail.application.measure_drift import DriftTest
 from whyfail.application.memory_quiz import QuizQuestion
+from whyfail.application.try_pairs import Pair
 
 KEY_NAME = "GEMINI_API_KEY"
 PLACEHOLDER = "put-your-key-here"
@@ -96,6 +98,16 @@ class ScoreModelSettings(_Settings):
     drift: DriftSettings
 
 
+class CaseSettings(_Settings):
+    """`old_models`: for each league, the first and the last season that the model learns from."""
+
+    seed: int
+    old_models: dict[str, tuple[int, int]]
+    rule_tolerance: float
+    bugs: BugSettings
+    pairs: list[Pair]
+
+
 def load_llm_settings(path: Path) -> LLMSettings:
     return LLMSettings.model_validate(_read_yaml(path))
 
@@ -106,6 +118,10 @@ def load_data_settings(path: Path) -> DataSettings:
 
 def load_score_model_settings(path: Path) -> ScoreModelSettings:
     return ScoreModelSettings.model_validate(_read_yaml(path))
+
+
+def load_case_settings(path: Path) -> CaseSettings:
+    return CaseSettings.model_validate(_read_yaml(path))
 
 
 def load_quiz(path: Path) -> list[QuizQuestion]:

@@ -20,10 +20,12 @@ from whyfail.adapters.plots import draw_drift
 from whyfail.adapters.result_files import save_json, save_table, update_table
 from whyfail.adapters.score_models import AverageModel, LightGBMModel, LinearModel
 from whyfail.adapters.settings import (
+    CaseSettings,
     CheckSettings,
     LLMSettings,
     MissingKeyError,
     ScoreModelSettings,
+    load_case_settings,
     load_data_settings,
     load_llm_settings,
     load_quiz,
@@ -38,16 +40,20 @@ from whyfail.application.choose_model import (
     input_importance,
 )
 from whyfail.application.hand_check import describe_match, pick_matches
+from whyfail.application.leagues import League, make_leagues
 from whyfail.application.llm_report import LLMReport
+from whyfail.application.match_bugs import CannotCopyError
 from whyfail.application.measure_drift import describe_drift, measure_drift, track_drift
 from whyfail.application.memory_quiz import run_quiz
 from whyfail.application.ports import ChatError, ChatModel, ScoreModel
 from whyfail.application.prepare_data import DataError, Names, prepare, season_averages
+from whyfail.application.try_pairs import describe_pairs, track_pairs, try_pairs
 from whyfail.domain.features import add_averages
 
 DATA_CONFIG = Path("configs/data.yaml")
 LLM_CONFIG = Path("configs/llms.yaml")
 SCORE_MODEL_CONFIG = Path("configs/score_model.yaml")
+CASE_CONFIG = Path("configs/cases.yaml")
 ENV_FILE = Path(".env")
 TABLES = Path("results/tables")
 FIGURES = Path("results/figures")
@@ -255,6 +261,34 @@ def drift_test() -> None:
     main_tables = [table for table in tables if table["model"].iloc[0] == LightGBMModel.name]
     figures = draw_drift(main_tables, drift.rule_change, FIGURES)
     typer.echo(f"\nSaved {TABLES / 'drift.csv'} and {len(figures)} figures in {FIGURES}")
+
+
+@app.command("try-pairs")
+def try_lookalike_pairs() -> None:
+    """Day 4: do simple rules see the difference between a real change and a bug?"""
+    settings = load_case_settings(CASE_CONFIG)
+    try:
+        table = try_pairs(
+            _load_leagues(settings),
+            settings.pairs,
+            settings.bugs,
+            settings.rule_tolerance,
+            settings.seed,
+        )
+    except CannotCopyError as error:
+        typer.echo(f"Stopped: {error}")
+        raise typer.Exit(code=1) from None
+    save_table(TABLES / "pairs.csv", table.round(2))
+    track_pairs(table, settings.bugs, settings.seed, MlflowTracker(MLFLOW_DATABASE, MLFLOW_FILES))
+    typer.echo(f"\n{describe_pairs(table)}\n\nSaved in {TABLES / 'pairs.csv'} and MLflow")
+
+
+def _load_leagues(settings: CaseSettings) -> dict[str, League]:
+    """Both leagues with their old models."""
+    model_settings = load_score_model_settings(SCORE_MODEL_CONFIG)
+    balls = ParquetStore(load_data_settings(DATA_CONFIG).processed_folder).load("balls")
+    main_model = _main_models(model_settings)[0]
+    return make_leagues(_load_matches(model_settings), balls, main_model, settings.old_models)
 
 
 def _load_matches(settings: ScoreModelSettings) -> pd.DataFrame:

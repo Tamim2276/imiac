@@ -6,8 +6,10 @@ from pathlib import Path
 import pytest
 
 from whyfail.adapters.cricsheet_source import CricsheetSource
-from whyfail.adapters.settings import load_data_settings
+from whyfail.adapters.settings import load_case_settings, load_data_settings
+from whyfail.application.baselines import broken_rules
 from whyfail.application.prepare_data import Names, prepare
+from whyfail.domain.innings import STATE_OVERS, Matches
 
 ROOT = Path(__file__).parents[2]
 SETTINGS = load_data_settings(ROOT / "configs/data.yaml")
@@ -62,3 +64,18 @@ def test_almost_every_match_has_60_legal_balls_in_10_overs(data):
     legal = data.innings["legal_balls_10"]
     assert (legal != 60).mean() < 0.005
     assert legal.between(59, 61).all()
+
+
+def test_the_fixed_rules_are_quiet_in_every_clean_season(data):
+    """Otherwise they would call a real change a data fault.
+
+    Like the study, this looks at the first 10 overs. Later, an innings can end inside an over.
+    """
+    tolerance = load_case_settings(ROOT / "configs/cases.yaml").rule_tolerance
+    names = set(data.innings[["batting_team", "bowling_team", "venue"]].stack())
+    early = data.balls[data.balls["over"] <= STATE_OVERS]
+    seasons = data.innings.groupby(["league", "season"])
+    assert len(seasons) == 31
+    for season, innings in seasons:
+        balls = early[early["match"].isin(innings["match"])]
+        assert broken_rules(Matches(innings, balls), names, tolerance) == [], season

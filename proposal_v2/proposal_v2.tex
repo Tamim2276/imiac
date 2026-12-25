@@ -139,8 +139,9 @@ In our search so far, we did not find work that combines these three things:
   \item \textbf{Blind first, then reveal.} The agent writes its answer and evidence while the season is
         hidden. It then sees the label, and may change its answer only by naming a check that supports
         the change. Forensic experts use a similar method [8]. We found no test of it on LLM agents.
-  \item \textbf{Matched lookalikes.} We adjust each data bug until its error has the same size and
-        direction as the error from a real change. We also include cases where both happen.
+  \item \textbf{Matched lookalikes.} We adjust the size of each data bug until its error has the same
+        direction as the error from a real change (Section~\ref{sec:toy}). We also include cases where both
+        happen.
 \end{enumerate}
 Table~\ref{tab:related} compares our study with the closest work. Four of these papers appeared in
 November 2026, so we will search again before we submit.
@@ -192,6 +193,11 @@ the same data.
 total 171. We will use LightGBM, which trains on a normal laptop. The true final total always comes from
 the original data, so an added bug changes only what the model sees.
 
+\textbf{Alert.} It shows two numbers. The \textbf{average error} says how far the predictions are from the real
+totals. The \textbf{direction} is the average of predicted minus real, so \textminus15 means 15 runs too low. The
+direction is our main number. A normal match is about 16 runs off just by luck, and this can hide a change of
+10 runs in the average error. In the direction, good and bad luck cancel out.
+
 \textbf{Checker.} It tests each kind of fix in its own way. Section~\ref{sec:toy} shows why this matters.
 \begin{itemize}
   \item \textbf{Repair:} does the data now match the original clean records?
@@ -200,7 +206,8 @@ the original data, so an added bug changes only what the model sees.
 
 % ---------- 5 ----------
 \section{The agent}
-There is one agent, and we run it in two ways.
+There is one agent, and we run it in two ways. We build it with LangGraph, an open library that connects the
+steps of an agent. The steps and their rules stay in our own code.
 
 \begin{figure}[h]
 \centering
@@ -241,16 +248,19 @@ or saw the evidence and ignored it.
 
 % ---------- 6 ----------
 \section{Test cases}
-We will use free ball-by-ball data from Cricsheet [10]: 1,243 IPL and 469 BPL matches in December 2026.
-Table~\ref{tab:pairs} shows how each bug copies a real change.
+We use free ball-by-ball data from Cricsheet [10]: 1,243 IPL and 469 BPL matches in December 2026.
+
+\textbf{Why two leagues?} Each has its own job. In IPL, teams score much more since 2023, so there is a real change
+to find. In BPL, we found no change that lasts. So BPL shows whether a method says ``the game changed'' only when it
+really did. With two leagues, the results also do not depend on one league alone.
 
 \begin{center}\small
 \begin{tabularx}{\linewidth}{@{}P{3.3cm}Lr@{}}
 \toprule
 \textbf{True cause} & \textbf{Examples} & \textbf{Cases} \\
 \midrule
-The game changed & Faster scoring, move to the UAE (2020), new teams (2022), Impact Player rule (2023) & about 15 \\
-The data broke & Missing balls, balls counted twice, wrong venue or team names & 60 \\
+The game changed & Higher totals in IPL since 2023, and a few shorter changes in both leagues & 10--15 \\
+The data broke & Missing balls, repeated balls, lost runs, repeated wickets (Table~\ref{tab:bugs}) & 60 \\
 Both & A bug added to a season that really changed & 10 \\
 \bottomrule
 \end{tabularx}
@@ -258,15 +268,15 @@ Both & A bug added to a season that really changed & 10 \\
 
 \begin{table}[h]
 \centering\small
-\caption{Each data bug copies the error pattern of a real change.}\label{tab:pairs}
-\begin{tabularx}{\linewidth}{@{}P{5.6cm}P{3.9cm}L@{}}
+\caption{The four data bugs. Each one leaves a clue that a careful check can find.}\label{tab:bugs}
+\begin{tabularx}{\linewidth}{@{}P{2.5cm}P{5.7cm}P{1.8cm}L@{}}
 \toprule
-\textbf{Real change} & \textbf{Error pattern} & \textbf{Lookalike bug} \\
+\textbf{Bug} & \textbf{What it does} & \textbf{Predictions} & \textbf{Clue in the data} \\
 \midrule
-Teams score faster in the last 10 overs & Predictions are too low & Missing balls make the 10-over score too low \\
-Matches move to slower pitches & Predictions are too high & Repeated balls make the 10-over score too high \\
-Matches move to new grounds & Large errors at some venues & Venue names are mixed up \\
-New teams join & Large errors for some teams & Team names are mixed up \\
+Missing balls & Some balls never arrive & too low & Fewer than 60 legal balls after 10 overs \\
+Repeated balls & Some balls are counted twice & too high & More than 60 legal balls after 10 overs \\
+Lost runs & The batter's runs become 0 for some balls & too low & Too many balls without a run \\
+Repeated wickets & A wicket is also written on the next ball & too low & Many wickets, but few new batters \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -281,9 +291,35 @@ Three rules keep the cases fair:
 \end{itemize}
 
 % ---------- 7 ----------
-\section{First check of the design}\label{sec:toy}
-Before using real data, we tested the design on \textbf{invented matches}. These numbers show what can
-happen. They are not cricket results. The normal error is 12 runs.
+\section{First checks of the design}\label{sec:toy}
+\textbf{Real matches: the change is there.} Our score model learned from IPL 2009--2015. In 2016--2022 its predictions
+were almost right on average (direction \textminus1.5 runs). In 2023--2026 they were 15.5 runs too low, and this is clear in
+all four seasons. The average error shows the change clearly in only two of them. We first planned to use the average
+error as our main number, and we changed this after seeing the result.
+
+\textbf{Real matches: bugs can copy it.} Table~\ref{tab:pairs} shows five pairs. In each pair, a bug in a normal
+season gives almost the same alert as a real change. Fixed rules, without an LLM, solve three of the five pairs. So the
+bugs are not too easy.
+
+\begin{table}[h]
+\centering\small
+\caption{Five lookalike pairs from real matches. Numbers in runs: real change / bug.}\label{tab:pairs}
+\begin{tabularx}{\linewidth}{@{}P{2.4cm}Lccc@{}}
+\toprule
+\textbf{Real change} & \textbf{Bug in a normal season} & \textbf{Direction} & \textbf{Average error} &
+\textbf{Rules solve it} \\
+\midrule
+IPL 2023 & IPL 2019, 61\% of the wickets repeated & \textminus9.0 / \textminus8.9 & 17.6 / 19.3 & no \\
+IPL 2024 & IPL 2018, 32\% of the balls missing & \textminus18.6 / \textminus18.7 & 24.3 / 24.2 & yes \\
+IPL 2025 & IPL 2017, 24\% of the balls lose their runs & \textminus15.8 / \textminus15.5 & 23.3 / 21.0 & no \\
+IPL 2026 & IPL 2020, 35\% of the balls missing & \textminus18.8 / \textminus18.9 & 24.7 / 25.9 & yes \\
+BPL 2026 & BPL 2024, 19\% of the balls repeated & +9.6 / +9.8 & 20.5 / 21.2 & yes \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Invented matches: why the checker needs two tests.} These numbers show what can happen. They are not cricket
+results. The normal error is 12 runs.
 
 \begin{table}[h]
 \centering\small
@@ -291,7 +327,7 @@ happen. They are not cricket results. The normal error is 12 runs.
 \begin{tabularx}{\linewidth}{@{}Lrr@{}}
 \toprule
 \textbf{Step} & \textbf{Faster scoring +} & \textbf{Faster scoring +} \\
-              & \textbf{missing balls}    & \textbf{balls counted twice} \\
+              & \textbf{missing balls}    & \textbf{repeated balls} \\
 \midrule
 Alert                                                   & 36 & 13 \\
 After repairing the data                                & 19 & 19 \\
@@ -330,15 +366,15 @@ Hidden & What the agent finds from the evidence alone \\
 \textbf{Two LLMs.} We run the same cases, tools and labels on two very different LLMs:
 \begin{itemize}
   \item \textbf{A small open LLM} on our own GPU (Intel Arc B580, 12~GB), with free Kaggle GPUs as backup. It never
-        changes, so others can repeat our results. It may remember little about cricket.
-  \item \textbf{Gemini 3.8 Live}, a commercial LLM from Google, through its free API. We expect it to remember more.
+        changes, so others can repeat our results. It remembers little about cricket.
+  \item \textbf{Gemini 3.8 Live}, a commercial LLM from Google, through its free API. It remembers more.
 \end{itemize}
 Both must send their checks and their final answer as function calls, so we never read numbers from free text or
 speech.
 
 \textbf{Memory quiz.} The trap can only work if the LLM remembers cricket. LLMs remember popular facts better
-than rare ones [9]. In a quick test, one small LLM (qwen2.5, 7B) did not know the Impact Player rule and said
-that IPL 2020 was played in India (it was in the UAE). So we first ask each LLM five questions about every season
+than rare ones [9]. In a short test with 10 questions, Gemini was right 10 times and our small LLM (Qwen 3.5, 9B)
+4 times. For example, the small LLM said that IPL 2020 was played in India (it was in the UAE). In the full quiz, we ask each LLM five questions about every season
 (rules, grounds, teams and scores) without showing any data. This tells us which seasons are famous and which are
 quiet. If memory causes the trap, the famous label should mislead the LLM that remembers more.
 
@@ -377,30 +413,25 @@ We build for 10 days and then write for 10 days.
 
 % ---------- 10 ----------
 \section{Main risks}\label{sec:risks}
-We test the first three risks early, before we build the agent.
+We tested three risks before building the agent, and all three went well: one LLM remembers cricket (day 1), the
+score model gets worse after a real change (day 3), and the bugs are not too easy (day 4). These risks remain:
 \begin{itemize}
-  \item \textbf{The LLMs may not remember cricket (day 1).} We need at least one LLM that does. If Gemini fails
-        the quiz too, we add one true sentence about the season to every label, and study whether background facts
-        mislead the agent.
-  \item \textbf{The score model may not get worse (day 3).} One public project reports that average IPL
-        first-innings totals rose from 161 runs in 2008 to 193 in 2026 [11], so we expect a real change. If the
-        error does not rise, we use another public dataset, such as New York taxi trips around 2020 (COVID-19).
-  \item \textbf{The bugs may be too easy (day 4).} If the fixed rules solve all 5 lookalike pairs, we make the
-        bugs harder.
+  \item \textbf{Real changes are rare.} The big change in IPL covers four seasons in a row, and there are only a few
+        other clear changes. We may get only about 10 cases of this type.
   \item \textbf{The label may have no effect.} This is also a result, and 60 bug cases are enough to notice a
         large effect.
   \item \textbf{The LLM may guess the hidden season.} We ask it to guess, report how often it is right, and
         analyse those cases separately.
   \item \textbf{Gemini may be limited or may change.} We run the most important cases first and save every answer.
         On 10 practice cases, we also check that Google's normal text model gives similar answers.
-  \item \textbf{Time is short.} If needed, we cut the BPL cases first. The label test on IPL data stays.
+  \item \textbf{Time is short.} If needed, we cut the runs with one prompt first. The label test stays.
 \end{itemize}
 
 % ---------- 11 ----------
 \section{What we will deliver}
 \begin{itemize}
   \item A paper of 4 to 6 pages for the Trustworthy AI track of IEEE MIAC 2027.
-  \item About 85 test cases with known causes, and all the code. The Cricsheet licence allows sharing with credit.
+  \item 80 to 85 test cases with known causes, and all the code. The Cricsheet licence allows sharing with credit.
   \item Clear advice on whether AI agents that look after ML models should see names and dates.
 \end{itemize}
 
@@ -428,8 +459,6 @@ We test the first three risks early, before we build the agent.
   \item A. Mallen et al. When Not to Trust Language Models: Investigating Effectiveness of Parametric and
         Non-Parametric Memories. ACL 2023. \href{https://arxiv.org/abs/2212.10511}{arXiv:2212.10511}.
   \item Cricsheet. Ball-by-ball match data. \href{https://cricsheet.org/downloads/}{cricsheet.org/downloads}.
-  \item IPL Score and Win Predictor.
-        \href{https://github.com/NSA201006/IPL-Score-and-Win-Predictor}{github.com/NSA201006/IPL-Score-and-Win-Predictor}.
 \end{enumerate}}
 
 \end{document}

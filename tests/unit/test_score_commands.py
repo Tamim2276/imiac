@@ -3,8 +3,6 @@
 import numpy as np
 import pandas as pd
 import pytest
-import yaml
-from fakes import FakeTracker
 from typer.testing import CliRunner
 
 from whyfail import cli
@@ -53,36 +51,17 @@ def make_innings():
 
 
 @pytest.fixture
-def tracker(monkeypatch):
-    fake = FakeTracker()
-    monkeypatch.setattr(cli, "MlflowTracker", lambda database, files_folder: fake)
-    return fake
-
-
-@pytest.fixture
 def config():
     """The settings. A test may change them."""
     return {**CONFIG}
 
 
 @pytest.fixture
-def run(tmp_path, monkeypatch, tracker, config):
-    ParquetStore(tmp_path / "processed").save("innings", make_innings())
-    data = {
-        "sources": {},
-        "processed_folder": str(tmp_path / "processed"),
-        "scorecard_link": "",
-        "teams": {},
-        "venues": {},
-    }
-    (tmp_path / "data.yaml").write_text(yaml.safe_dump(data), encoding="utf-8")
-    monkeypatch.setattr(cli, "DATA_CONFIG", tmp_path / "data.yaml")
-    monkeypatch.setattr(cli, "SCORE_MODEL_CONFIG", tmp_path / "score_model.yaml")
-    monkeypatch.setattr(cli, "TABLES", tmp_path / "tables")
-    monkeypatch.setattr(cli, "FIGURES", tmp_path / "figures")
+def run(data_config, write_config, results, tracker, config):
+    ParquetStore(data_config).save("innings", make_innings())
 
     def run_command(name):
-        (tmp_path / "score_model.yaml").write_text(yaml.safe_dump(config), encoding="utf-8")
+        write_config("SCORE_MODEL_CONFIG", config)
         return CliRunner().invoke(cli.app, [name])
 
     return run_command

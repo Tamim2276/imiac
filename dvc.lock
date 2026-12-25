@@ -29,8 +29,8 @@ stages:
       size: 6344
     - path: src/whyfail/domain/innings.py
       hash: md5
-      md5: 2452a89e3c7d029599ac95d488136391
-      size: 1485
+      md5: 569ba674cf7e34bd35c075c9016fe50b
+      size: 1709
     outs:
     - path: data/processed/balls.parquet
       hash: md5
@@ -136,3 +136,67 @@ stages:
       hash: md5
       md5: b737992d6c6e1e1c2c14b755fdc73113
       size: 5928
+  try-pairs:
+    cmd: whyfail try-pairs
+    deps:
+    - path: configs/cases.yaml
+      hash: md5
+      md5: 5a3112c8ca43fd107c24bcfcc6292573
+      size: 1255
+    - path: configs/score_model.yaml
+      hash: md5
+      md5: f21d00621b58d1a70f9d5929cf711d85
+      size: 1436
+    - path: data/processed/balls.parquet
+      hash: md5
+      md5: eef5f2c122cf3700521155a567de2129
+      size: 541930
+    - path: data/processed/innings.parquet
+      hash: md5
+      md5: 78ff7ff5bafd177b0bc87df517478a84
+      size: 41480
+    - path: src/whyfail/adapters/score_models.py
+      hash: md5
+      md5: 71fb84b1e2576f4798ca312a6fc02c26
+      size: 1410
+    - path: src/whyfail/application/baselines.py
+      hash: md5
+      md5: d6adea695237b63fafa5f70ee913145a
+      size: 1833
+    - path: src/whyfail/application/leagues.py
+      hash: md5
+      md5: e6a28248ed8647b6a96b806f8f0f82ae
+      size: 1669
+    - path: src/whyfail/application/match_bugs.py
+      hash: md5
+      md5: 0d6659354da269e31cbcf06b033b7593
+      size: 2555
+    - path: src/whyfail/application/score_errors.py
+      hash: md5
+      md5: 2e5ca5183bf118ac320a152249f03367
+      size: 786
+    - path: src/whyfail/application/try_pairs.py
+      hash: md5
+      md5: fa11bfa41bc1e0809c9cf1f8f520ffc6
+      size: 4085
+    - path: src/whyfail/domain/bugs.py
+      hash: md5
+      md5: aaac5615de016828430f4adb37fa6b04
+      size: 2275
+    - path: src/whyfail/domain/causes.py
+      hash: md5
+      md5: 6214d287482e08b9002fcb0504d86b6d
+      size: 1312
+    - path: src/whyfail/domain/features.py
+      hash: md5
+      md5: 4f6f784e617a073e2b5eb270b50f5903
+      size: 1693
+    - path: src/whyfail/domain/innings.py
+      hash: md5
+      md5: 569ba674cf7e34bd35c075c9016fe50b
+      size: 1709
+    outs:
+    - path: results/tables/pairs.csv
+      hash: md5
+      md5: d84f0040c9a0b2deaa0e9c9cd969db12
+      size: 759

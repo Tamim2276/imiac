@@ -29,6 +29,9 @@ Notes for writing the paper. Add to it after every finished piece of work.
 | Average error hides the change | Clearly larger in only 1 season when trained up to 2019 (2026), and in 2 when trained up to 2015 (2025, 2026) | `uv run whyfail drift-test` |
 | Direction shows the change | LightGBM is clearly too low in all 4 seasons from 2023 to 2026 and in no season from 2016 to 2022. The linear model finds the same 4 seasons, plus one small one before (2021 or 2022) | `uv run whyfail drift-test` |
 | Score model in BPL (trained on 2013-2019) | No season with a clearly larger average error. Direction: too low in 2025 (LightGBM only, -7.4), too high in 2026 (both models, +9.6 and +9.3) | `results/tables/drift.csv` |
+| Lookalike pairs | 5 pairs: a real change, and a bug in a normal season. The directions differ by at most 0.3 runs (allowed: 1), the average errors by at most 2.4 runs. Bug sizes: 19% to 35% of the balls, or 61% of the wickets | `uv run whyfail try-pairs`, `results/tables/pairs.csv` |
+| Fixed rules (no LLM) on the pairs | Solve 3 of 5. An over must have 6 legal balls, and this finds missing and repeated balls. No rule finds lost runs or repeated wickets. No rule breaks on a real change | `results/tables/pairs.csv` |
+| Fixed rules on clean data | Quiet in all 31 clean seasons (first 10 overs, limit 1%) | `uv run pytest tests/integration/test_real_data.py` |
 | Matching a bug to a change | Toy data: faster scoring gave an error of 19.3 runs, direction -17.5. Missing balls tuned to match: 19.3 runs, direction -17.4 | `proposal_v2/toy_simulation.py match` |
 | Wrong fix looks right | Toy data, bug in every match: after retraining on broken data, the error on that data fell to 12 runs, but it was 20 to 24 on clean data (linear model) | `toy_simulation.py fix` |
 | Both problems | Toy data: two problems can cancel out. The alert was 13 runs (normal is 12), and the error rose to 19 after the correct repair | `toy_simulation.py both` |
@@ -79,12 +82,20 @@ Notes for writing the paper. Add to it after every finished piece of work.
 | 26 Dec | Main model LightGBM, second opinion a linear model | Both have the same normal error, so a result that both show does not depend on the model |
 | 26 Dec | Decision 2: stay with cricket, and use the direction of the error as the main number | The average error is clearly larger in only 2 of 4 seasons, but the direction is clear in all 4. We changed this rule after seeing the data |
 | 26 Dec | Keep both leagues. We thought about using only IPL | BPL has no lasting change, so it shows that our test does not find a change everywhere. It also gives 20 of the 60 bug cases, and the study is not about only one league |
+| 26 Dec | Two new bugs: lost runs and repeated wickets. They replace mixed-up grounds and mixed-up teams | The score model hardly uses grounds and teams, so these two raise no alert |
+| 26 Dec | Write the fixed rules before the bugs, and never change them after that | Otherwise the comparison with the agent is not fair |
+| 26 Dec | A fixed rule counts as broken only above 1% of the balls, overs or matches | Umpires sometimes count an over wrongly. Without this limit, two clean seasons give a false alarm (IPL 2008 and 2011) |
+| 26 Dec | Keep "venues" and "teams" as possible answers for the faulty part, although no bug breaks them | With only the right parts in the list, the choices would give a hint |
+| 26 Dec | Decision 3: keep these 4 bugs | The rules solve 3 of 5 pairs. The plan allows up to 4 |
+| 26 Dec | Build the agents with LangGraph. A plain Python version follows after Day 10 | LangGraph is well known, and we want to learn it. Our own code keeps the steps and the rules, and LangGraph only connects them. So we can compare both versions |
 
 ## 3. Limits to mention in the paper
 
 - One sport, and only a few real changes, which are related to each other.
 - We changed the rule of Decision 2 after seeing the data: from the average error to its direction.
 - The bugs are made by us. Real faults may look different.
+- We wrote the fixed rules before the bugs, but we already knew the ideas for the bugs. To be fair to the rules, they include the cricket law of 6 legal balls in an over. It finds two of the four bugs.
+- Repeated wickets can copy only a small change, because the score model uses the wickets less than the runs. In the pair, 61% of the wickets are repeated to reach -9 runs.
 - The big change in IPL is in 4 seasons in a row (2023 to 2026). These seasons are not independent examples.
 - LightGBM is not better than a linear model with 3 inputs (16.06 against 16.04 runs on old seasons).
 - The Impact Player rule started in 2023, but our data cannot prove that the rule caused the higher totals.
@@ -103,10 +114,44 @@ IEEE asks authors to report AI-generated text, figures, images and code in the a
 | 26 Dec | Wrote the Day 1 code and tests, chose the 10 quiz questions and checked their answers | Yes: code and quiz |
 | 26 Dec | Wrote the Day 2 code and tests, compared the scores with Wikipedia, set up DVC and MLflow | Yes: code and data checks |
 | 26 Dec | Wrote the Day 3 code and tests, drew the figures, suggested the direction of the error as the main measure | Yes: code, tables and figures |
+| 26 Dec | Wrote the Day 4 code and tests, suggested the two new bugs, updated the proposal | Yes: code and table |
 
 ---
 
 ## 5. Daily log
+
+### 26 December 2026, Day 4 (40% done)
+
+**Done:**
+
+- Wrote the fixed rules first, and then the 4 bugs: missing balls, repeated balls, lost runs, repeated wickets.
+- Wrote a search for the size of a bug. It tries all sizes in steps of 1% and keeps the one with the closest direction.
+- Built 5 lookalike pairs with DVC (step `try-pairs`) and saved them in MLflow (experiment `lookalike-pairs`).
+- Updated the proposal: direction as the main number, the new bugs, the 5 pairs, and why we use BPL.
+- 202 tests pass. One of them adds luck to the matches and checks that the search follows the direction, not the average error.
+
+**The 5 pairs (real change / bug):**
+
+| Real change | Bug | Direction | Average error | Do the rules solve it? |
+| --- | --- | --- | --- | --- |
+| IPL 2023 | Repeated wickets in IPL 2019 (61%) | -9.0 / -8.9 | 17.6 / 19.3 | No |
+| IPL 2024 | Missing balls in IPL 2018 (32%) | -18.6 / -18.7 | 24.3 / 24.2 | Yes |
+| IPL 2025 | Lost runs in IPL 2017 (24%) | -15.8 / -15.5 | 23.3 / 21.0 | No |
+| IPL 2026 | Missing balls in IPL 2020 (35%) | -18.8 / -18.9 | 24.7 / 25.9 | Yes |
+| BPL 2026 | Repeated balls in BPL 2024 (19%) | 9.6 / 9.8 | 20.5 / 21.2 | Yes |
+
+**Found:**
+
+- The clue is always in the data. In a real change, the final totals move too: 171.1 runs in IPL 2022 and 183.0 in IPL 2023 (`results/tables/season_averages.csv`). With a bug they stay normal, and only the first 10 overs look different.
+- So a simple comparison of two periods may solve many cases. The fixed rules do not compare periods. Think about this on Day 7, step 7.4.
+
+**Our choice (Decision 3):** continue. The rules solve 3 of 5 pairs, so the bugs are not too easy.
+
+**Problems:**
+
+- The last over of an innings can have fewer than 6 balls, because the team is all out. With all 20 overs, the clean season BPL 2026 breaks a rule. So the rules look only at the first 10 overs, like the score model.
+
+**Next:** Day 5, all test cases and the checker.
 
 ### 26 December 2026, Day 3 (30% done)
 

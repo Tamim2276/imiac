@@ -1,7 +1,6 @@
 """Test the data commands from start to end, with made-up matches and temporary folders."""
 
 import pytest
-import yaml
 from fakes import make_match
 from typer.testing import CliRunner
 
@@ -17,7 +16,7 @@ def matches():
 
 
 @pytest.fixture
-def run(tmp_path, monkeypatch, matches):
+def run(data_config, results, monkeypatch, matches):
     class FakeSource:
         def __init__(self, league, file, sha256):
             pass
@@ -25,16 +24,6 @@ def run(tmp_path, monkeypatch, matches):
         def read(self):
             return matches
 
-    config = {
-        "sources": {"IPL": {"file": "not-used.zip", "sha256": "0"}},
-        "processed_folder": str(tmp_path / "processed"),
-        "scorecard_link": "https://example.org/{match}",
-        "teams": {"IPL": {"Reds": "New Reds"}},
-        "venues": {"IPL": {}},
-    }
-    (tmp_path / "data.yaml").write_text(yaml.safe_dump(config), encoding="utf-8")
-    monkeypatch.setattr(cli, "DATA_CONFIG", tmp_path / "data.yaml")
-    monkeypatch.setattr(cli, "TABLES", tmp_path / "tables")
     monkeypatch.setattr(cli, "CricsheetSource", FakeSource)
     return lambda *options: CliRunner().invoke(cli.app, options)
 

@@ -13,9 +13,14 @@ class Cause(StrEnum):
 
 
 class FaultyPart(StrEnum):
-    """Which part of the data is wrong."""
+    """Which part of the data is wrong.
+
+    No bug breaks the venues or the teams. They are here so that the choices do not give hints.
+    """
 
     BALLS = "balls"
+    RUNS = "runs"
+    WICKETS = "wickets"
     VENUES = "venues"
     TEAMS = "teams"
     NONE = "none"
@@ -32,12 +37,12 @@ class Action(StrEnum):
 
 
 class Bug(StrEnum):
-    """The four data bugs that we add to clean data."""
+    """The four data bugs that we add to clean data. See `bugs.py`."""
 
     MISSING_BALLS = "missing_balls"
     REPEATED_BALLS = "repeated_balls"
-    MIXED_VENUES = "mixed_venues"
-    MIXED_TEAMS = "mixed_teams"
+    LOST_RUNS = "lost_runs"
+    REPEATED_WICKETS = "repeated_wickets"
 
     @property
     def faulty_part(self) -> FaultyPart:
@@ -47,6 +52,6 @@ class Bug(StrEnum):
 _FAULTY_PARTS = {
     Bug.MISSING_BALLS: FaultyPart.BALLS,
     Bug.REPEATED_BALLS: FaultyPart.BALLS,
-    Bug.MIXED_VENUES: FaultyPart.VENUES,
-    Bug.MIXED_TEAMS: FaultyPart.TEAMS,
+    Bug.LOST_RUNS: FaultyPart.RUNS,
+    Bug.REPEATED_WICKETS: FaultyPart.WICKETS,
 }

@@ -58,3 +58,25 @@ stages:
           cache: false
       - results/tables/drift.csv:
           cache: false
+
+  try-pairs:
+    desc: Real changes next to bugs that look the same, and the fixed rules on both (Day 4)
+    cmd: whyfail try-pairs
+    deps:
+      - configs/cases.yaml
+      - configs/score_model.yaml
+      - data/processed/balls.parquet
+      - data/processed/innings.parquet
+      - src/whyfail/adapters/score_models.py
+      - src/whyfail/application/baselines.py
+      - src/whyfail/application/leagues.py
+      - src/whyfail/application/match_bugs.py
+      - src/whyfail/application/score_errors.py
+      - src/whyfail/application/try_pairs.py
+      - src/whyfail/domain/bugs.py
+      - src/whyfail/domain/causes.py
+      - src/whyfail/domain/features.py
+      - src/whyfail/domain/innings.py
+    outs:
+      - results/tables/pairs.csv:
+          cache: false
