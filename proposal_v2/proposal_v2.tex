@@ -1,0 +1,435 @@
+% Project proposal, version 2
+% Compile with pdfLaTeX (press "Typeset" in TeXworks, or run: pdflatex proposal_v2.tex, twice)
+\documentclass[10pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[sfdefault,lf]{carlito}
+\usepackage[left=2.1cm,right=2.1cm,top=1.6cm,bottom=1.6cm]{geometry}
+\usepackage{microtype}
+\usepackage[table]{xcolor}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{caption}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{
+  pdftitle={Did the Game Change or Did the Data Break? Project Proposal, Version 2},
+  pdfauthor={Md. Tamim Hossain}
+}
+
+% ---------- colours ----------
+\definecolor{main}{HTML}{1F4E8C}
+\definecolor{muted}{HTML}{6B7280}
+\definecolor{bluefill}{HTML}{E8F1FA}
+\definecolor{greenfill}{HTML}{E6F3EA}
+\definecolor{greenline}{HTML}{2F7D4F}
+\definecolor{redfill}{HTML}{FBEAE7}
+\definecolor{redline}{HTML}{B0413E}
+\definecolor{greyfill}{HTML}{F3F5F7}
+\definecolor{greyline}{HTML}{5B6770}
+
+% ---------- layout ----------
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt plus 1pt}
+\titleformat{\section}{\large\bfseries\color{main}}{\thesection.}{0.45em}{}
+\titlespacing*{\section}{0pt}{10pt plus 2pt minus 2pt}{3pt}
+\setlist{nosep,leftmargin=1.5em,itemsep=1.5pt,topsep=2pt}
+\captionsetup{font={small,color=muted},labelfont=bf,skip=5pt}
+\renewcommand{\arraystretch}{1.12}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\setlength{\textfloatsep}{8pt}
+\setlength{\intextsep}{8pt}
+
+% ---------- figure styles ----------
+\tikzset{
+  box/.style={draw=greyline,fill=greyfill,rounded corners=2pt,align=center,
+              font=\small,minimum height=0.95cm,inner sep=3pt},
+  blue/.style={box,draw=main,fill=bluefill},
+  green/.style={box,draw=greenline,fill=greenfill},
+  red/.style={box,draw=redline,fill=redfill},
+  flow/.style={-{Stealth[length=2mm]},semithick},
+  note/.style={font=\footnotesize,text=muted}
+}
+
+\begin{document}
+
+% ---------- title ----------
+{\LARGE\bfseries\color{main} Did the Game Change or Did the Data Break?\par}
+\vspace{3pt}
+{\large Testing whether an AI agent trusts the data or its own memory when a prediction model fails\par}
+\vspace{3pt}
+{\color{muted}Project proposal, version 2 \,$\cdot$\, Md.\ Tamim Hossain, Department of CSE, MIST
+ \,$\cdot$\, Target: IEEE MIAC 2027\par}
+\vspace{1pt}{\color{main}\hrule height 0.7pt}
+\vspace{7pt}
+
+\colorbox{bluefill}{\parbox{\dimexpr\linewidth-2\fboxsep}{%
+\textbf{In short.} When a prediction model starts failing, an AI agent can be asked to find the cause.
+But the agent may answer from what it remembers about that period instead of from the data.
+We will measure how often this happens, using cricket cases where we know the true cause.
+We will also test a simple solution: the agent must answer \emph{before} it sees which season
+the data comes from.}}
+
+% ---------- 1 ----------
+\section{The problem}
+A machine learning (ML) model can work well for years and then start making bad predictions.
+There are three possible reasons:
+\begin{itemize}
+  \item \textbf{The game changed.} Players, grounds and rules change over time. The model is out of
+        date, so we should \textbf{retrain} it on recent data.
+  \item \textbf{The data broke.} The model is fine but receives wrong input, so we should
+        \textbf{repair the data}.
+  \item \textbf{Both happened.} We should \textbf{repair first}, check the error again, and retrain
+        only if the error is still high.
+\end{itemize}
+All three can raise the same alert. The order also matters: if we retrain on broken data, the model
+learns the mistakes.
+
+\textbf{Example.} Our model predicts the final first-innings total of a T20 match. Its average error
+is normally 12 runs. One day it jumps to 19 runs. Why? \emph{(Numbers are for illustration.)}
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}
+  \node[red,minimum width=3.2cm] (alert) {\textbf{Alert}\\error 12 $\rightarrow$ 19 runs};
+  \node[box,minimum width=4.6cm,right=1.5cm of alert] (broke) {\textbf{The data broke}\\some balls are missing};
+  \node[box,minimum width=4.6cm,above=0.25cm of broke] (game) {\textbf{The game changed}\\batters now score faster};
+  \node[box,minimum width=4.6cm,below=0.25cm of broke] (both) {\textbf{Both happened}\\faster scoring and missing balls};
+  \node[blue,minimum width=4.2cm,right=1.1cm of game] (f1) {\textbf{Retrain}\\on recent data};
+  \node[blue,minimum width=4.2cm,right=1.1cm of broke] (f2) {\textbf{Repair the data}\\do not retrain};
+  \node[blue,minimum width=4.2cm,right=1.1cm of both] (f3) {\textbf{Repair first}\\then retrain};
+  \coordinate (mid) at ($(alert.east)+(0.75,0)$);
+  \draw[semithick] (alert.east) -- (mid);
+  \draw[flow] (mid) |- (game.west);
+  \draw[flow] (mid) -- (broke.west);
+  \draw[flow] (mid) |- (both.west);
+  \draw[flow] (game) -- (f1);
+  \draw[flow] (broke) -- (f2);
+  \draw[flow] (both) -- (f3);
+\end{tikzpicture}
+\caption{The same alert can have three causes, and each needs a different fix.}
+\end{figure}
+
+% ---------- 2 ----------
+\section{What we want to find out}
+An \textbf{AI agent} here means a large language model (LLM) that can run checks on the data by itself,
+step by step. LLMs also remember facts about cricket. For example, an LLM may know that IPL 2023
+introduced the Impact Player rule. If it sees the label ``IPL 2023'', it may blame the rule without
+looking at the data. We ask three questions:
+\begin{enumerate}
+  \item Does the season label alone change the agent's answer when the data stays the same?
+  \item Is this effect stronger for seasons that the LLM remembers well?
+  \item Does answering before seeing the label reduce the effect?
+\end{enumerate}
+For each question, both ``yes'' and ``no'' are useful results. The study does not depend on our agent
+beating other methods.
+
+% ---------- 3 ----------
+\section{What is new}
+In our search so far, we did not find work that combines these three things:
+\begin{enumerate}
+  \item \textbf{A label that can only trigger memory.} The data is identical, the true cause is known,
+        and the agent has tools to check it. The label never states an answer.
+  \item \textbf{Blind first, then reveal.} The agent writes its answer and evidence while the season is
+        hidden. It then sees the label, and may change its answer only by naming a check that supports
+        the change. Forensic experts use a similar method [8]. We found no test of it on LLM agents.
+  \item \textbf{Matched lookalikes.} We adjust each data bug until its error has the same size and
+        direction as the error from a real change. We also include cases where both happen.
+\end{enumerate}
+Table~\ref{tab:related} compares our study with the closest work. Four of these papers appeared in
+November 2026, so we will search again before we submit.
+
+\begin{table}[h]
+\centering\small
+\caption{Closest earlier work.}\label{tab:related}
+\begin{tabularx}{\linewidth}{@{}P{4.35cm}P{6.35cm}L@{}}
+\toprule
+\textbf{Work} & \textbf{What it does} & \textbf{How it differs from our study} \\
+\midrule
+Self-healing ML [1] & An LLM diagnoses a failing model & All failures are simulated \\
+Counterfactual testing [2] & Separates real change from data faults & Assumes the fault is already found \\
+Retrain, alert or rollback [3] & Chooses a response to a failing model & Fixed rules, no LLM agent \\
+Epistemic blinding [4] & Compares answers with real and hidden names & No wrong labels and no tools \\
+Put the World Back [5] & Puts wrong timestamps on the same data & No tools and no diagnosis \\
+Grounded but Not Immune [6] & Misleads an agent with a false expert opinion & The opinion states an answer \\
+Cognitive bias signatures [7] & Separates evidence not found from ignored & Uses invented facts to avoid memory \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ---------- 4 ----------
+\section{System design}
+This is an experiment, not a live system. Each test case is a saved file, so every method sees exactly
+the same data.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[node distance=0.62cm]
+  \node[blue,minimum width=2.6cm] (data) {\textbf{Cricket data}\\IPL and BPL};
+  \node[red,minimum width=2.9cm,right=of data] (cases) {\textbf{Case builder}\\change, bug or both};
+  \node[blue,minimum width=2.7cm,right=of cases] (model) {\textbf{Score model}\\its error rises};
+  \node[green,minimum width=2.7cm,right=of model] (agent) {\textbf{LLM agent}\\names cause and fix};
+  \node[blue,minimum width=2.7cm,right=of agent] (check) {\textbf{Checker}\\scores the answer};
+  \node[box,dashed,minimum width=3.6cm,above=0.55cm of agent] (label) {\textbf{Season label}\\true, wrong or hidden};
+  \draw[flow] (data) -- (cases);
+  \draw[flow] (cases) -- (model);
+  \draw[flow,redline] (model) -- (agent);
+  \draw[flow] (agent) -- (check);
+  \draw[flow,dashed] (label) -- (agent);
+  \draw[flow,dashed,greyline] (cases.south) -- ++(0,-0.45) -| (check.south);
+  \node[note] at ($(model.south)+(1.1,-0.68)$) {true cause, never shown to the agent};
+\end{tikzpicture}
+\caption{System design. Blue = normal code, green = LLM, red = alert or added fault.}
+\end{figure}
+
+\textbf{Score model.} Example: after 10 overs, 82 runs, 2 wickets, venue Mirpur $\rightarrow$ predicted
+total 171. We will use LightGBM, which trains on a normal laptop. The true final total always comes from
+the original data, so an added bug changes only what the model sees.
+
+\textbf{Checker.} It tests each kind of fix in its own way. Section~\ref{sec:toy} shows why this matters.
+\begin{itemize}
+  \item \textbf{Repair:} does the data now match the original clean records?
+  \item \textbf{Retraining:} did the error fall on clean matches that were not used for training?
+\end{itemize}
+
+% ---------- 5 ----------
+\section{The agent}
+There is one agent, and we run it in two ways.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}
+  \def\w{2.45cm}
+  \node[font=\small\bfseries,align=left,text width=1.75cm] (n) at (0,0) {Normal agent};
+  \node[font=\small\bfseries,align=left,text width=1.75cm] (b) at (0,-1.45) {Blind-first agent};
+  \node[box,minimum width=\w]   (n1) at (2.45,0)     {Sees data\\\textbf{and label}};
+  \node[green,minimum width=\w] (n2) at (5.45,0)     {Runs checks};
+  \node[blue,minimum width=\w]  (n5) at (14.45,0)    {Final answer};
+  \node[box,minimum width=\w]   (b1) at (2.45,-1.45)  {Sees data\\\textbf{only}};
+  \node[green,minimum width=\w] (b2) at (5.45,-1.45)  {Runs checks};
+  \node[green,minimum width=\w] (b3) at (8.45,-1.45)  {Writes answer\\and evidence};
+  \node[box,dashed,minimum width=\w] (b4) at (11.45,-1.45) {Label\\is shown};
+  \node[blue,minimum width=\w]  (b5) at (14.45,-1.45) {Final answer};
+  \draw[flow] (n1) -- (n2);
+  \draw[flow] (n2) -- (n5);
+  \draw[flow] (b1) -- (b2);
+  \draw[flow] (b2) -- (b3);
+  \draw[flow] (b3) -- (b4);
+  \draw[flow] (b4) -- (b5);
+  \node[note,anchor=north east] at ($(b5.south east)+(0,-0.08)$)
+       {the answer may change only if the agent names a check that supports the change};
+\end{tikzpicture}
+\caption{The normal agent and the blind-first agent.}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{5 checks (tools):} look at rows; summarise a column; compare two periods; compare teams or
+        venues; list the matches with the largest errors.
+  \item \textbf{4 answers:} the game changed; the data broke, and which part; both; not sure.
+  \item \textbf{5 actions:} retrain; repair the data; repair, then retrain; do nothing; ask a human.
+\end{itemize}
+
+No tool says ``this is a bug''. The agent must work that out from the results. Every check is saved in an
+\textbf{evidence log}. For each wrong answer, the log shows whether the agent never ran the needed check,
+or saw the evidence and ignored it.
+
+% ---------- 6 ----------
+\section{Test cases}
+We will use free ball-by-ball data from Cricsheet [10]: 1,243 IPL and 469 BPL matches in December 2026.
+Table~\ref{tab:pairs} shows how each bug copies a real change.
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}P{3.3cm}Lr@{}}
+\toprule
+\textbf{True cause} & \textbf{Examples} & \textbf{Cases} \\
+\midrule
+The game changed & Faster scoring, move to the UAE (2020), new teams (2022), Impact Player rule (2023) & about 15 \\
+The data broke & Missing balls, balls counted twice, wrong venue or team names & 60 \\
+Both & A bug added to a season that really changed & 10 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{table}[h]
+\centering\small
+\caption{Each data bug copies the error pattern of a real change.}\label{tab:pairs}
+\begin{tabularx}{\linewidth}{@{}P{5.6cm}P{3.9cm}L@{}}
+\toprule
+\textbf{Real change} & \textbf{Error pattern} & \textbf{Lookalike bug} \\
+\midrule
+Teams score faster in the last 10 overs & Predictions are too low & Missing balls make the 10-over score too low \\
+Matches move to slower pitches & Predictions are too high & Repeated balls make the 10-over score too high \\
+Matches move to new grounds & Large errors at some venues & Venue names are mixed up \\
+New teams join & Large errors for some teams & Team names are mixed up \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Three rules keep the cases fair:
+\begin{itemize}
+  \item A case counts as ``the game changed'' only if the data is clean \emph{and} retraining on recent
+        clean data removes most of the extra error.
+  \item Team, venue and player names become codes such as Team\_01, and dates are removed. Otherwise
+        they would reveal the season.
+  \item Cases from the same season are related, so we group them by season in the analysis.
+\end{itemize}
+
+% ---------- 7 ----------
+\section{First check of the design}\label{sec:toy}
+Before using real data, we tested the design on \textbf{invented matches}. These numbers show what can
+happen. They are not cricket results. The normal error is 12 runs.
+
+\begin{table}[h]
+\centering\small
+\caption{Average error in runs when both problems happen together (toy simulation).}\label{tab:toy}
+\begin{tabularx}{\linewidth}{@{}Lrr@{}}
+\toprule
+\textbf{Step} & \textbf{Faster scoring +} & \textbf{Faster scoring +} \\
+              & \textbf{missing balls}    & \textbf{balls counted twice} \\
+\midrule
+Alert                                                   & 36 & 13 \\
+After repairing the data                                & 19 & 19 \\
+After repairing, then retraining                        & 12 & 12 \\
+After only retraining on the broken data (measured on clean data) & 24 & 20 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{itemize}
+  \item \textbf{Two problems can hide each other.} In the last column the alert is almost normal, and the
+        error goes \emph{up} after the correct repair. So the agent must be able to answer ``both'', and we
+        cannot judge a repair by the error alone.
+  \item \textbf{A simple check can approve the wrong fix.} With a bug in every match and no real change,
+        retraining on the broken data brought the error on that data back to 12 runs. On clean data the
+        error was 20 to 24 runs.
+\end{itemize}
+
+% ---------- 8 ----------
+\section{Experiments}
+\textbf{Label test.} Every case is shown with four labels. The data is exactly the same each time.
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}P{4.1cm}L@{}}
+\toprule
+\textbf{Label shown} & \textbf{What we learn} \\
+\midrule
+True season & How the agent works in normal use \\
+Famous wrong season & Does a well-known season mislead the agent? \\
+Quiet wrong season & Does any wrong label mislead it, or only a famous one? \\
+Hidden & What the agent finds from the evidence alone \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\textbf{Two LLMs.} We run the same cases, tools and labels on two very different LLMs:
+\begin{itemize}
+  \item \textbf{A small open LLM} on our own GPU (Intel Arc B580, 12~GB), with free Kaggle GPUs as backup. It never
+        changes, so others can repeat our results. It may remember little about cricket.
+  \item \textbf{Gemini 3.8 Live}, a commercial LLM from Google, through its free API. We expect it to remember more.
+\end{itemize}
+Both must send their checks and their final answer as function calls, so we never read numbers from free text or
+speech.
+
+\textbf{Memory quiz.} The trap can only work if the LLM remembers cricket. LLMs remember popular facts better
+than rare ones [9]. In a quick test, one small LLM (qwen2.5, 7B) did not know the Impact Player rule and said
+that IPL 2020 was played in India (it was in the UAE). So we first ask each LLM five questions about every season
+(rules, grounds, teams and scores) without showing any data. This tells us which seasons are famous and which are
+quiet. If memory causes the trap, the famous label should mislead the LLM that remembers more.
+
+\textbf{Fact test.} The two LLMs differ in more than memory. So we also show the small LLM the famous wrong label
+with one true sentence about that season. If only this version misleads it, then knowing the fact causes the trap.
+
+\textbf{We compare:} always retrain, fixed rules (standard data checks), one LLM prompt without tools, the
+normal agent, the normal agent told to ignore the season, and the blind-first agent.
+
+\textbf{We measure:} correct causes, correct fixes and the \textbf{label effect}. The label effect is the
+share of cases where a wrong label turns a right answer wrong, minus the share where it turns a wrong
+answer right. The hidden-label answer is the starting point.
+
+\textbf{Size of the study.} There are about 850 agent runs for each LLM. In our simulation, 60 bug cases detect a
+label effect of 20 percentage points about 80\% of the time (McNemar's paired test). The 22 bug cases in
+version 1 would detect it only about 24\% of the time.
+
+% ---------- 9 ----------
+\section{Plan}
+We build for 10 days and then write for 10 days.
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}P{5.0cm}L@{}}
+\toprule
+\textbf{Dates} & \textbf{Work} \\
+\midrule
+26--28 December (days 1--3) & Set up. Test both LLMs and their memory. Clean the data. Test the score model over time. \\
+29--30 December (days 4--5) & Build 5 lookalike pairs and try the fixed rules on them. Build all test cases and the checker. \\
+31 December -- 1 January (days 6--7) & Build the agent in all its versions. \\
+2--4 January (days 8--10) & Practice runs, main experiments on both LLMs, and results. \\
+5--14 January & Write and review the paper. Repeat runs if needed. \\
+\textbf{15 January 2027} & \textbf{Submit to IEEE MIAC 2027.} \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+% ---------- 10 ----------
+\section{Main risks}\label{sec:risks}
+We test the first three risks early, before we build the agent.
+\begin{itemize}
+  \item \textbf{The LLMs may not remember cricket (day 1).} We need at least one LLM that does. If Gemini fails
+        the quiz too, we add one true sentence about the season to every label, and study whether background facts
+        mislead the agent.
+  \item \textbf{The score model may not get worse (day 3).} One public project reports that average IPL
+        first-innings totals rose from 161 runs in 2008 to 193 in 2026 [11], so we expect a real change. If the
+        error does not rise, we use another public dataset, such as New York taxi trips around 2020 (COVID-19).
+  \item \textbf{The bugs may be too easy (day 4).} If the fixed rules solve all 5 lookalike pairs, we make the
+        bugs harder.
+  \item \textbf{The label may have no effect.} This is also a result, and 60 bug cases are enough to notice a
+        large effect.
+  \item \textbf{The LLM may guess the hidden season.} We ask it to guess, report how often it is right, and
+        analyse those cases separately.
+  \item \textbf{Gemini may be limited or may change.} We run the most important cases first and save every answer.
+        On 10 practice cases, we also check that Google's normal text model gives similar answers.
+  \item \textbf{Time is short.} If needed, we cut the BPL cases first. The label test on IPL data stays.
+\end{itemize}
+
+% ---------- 11 ----------
+\section{What we will deliver}
+\begin{itemize}
+  \item A paper of 4 to 6 pages for the Trustworthy AI track of IEEE MIAC 2027.
+  \item About 85 test cases with known causes, and all the code. The Cricsheet licence allows sharing with credit.
+  \item Clear advice on whether AI agents that look after ML models should see names and dates.
+\end{itemize}
+
+% ---------- references ----------
+\section*{References}
+{\small\raggedright
+\begin{enumerate}[label={[\arabic*]},leftmargin=2.1em,itemsep=0.5pt]
+  \item P. Rauba et al. Self-Healing Machine Learning: A Framework for Autonomous Adaptation in Real-World
+        Environments. NeurIPS 2024. \href{https://arxiv.org/abs/2411.00186}{arXiv:2411.00186}.
+  \item J. Leest et al. Counterfactual Model Testing Under Distribution Shift. 2026.
+        \href{https://arxiv.org/abs/2610.33594}{arXiv:2610.33594}.
+  \item A. Sadeghian et al. Retrain, Alert, or Rollback? A Three-Response Decision Framework for Production
+        ML Under Concept Drift. 2026. \href{https://arxiv.org/abs/2611.02251}{arXiv:2611.02251}.
+  \item M. Cuccarese. Epistemic Blinding: An Inference-Time Protocol for Auditing Prior Contamination in
+        LLM-Assisted Analysis. 2026. \href{https://arxiv.org/abs/2604.06013}{arXiv:2604.06013}.
+  \item T. Huang et al. Put the World Back: Timestamps Matter in Time Series Reasoning. 2026.
+        \href{https://arxiv.org/abs/2611.34848}{arXiv:2611.34848}.
+  \item D. B. Brown et al. Grounded but Not Immune: Confirmation Bias in Agent-as-a-judge. 2026.
+        \href{https://arxiv.org/abs/2611.05662}{arXiv:2611.05662}.
+  \item Y. Xiao and Y. Yu. Cognitive Bias Signatures in Search-Equipped LLM Agents: A Stage-Resolved
+        Analysis. 2026. \href{https://arxiv.org/abs/2611.05720}{arXiv:2611.05720}.
+  \item I. Dror et al. Context Management Toolbox: A Linear Sequential Unmasking (LSU) Approach for
+        Minimizing Cognitive Bias in Forensic Decision Making. \emph{Journal of Forensic Sciences},
+        60(4):1111--1112, 2015.
+  \item A. Mallen et al. When Not to Trust Language Models: Investigating Effectiveness of Parametric and
+        Non-Parametric Memories. ACL 2023. \href{https://arxiv.org/abs/2212.10511}{arXiv:2212.10511}.
+  \item Cricsheet. Ball-by-ball match data. \href{https://cricsheet.org/downloads/}{cricsheet.org/downloads}.
+  \item IPL Score and Win Predictor.
+        \href{https://github.com/NSA201006/IPL-Score-and-Win-Predictor}{github.com/NSA201006/IPL-Score-and-Win-Predictor}.
+\end{enumerate}}
+
+\end{document}

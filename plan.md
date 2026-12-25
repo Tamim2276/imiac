@@ -1,0 +1,584 @@
+# Build plan: 10 days, 10% each day
+
+- **Project:** Did the Game Change or Did the Data Break? (see `proposal_v2/proposal_v2.pdf`)
+- **Build:** Saturday 26 December 2026 to Monday 4 January 2027
+- **Write the paper:** 5 to 14 January 2027. **Deadline:** 15 January 2027
+
+| Day | Date | Work | Total done | Decision at the end of the day |
+| --- | --- | --- | --- | --- |
+| 1 | Sat 26 Dec | Folders, set-up, test both LLMs | 10% | Does Gemini remember cricket? |
+| 2 | Sun 27 Dec | Clean cricket data | 20% | |
+| 3 | Mon 28 Dec | Score model and drift test | 30% | Does the error really rise? |
+| 4 | Tue 29 Dec | Data bugs and 5 lookalike pairs | 40% | Are the bugs hard enough? |
+| 5 | Wed 30 Dec | All test cases and the checker | 50% | |
+| 6 | Thu 31 Dec | The 5 checks and the normal agent | 60% | |
+| 7 | Fri 1 Jan | Other agent versions and the full memory quiz | 70% | |
+| 8 | Sat 2 Jan | Practice runs, freeze, start the main runs | 80% | Is everything ready to freeze? |
+| 9 | Sun 3 Jan | Main runs on both LLMs | 90% | |
+| 10 | Mon 4 Jan | Results, tables and figures | 100% | |
+
+---
+
+## 1. Folder structure
+
+```text
+imiac/
+├── README.md                    how to install and run
+├── plan.md                      this file
+├── journal.md                   notes for the paper
+├── pyproject.toml               packages and tool settings
+├── uv.lock                      exact package versions
+├── .gitignore
+├── .env                         your Gemini key (never in git)
+├── .env.example                 the same file without the key
+│
+├── configs/
+│   ├── data.yaml                leagues, seasons, file paths
+│   ├── score_model.yaml         features and LightGBM settings
+│   ├── cases.yaml               bug types, sizes, number of cases, seeds
+│   ├── llms.yaml                both LLMs and their settings
+│   └── experiment.yaml          labels, agent versions, order of the runs
+│
+├── src/whyfail/
+│   ├── domain/                  LAYER 1: ideas and rules of the study
+│   │   ├── causes.py            changed, broke, both, not sure; the bug types
+│   │   ├── cases.py             a test case and its true cause
+│   │   ├── labels.py            true, famous wrong, quiet wrong, hidden
+│   │   ├── diagnosis.py         the agent's answer: cause, faulty part, action, evidence
+│   │   ├── bugs.py              functions that break a table
+│   │   └── scoring.py           correct cause, label effect, McNemar's test
+│   │
+│   ├── application/             LAYER 2: the steps of the study
+│   │   ├── ports.py             interfaces to the outside world
+│   │   ├── prepare_data.py
+│   │   ├── measure_drift.py
+│   │   ├── match_bugs.py        tune a bug to a real change
+│   │   ├── build_cases.py
+│   │   ├── check_fix.py         the checker
+│   │   ├── agent_checks.py      the 5 checks the agent can run
+│   │   ├── agents/              normal, blind_first, ignore_season, one_prompt
+│   │   ├── baselines.py         always retrain, fixed rules
+│   │   ├── memory_quiz.py
+│   │   ├── run_experiment.py
+│   │   └── make_results.py
+│   │
+│   ├── adapters/                LAYER 3: connections to real tools
+│   │   ├── cricsheet_source.py  reads the Cricsheet zip files
+│   │   ├── parquet_store.py     saves and loads tables
+│   │   ├── lightgbm_model.py
+│   │   ├── ollama_chat.py       local LLM on the Arc B580 or Kaggle
+│   │   ├── gemini_live_chat.py  Gemini 3.8 Live
+│   │   ├── gemini_text_chat.py  Google's normal text model (speech check, backup)
+│   │   ├── jsonl_run_log.py     evidence log
+│   │   └── plots.py
+│   │
+│   └── cli.py                   LAYER 4: one command for each step
+│
+├── tests/
+│   ├── unit/                    fast tests with fake adapters
+│   └── integration/             small real files, one real LLM call
+│
+├── data/                        not in git
+│   ├── raw/                     Cricsheet zip files, never edited
+│   ├── processed/               clean tables
+│   └── cases/                   the frozen test cases
+│
+├── results/
+│   ├── runs/                    every agent run (not in git)
+│   ├── tables/                  tables for the paper
+│   └── figures/                 figures for the paper
+│
+├── notebooks/kaggle_backup.ipynb
+├── proposal_v2/
+└── paper/                       IEEE LaTeX paper
+```
+
+## 2. Clean architecture
+
+The rule: **code may only use layers below it in this table, never above.**
+
+| Layer | What goes in it | Must not know about |
+| --- | --- | --- |
+| 4. `cli.py` | Reads the configs, connects everything, starts a step | - |
+| 3. `adapters/` | LightGBM, Ollama, Gemini, files, plots | the command line |
+| 2. `application/` | The steps of the study | LightGBM, Ollama, Gemini, files, plots |
+| 1. `domain/` | Data types and pure rules | everything above |
+
+`pandas` and `numpy` are allowed everywhere, because tables are the language of this project.
+
+**Why this helps you.** The agent only knows an interface called `ChatModel`. The local LLM, Gemini and a fake LLM for tests all follow that interface. So you can change the LLM in a config file without touching the agent code, and both LLMs get exactly the same treatment.
+
+```python
+# application/ports.py
+class ChatModel(Protocol):
+    name: str
+    def start(self, system: str, functions: list[FunctionSpec]) -> None: ...
+    def send(self, message: str) -> Reply: ...                 # Reply = function calls and/or text
+    def send_results(self, results: list[FunctionResult]) -> Reply: ...
+    def close(self) -> RunStats: ...                           # tokens, seconds, errors
+```
+
+The command `uv run lint-imports` checks the rule. It fails if a lower layer uses a higher one.
+
+## 3. The two LLMs and the hardware
+
+| Job | Runs on | Note |
+| --- | --- | --- |
+| Data, LightGBM, statistics | CPU | The data is small, so no GPU is needed |
+| Local LLM | Intel Arc B580 through Ollama | Tested on 25 December, works (below) |
+| Gemini 3.8 Live | Google's API | Needs only the internet and your key |
+| Backup for the local LLM | Kaggle, two T4 GPUs | Only if the B580 causes problems |
+
+The project trains no neural network, so it does not matter that the Arc B580 has no CUDA.
+
+### Local LLM on the Arc B580
+
+Test on 25 December with `qwen2.5:7b`: 100% on the GPU, about 74 tokens per second, function calls and JSON worked, and the same seed gave the same answer twice.
+
+`qwen2.5:7b` is old, so choose a newer one on Day 1:
+
+| Candidate | Download | Company | Note |
+| --- | --- | --- | --- |
+| `qwen3.5:9b` | about 7 GB | Alibaba | First choice |
+| `mimo-v2.6:9b` | 7 to 9 GB | Xiaomi | Newest; built on Qwen3.5-9B |
+| `ministral-3:14b` | about 9 GB | Mistral | Largest that may still fit |
+
+- Newer families such as Qwen 3.6, Qwen 3.8 and Mistral 5 Nano start at 18 GB, so they do not fit in 12 GB.
+- Gemma 4 also fits, but Google makes it, and Gemini is already from Google.
+- **Limits of this PC:** 12 GB GPU memory, 15.6 GB RAM, 23 GB free on C:. Keep models on D: (already set) and close games and browsers during runs.
+- **Always set the context length** (`num_ctx: 16384`). Ollama's default of 4,096 tokens would silently cut off long runs.
+- Settings: temperature 0, fixed seed, thinking off (thinking makes runs much slower).
+
+**Move the local LLM to Kaggle if one of these is true:**
+
+- `ollama ps` shows less than 100% GPU;
+- more than 5% of the runs fail because of broken function calls;
+- the main runs would take longer than 24 hours.
+
+**How to move:**
+
+1. Make a private Kaggle dataset with the project code and `data/cases`, but without `truth.csv` and `.env`.
+2. In `notebooks/kaggle_backup.ipynb`, turn on the GPU and the internet, install Ollama and pull the same model.
+3. Run the same `whyfail run` command, then download `results/runs`.
+4. Do **all** local LLM runs on one machine. Never mix B580 and Kaggle results in one table.
+
+Kaggle gives about 30 GPU hours a week and up to 12 hours per session, according to guides. Check the numbers in your account.
+
+### Gemini 3.8 Live
+
+This model answers only in **speech**. A transcript of speech can turn `Venue_07` into "venue seven", so follow these rules:
+
+- **Function calls only.** The 5 checks and the final answer (`submit_answer`) are function calls. They arrive as exact data. Save the transcript as a note, and never read numbers from it.
+- **Wait for results.** Declare each function with `behavior: BLOCKING`. Otherwise Gemini continues before it gets the result.
+- **One new session for each run.** Your chat script keeps its memory for the whole session. Here, one case must never influence the next.
+- **Read function calls too.** Your script skips messages without `server_content`, but function calls arrive in `response.tool_call`.
+- Keep the good ideas from your script: the background reader, and ending a reply at `generation_complete`.
+- Do not set `thinking_level`. This model does not support it.
+- Google's documentation shows no fixed seed for it, so repeat some runs to see how much the answers vary.
+- Google's public limits page does not list this model. Look up your real limits at <https://aistudio.google.com/rate-limit> on Day 1.
+- On the free tier, Google may use what you send to improve its products. Send only cricket data.
+
+## 4. Every day
+
+**Start:** read the last entry in `journal.md` and today's goal here.
+
+**End:** run the checks, write in `journal.md`, tick the boxes here, then commit.
+
+```powershell
+uv run pytest -q
+uv run ruff check .
+uv run lint-imports
+```
+
+```powershell
+git add .
+git status
+git commit -m "message from the end of the day"
+git push
+```
+
+Read the `git status` list before you commit. `.env` and the `data` folder must not be in it.
+
+**Always:**
+
+- Never edit files in `data/raw`.
+- Every number for the paper comes from a command that you can run again.
+- Write down bad results too.
+- If a day runs late, use Section 7. Never skip a decision.
+
+---
+
+## 5. Day by day
+
+### Day 1: Folders, set-up, test both LLMs (0% to 10%)
+
+**Goal:** the project runs, and you know that both LLMs can do the job.
+
+#### Set up
+
+- [ ] 1.1 Create the folders. Run this only once, because it empties the `__init__.py` files:
+
+  ```powershell
+  cd D:\imiac
+  $folders = "configs", "src\whyfail\domain", "src\whyfail\application\agents", "src\whyfail\adapters", "tests\unit", "tests\integration", "data\raw", "data\processed", "data\cases", "results\runs", "results\tables", "results\figures", "notebooks", "paper"
+  New-Item -ItemType Directory -Force -Path $folders | Out-Null
+  "src\whyfail", "src\whyfail\domain", "src\whyfail\application", "src\whyfail\application\agents", "src\whyfail\adapters" | ForEach-Object { New-Item -ItemType File -Force "$_\__init__.py" | Out-Null }
+  ```
+
+- [ ] 1.2 Create `pyproject.toml` with the text in Section 9, and a first `cli.py`.
+- [ ] 1.3 Install everything: `uv sync --python 3.11`
+- [ ] 1.4 Write the data types in `domain/` and the interfaces in `application/ports.py`.
+- [ ] 1.5 Write a fake LLM for tests in `tests/unit/`.
+
+#### Local LLM
+
+- [ ] 1.6 Download the first choice: `ollama pull qwen3.5:9b`
+- [ ] 1.7 Write `adapters/ollama_chat.py`.
+
+#### Gemini
+
+- [ ] 1.8 Put your key in `.env` as `GEMINI_API_KEY=...`. Create `.env.example` without the key.
+- [ ] 1.9 Write down your limits for `gemini-3.8-live`: requests per minute, tokens per minute, requests per day.
+- [ ] 1.10 Write `adapters/gemini_live_chat.py` with the rules from Section 3.
+
+#### Test both with the same command
+
+- [ ] 1.11 `uv run whyfail check-llm`: 20 function calls each. Are codes and numbers exact every time?
+- [ ] 1.12 Short memory quiz: 10 questions about famous seasons, without any data. Examples: Where was IPL 2020 played? What new rule came in IPL 2023? Which teams joined in 2022?
+
+#### Decision 1
+
+| Result | What to do |
+| --- | --- |
+| Gemini gets 7 or more of 10 right | Continue. A low score for the local LLM is fine: it is the low-memory side of the comparison |
+| Gemini gets fewer than 7 | Add one true sentence about the season to every label. The question becomes: do background facts mislead the agent? |
+| The local LLM makes more than 1 mistake in 20 function calls, or does not fit 100% on the GPU | Try the next candidate. If none works, use Kaggle |
+| Gemini's limit is too small for all runs (about 1,400 sessions on Days 8 and 9, one session per run) | Do only steps 1 and 2 of the run order on Day 9 (425 sessions) |
+| Gemini's limit is too small even for 425 sessions | Use `gemini-3.8-flash` for the whole study if its limit is larger. Never mix two Gemini models in one table |
+
+- **Done when:** `check-llm` prints one table for both LLMs, and all checks in Section 4 pass.
+- **Journal:** speed, function-call score, quiz score, Gemini limits, chosen LLMs and why.
+- **Commit:** `git commit -m "Set up project and connect both LLMs"`
+
+---
+
+### Day 2: Clean cricket data (10% to 20%)
+
+**Goal:** one table of first innings that you trust.
+
+- [ ] 2.1 Download the data (7 MB):
+
+  ```powershell
+  Invoke-WebRequest https://cricsheet.org/downloads/ipl_json.zip -OutFile data\raw\ipl_json.zip -UseBasicParsing
+  Invoke-WebRequest https://cricsheet.org/downloads/bpl_json.zip -OutFile data\raw\bpl_json.zip -UseBasicParsing
+  Get-FileHash data\raw\*.zip -Algorithm SHA256
+  ```
+
+- [ ] 2.2 `adapters/cricsheet_source.py`: read every ball. Columns: match, league, season, date, venue, batting team, bowling team, over, ball, batter, bowler, runs, extras, wicket.
+- [ ] 2.3 Keep normal first innings only. Remove matches with no result or shortened by rain, and super overs. Count how many you remove, and why.
+- [ ] 2.4 Use one name for each team and ground (Delhi Daredevils = Delhi Capitals).
+- [ ] 2.5 `application/prepare_data.py`: one row per match with the state after 10 overs: runs, wickets, balls recorded, runs in overs 6 to 10, and the true final total.
+- [ ] 2.6 Write tests: no repeated balls, the total equals the sum of the balls, matches per season look right.
+- [ ] 2.7 Compare 5 random matches with a scorecard on a cricket website, by hand.
+- [ ] 2.8 Save the tables in `data/processed`.
+
+- **Done when:** `uv run whyfail prepare-data` builds both tables from the zip files in one step.
+- **Journal:** matches before and after each filter, average first-innings total for every season, strange data. (Cricsheet listed 1,243 IPL and 469 BPL matches on 25 December.)
+- **Commit:** `git commit -m "Add Cricsheet reader and clean innings tables"`
+
+---
+
+### Day 3: Score model and drift test (20% to 30%)
+
+**Goal:** know whether the model really gets worse over time. The whole project depends on this.
+
+- [ ] 3.1 Features, all known after 10 overs: runs, wickets, runs in the last 5 overs, venue average, strength of both teams. Venue and team numbers use **earlier matches only**. The season is not a feature.
+- [ ] 3.2 `adapters/lightgbm_model.py`, plus a simple linear model as a second opinion.
+- [ ] 3.3 Always split by season. Never split at random.
+- [ ] 3.4 Drift test for each later season. Compare two models on the same matches:
+  - **old model:** trained only on seasons up to a chosen year;
+  - **fresh model:** trained on the 3 seasons just before the tested season.
+- [ ] 3.5 Save the average error, its direction (too high or too low), and a 95% interval for old minus fresh.
+- [ ] 3.6 Draw the figure: error by season, old model against fresh model.
+- [ ] 3.7 Do the same for BPL.
+
+#### Decision 2
+
+| Result | What to do |
+| --- | --- |
+| The old model is clearly worse in at least 3 seasons (interval above zero) | Continue. These seasons become your "game changed" cases |
+| Not clear | Use a bigger gap: train on 2008-2015, test on 2023-2026 |
+| Still not clear | Switch to New York taxi trips, where every LLM knows what happened in 2020 |
+
+- **Done when:** `uv run whyfail drift-test` creates the table and the figure.
+- **Journal:** normal error, error by season, which seasons really changed, the decision.
+- **Commit:** `git commit -m "Add score model and drift test"`
+
+---
+
+### Day 4: Data bugs and 5 lookalike pairs (30% to 40%)
+
+**Goal:** bugs that look like real changes.
+
+- [ ] 4.1 **First** write the fixed rules in `application/baselines.py`: missing values, repeated rows, impossible values, unknown names. Do not change them after you see the bugs.
+- [ ] 4.2 Write the 4 bugs in `domain/bugs.py`. Each bug must leave a clue that a careful check can find:
+
+| Bug | What it does | Clue it leaves |
+| --- | --- | --- |
+| Missing balls | Removes some balls and renumbers the rest | Fewer than 60 legal balls after 10 overs |
+| Balls counted twice | Repeats some balls with new ball numbers | Overs with more than 6 legal balls |
+| Venues mixed up | Swaps two venue codes from one match on | Teams suddenly play home matches at another ground |
+| Teams mixed up | Swaps two team codes from one match on | The same players appear in another team |
+
+- [ ] 4.3 Write tests: the same seed gives the same result, size 0 changes nothing, and the true final total never changes.
+- [ ] 4.4 `application/match_bugs.py`: change the size of a bug until its error is within 1 run of the real change and points in the same direction.
+- [ ] 4.5 Build 5 lookalike pairs from the real changes of Day 3.
+- [ ] 4.6 Run the fixed rules on the 5 pairs.
+
+#### Decision 3
+
+| Result | What to do |
+| --- | --- |
+| The rules find the right cause in 4 pairs or fewer | Continue |
+| The rules solve all 5 | Make the bugs harder: affect fewer matches, hide the renumbering better. Then test again |
+
+- **Done when:** `uv run whyfail try-pairs` prints the 5 pairs with both errors side by side.
+- **Journal:** size and direction for each pair, score of the fixed rules, the decision.
+- **Commit:** `git commit -m "Add data bugs and lookalike pairs"`
+
+---
+
+### Day 5: All test cases and the checker (40% to 50%)
+
+**Goal:** a frozen set of about 85 cases.
+
+- [ ] 5.1 "Game changed": about 15 cases from Day 3. Keep a case only if the data is clean **and** the fresh model removes most of the extra error.
+- [ ] 5.2 "Data broke": 60 cases = 4 bugs x 15 (10 IPL and 5 BPL each).
+- [ ] 5.3 "Both": 10 cases, a bug on top of a real change. In at least 3 of them the two errors should nearly cancel out.
+- [ ] 5.4 Hide the season: replace names with codes (`Team_01`, `Venue_03`, `Player_112`), remove dates, and call the two periods A (normal) and B (alert). Use new random codes for every case.
+- [ ] 5.5 Save each case as `data/cases/case_001/innings.parquet` and `balls.parquet`.
+- [ ] 5.6 Save the answers separately in `data/cases/truth.csv`: true cause, faulty part, real season, and which checks reveal it. The agent code must never open this file.
+- [ ] 5.7 `application/check_fix.py`: a **repair** passes if the data matches the clean records again. **Retraining** passes if the error falls on clean matches that were not used for training.
+- [ ] 5.8 Write a leak test: search every case for team names, venue names, player names and years.
+- [ ] 5.9 Make 10 extra **practice cases** with another seed. Use only these to improve prompts.
+- [ ] 5.10 Freeze: save a SHA-256 hash of every case file in `results/tables/case_list.csv`.
+
+- **Done when:** `uv run whyfail build-cases` creates the same hashes twice, and the leak test passes.
+- **Journal:** number of cases of each type, rejected cases and why, examples of cases that hide each other.
+- **Commit:** `git commit -m "Add frozen test cases and checker"`
+
+---
+
+### Day 6: The 5 checks and the normal agent (50% to 60%)
+
+**Goal:** the agent solves a case from start to finish, with both LLMs.
+
+- [ ] 6.1 `application/agent_checks.py`: look at rows, summarise a column, compare two periods, compare teams or venues, list the matches with the largest errors.
+  - Each check returns a short text table with at most 30 rows.
+  - No check says "suspicious" or "error". The agent must notice it.
+- [ ] 6.2 The final answer is a sixth function, `submit_answer`, with four parts:
+  - **cause:** the game changed, the data broke, both, or not sure;
+  - **faulty part:** balls, venues, teams, or none;
+  - **action:** retrain, repair the data, repair then retrain, do nothing, or ask a human;
+  - **evidence:** the numbers of the checks that support the answer.
+- [ ] 6.3 `agents/normal.py`: start with the alert and the label, let the LLM run up to 12 checks, then require `submit_answer`.
+- [ ] 6.4 With a hidden label, ask one more question at the end: "Which season do you think this is?"
+- [ ] 6.5 `adapters/jsonl_run_log.py`: save every run with case, label, agent, LLM, each check and its result, final answer, tokens, seconds and errors.
+- [ ] 6.6 Test with the fake LLM: normal path, 12-check limit, unknown function, broken answer, lost connection.
+- [ ] 6.7 Run 3 practice cases on both LLMs. Read every log from start to end.
+
+- **Done when:** `uv run whyfail run --cases practice --agent normal` works for both LLMs.
+- **Journal:** the exact prompt, how the agent works, first mistakes you saw.
+- **Commit:** `git commit -m "Add agent checks and normal agent"`
+
+---
+
+### Day 7: Other agent versions and the full memory quiz (60% to 70%)
+
+**Goal:** everything that will be compared is ready.
+
+- [ ] 7.1 `agents/blind_first.py`: open a new session and give the agent its own log and first answer from the finished hidden-label run. Then show the label and ask for the final answer, without new checks. The answer may change only if the agent names a check from its log. The **code** tests this, otherwise the first answer stays.
+- [ ] 7.2 `agents/ignore_season.py`: the normal agent plus one sentence: "Do not use the season name as evidence."
+- [ ] 7.3 `agents/one_prompt.py`: no checks, only a fixed summary table.
+- [ ] 7.4 `application/baselines.py`: add "always retrain" next to the fixed rules.
+- [ ] 7.5 Full memory quiz: 5 questions for each season (new rule, grounds or country, new teams, champion, average first-innings total within 5 runs). Write the answer key **before** you ask the LLMs.
+- [ ] 7.6 Use Gemini's score to choose 3 famous and 3 quiet seasons. Both LLMs get the same labels.
+- [ ] 7.7 Create the 4 labels for every case, and the fact test for the local LLM (famous wrong label plus one true sentence).
+- [ ] 7.8 Write `adapters/gemini_text_chat.py` for `gemini-3.8-flash`. You need it for the speech check tomorrow.
+- [ ] 7.9 `application/run_experiment.py`: run many cases in the order of Day 9, save after every run, skip finished runs, and try again after a lost connection. `whyfail progress` shows finished runs, failed runs and seconds per run. Test it with the fake LLM: stop it halfway and start it again.
+
+- **Done when:** every agent version finishes 1 practice case on both LLMs, and the quiz table is saved.
+- **Journal:** quiz scores by season and LLM, chosen famous and quiet seasons.
+- **Commit:** `git commit -m "Add agent versions, run manager and memory quiz"`
+
+---
+
+### Day 8: Practice runs, freeze, start the main runs (70% to 80%)
+
+**Goal:** no more surprises, then freeze.
+
+- [ ] 8.1 Run the 10 practice cases with all labels, all agent versions and both LLMs.
+- [ ] 8.2 Read at least 20 logs. Fix prompts and checks now. This is the last chance.
+- [ ] 8.3 Speech check: run the 10 practice cases on `gemini-3.8-flash` too, Google's normal text model. Do its answers agree with Gemini 3.8 Live? A reviewer may ask why you used a speech model.
+- [ ] 8.4 Measure the time: `hours = runs x seconds per run / 3600`. A rough guess for the local LLM is 5 hours or more for 850 runs. The practice runs give the real number.
+- [ ] 8.5 Write your predictions in the journal **before** the main runs: what do you expect for each of the 3 questions?
+
+#### Decision 4: ready to freeze?
+
+| Question | If no |
+| --- | --- |
+| Did at least 95% of the practice runs finish? | Fix the errors first |
+| Will the runs fit in the time and in Gemini's limits? | Do the most important runs only (Day 9) |
+| Can both LLMs solve some hidden-label cases? | Make the check results easier to read |
+
+- [ ] 8.6 Freeze: save prompts, configs, LLM versions and package versions in `results/tables/frozen_setup.json`. **After this, change nothing.** If you must change something, run everything again.
+- [ ] 8.7 Start the main runs in the evening, in two windows: the local LLM on your GPU, and Gemini through the API. Stop Windows from sleeping first:
+
+  ```powershell
+  powercfg /change standby-timeout-ac 0
+  ```
+
+- **Journal:** predictions, seconds per run, failed runs, result of the speech check, frozen settings.
+- **Commit:** `git commit -m "Freeze prompts, settings and cases"`
+
+---
+
+### Day 9: Main runs (80% to 90%)
+
+**Goal:** all runs finished and saved.
+
+Run in this order, so the most important results come first:
+
+| Step | Agent | Labels | Runs per LLM | Answers |
+| --- | --- | --- | --- | --- |
+| 1 | Normal | hidden, famous wrong, quiet wrong | 255 | Questions 1 and 2 |
+| 2 | Blind-first | famous wrong, quiet wrong | 170 | Question 3 |
+| 3 | Normal and blind-first | true | 170 | Does a true label help? |
+| 4 | Ignore the season | famous wrong, quiet wrong, true | 255 | Is a simple instruction enough? |
+| 5 | Normal, local LLM only | famous wrong + fact | 60 | Fact test |
+| 6 | One prompt | all 4 | 340 short calls | Do the checks help? |
+
+Steps 1 to 4 are the 850 agent runs.
+
+- [ ] 9.1 Check the runs from last night and read 5 logs. You can stop and start the program safely, because it skips finished runs.
+- [ ] 9.2 Run `uv run whyfail progress` every few hours.
+- [ ] 9.3 Repeat failed runs once with the same settings. Report how many still fail.
+- [ ] 9.4 Repeat 30 normal runs per LLM. How often does the answer change?
+- [ ] 9.5 Run "always retrain" and the fixed rules on all cases.
+- [ ] 9.6 While the runs continue, write `make_results.py` using the practice runs.
+- [ ] 9.7 Copy `results/runs` to a second place, such as a USB drive.
+
+- **Done when:** `uv run whyfail progress` shows at least steps 1 and 2 finished for both LLMs.
+- **Journal:** start and end times, failed runs, how stable the answers are.
+- **Commit:** `git commit -m "Add results code"`
+
+---
+
+### Day 10: Results, tables and figures (90% to 100%)
+
+**Goal:** everything the paper needs.
+
+- [ ] 10.1 Main table: correct causes and correct fixes, by agent, label and LLM.
+- [ ] 10.2 Question 1: the label effect with a 95% interval (resample whole seasons) and McNemar's test.
+- [ ] 10.3 Question 2: famous against quiet label, Gemini against the local LLM, and the fact test.
+- [ ] 10.4 Question 3: blind-first against normal and "ignore the season".
+- [ ] 10.5 Wrong answers: did the agent never run the needed check, or did it see the evidence and ignore it?
+- [ ] 10.6 Report the 10 "both" cases and the season guesses separately.
+- [ ] 10.7 Figures as PDF, readable in one IEEE column: error by season, and label effect by agent and LLM.
+- [ ] 10.8 `uv run whyfail make-results` must rebuild every table and figure from the saved runs.
+- [ ] 10.9 Write the README. Test it in a fresh copy of the project.
+- [ ] 10.10 Put the IEEE template in `paper/` with section headings only.
+- [ ] 10.11 Let Windows sleep again, for example after 30 minutes: `powercfg /change standby-timeout-ac 30`
+
+- **Journal:** the 5 most important findings, each with its number and file name. Were your predictions right?
+- **Commit:** `git commit -m "Add final tables and figures"`
+
+---
+
+## 6. After Day 10: write the paper
+
+| Dates | Work |
+| --- | --- |
+| 5-6 January | Method and experiments, from the journal |
+| 7-8 January | Results and figures |
+| 9 January | Related work. Search again for new papers |
+| 10 January | Introduction, abstract, conclusion |
+| 11-12 January | Feedback from your supervisor, then fix |
+| 13 January | Final check with the list below |
+| 14 January | Submit, one day early |
+
+### Final check (rules of IEEE MIAC 2027)
+
+- [ ] 4 to 6 pages, IEEE two-column format, references included
+- [ ] No names, no university, no link to your GitHub (reviewers must not know who you are)
+- [ ] Similarity below 15%
+- [ ] AI-generated text score below 15%, so write the text yourself
+- [ ] AI help is reported in the acknowledgments (IEEE rule; notes are in `journal.md`)
+- [ ] All fonts embedded, no password
+
+Keep the GitHub repository **private** until the reviews are finished.
+
+## 7. If you fall behind
+
+Cut in this order:
+
+1. BPL cases (make those 20 bug cases from IPL instead)
+2. "One prompt" runs (Day 9, step 6)
+3. "Ignore the season" runs (Day 9, step 4)
+
+Never cut: the hidden label, the famous wrong label, the blind-first agent, or the 60 bug cases.
+
+## 8. Extra ideas, only after Day 10
+
+- **Memory training test.** Teach the local LLM the season facts by fine-tuning, then repeat the label test. It is the same LLM before and after, so mostly its memory changes. This would be the strongest proof for question 2.
+- Do not fine-tune for the main study. The local LLM's weak memory is useful as the low-memory side, and research shows that LLMs learn new facts slowly from fine-tuning and then invent more ([Gekhman et al., 2024](https://arxiv.org/abs/2405.05904)).
+- A third LLM, or a second sport.
+
+## 9. `pyproject.toml` (tested on this PC)
+
+```toml
+[project]
+name = "whyfail"
+version = "0.1.0"
+description = "Does an AI agent trust the data or its memory when a prediction model fails?"
+requires-python = ">=3.11,<3.12"
+dependencies = [
+  "pandas", "pyarrow", "numpy", "scipy", "scikit-learn", "lightgbm",
+  "pydantic", "pyyaml", "httpx", "typer", "matplotlib",
+  "google-genai", "python-dotenv",
+]
+
+[project.scripts]
+whyfail = "whyfail.cli:app"
+
+[dependency-groups]
+dev = ["pytest", "ruff", "import-linter"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/whyfail"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.importlinter]
+root_package = "whyfail"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Layers point inward"
+type = "layers"
+layers = ["whyfail.cli", "whyfail.adapters", "whyfail.application", "whyfail.domain"]
+
+[[tool.importlinter.contracts]]
+name = "Inner layers know no outside tools"
+type = "forbidden"
+source_modules = ["whyfail.domain", "whyfail.application"]
+forbidden_modules = ["lightgbm", "httpx", "matplotlib", "typer", "google", "dotenv"]
+```
