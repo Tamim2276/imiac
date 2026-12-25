@@ -47,6 +47,8 @@ imiac/
 ├── src/whyfail/
 │   ├── domain/                  LAYER 1: ideas and rules of the study
 │   │   ├── innings.py           state after 10 overs, final total
+│   │   ├── features.py          what the score model knows after 10 overs
+│   │   ├── intervals.py         95% intervals
 │   │   ├── causes.py            changed, broke, both, not sure; the bug types
 │   │   ├── cases.py             a test case and its true cause
 │   │   ├── labels.py            true, famous wrong, quiet wrong, hidden
@@ -60,7 +62,9 @@ imiac/
 │   │   ├── llm_report.py        result of the Day 1 test
 │   │   ├── prepare_data.py      clean tables, and checks that stop on wrong data
 │   │   ├── hand_check.py        random matches to compare by hand
-│   │   ├── measure_drift.py
+│   │   ├── score_errors.py      train a score model, measure its errors
+│   │   ├── choose_model.py      compare model settings on old seasons
+│   │   ├── measure_drift.py     old model against fresh model
 │   │   ├── match_bugs.py        tune a bug to a real change
 │   │   ├── build_cases.py
 │   │   ├── check_fix.py         the checker
@@ -77,12 +81,12 @@ imiac/
 │   │   ├── cricsheet_source.py  reads the Cricsheet zip files
 │   │   ├── parquet_store.py     saves and loads tables
 │   │   ├── mlflow_tracker.py    saves every run in MLflow
-│   │   ├── lightgbm_model.py
+│   │   ├── score_models.py      LightGBM and a linear model
 │   │   ├── ollama_chat.py       local LLM on the Arc B580 or Kaggle
 │   │   ├── gemini_live_chat.py  Gemini 3.8 Live
 │   │   ├── gemini_text_chat.py  Google's normal text model (speech check, backup)
 │   │   ├── jsonl_run_log.py     evidence log
-│   │   └── plots.py
+│   │   └── plots.py             figures for the paper
 │   │
 │   └── cli.py                   LAYER 4: one command for each step
 │
@@ -352,17 +356,17 @@ Read the `git status` list before you commit. `.env` must not be in it. From the
 
 **Goal:** know whether the model really gets worse over time. The whole project depends on this.
 
-- [ ] 3.1 Features, all known after 10 overs: runs, wickets, runs in the last 5 overs, venue average, strength of both teams. Venue and team numbers use **earlier matches only**. The season is not a feature.
-- [ ] 3.2 `adapters/lightgbm_model.py`, plus a simple linear model as a second opinion.
-- [ ] 3.3 Always split by season. Never split at random.
-- [ ] 3.4 Drift test for each later season. Compare two models on the same matches:
+- [x] 3.1 Features, all known after 10 overs: runs, wickets, runs in the last 5 overs, venue average, strength of both teams. Venue and team numbers use **earlier matches only**. The season is not a feature.
+- [x] 3.2 `adapters/score_models.py`: LightGBM, plus a simple linear model as a second opinion. Choose the settings on old seasons only: `uv run whyfail choose-model`.
+- [x] 3.3 Always split by season. Never split at random.
+- [x] 3.4 Drift test for each later season. Compare two models on the same matches:
   - **old model:** trained only on seasons up to a chosen year;
   - **fresh model:** trained on the 3 seasons just before the tested season.
-- [ ] 3.5 Save the average error, its direction (too high or too low), and a 95% interval for old minus fresh.
-- [ ] 3.6 Draw the figure: error by season, old model against fresh model.
-- [ ] 3.7 Do the same for BPL.
-- [ ] 3.8 Save every trained model as an MLflow run (experiment `score-model`): model type, training seasons, tested season, error. Then compare the runs on the MLflow page.
-- [ ] 3.9 Add the step `drift-test` to `dvc.yaml`. It needs `data/processed` and `configs/score_model.yaml`.
+- [x] 3.5 Save the average error, its direction (too high or too low), and a 95% interval for old minus fresh.
+- [x] 3.6 Draw the figure: error by season, old model against fresh model.
+- [x] 3.7 Do the same for BPL.
+- [x] 3.8 Save the old and the fresh model of every test as an MLflow run (experiment `score-model`): model type, training seasons, error and direction for each tested season. Then compare the runs on the MLflow page.
+- [x] 3.9 Add the steps `choose-model` and `drift-test` to `dvc.yaml`. They need `data/processed` and `configs/score_model.yaml`.
 
 #### Decision 2
 
@@ -371,6 +375,8 @@ Read the `git status` list before you commit. `.env` must not be in it. From the
 | The old model is clearly worse in at least 3 seasons (interval above zero) | Continue. These seasons become your "game changed" cases |
 | Not clear | Use a bigger gap: train on 2008-2015, test on 2023-2026 |
 | Still not clear | Switch to New York taxi trips, where every LLM knows what happened in 2020 |
+
+**Result (26 December), decision still open:** the average error is clearly larger in only 1 season, and in 2 seasons with the bigger gap. The direction of the error is clear in all 4 seasons from 2023 to 2026. See the journal.
 
 - **Done when:** `uv run dvc repro` creates the table and the figure.
 - **Journal:** normal error, error by season, which seasons really changed, the decision.
@@ -381,6 +387,8 @@ Read the `git status` list before you commit. `.env` must not be in it. From the
 ### Day 4: Data bugs and 5 lookalike pairs (30% to 40%)
 
 **Goal:** bugs that look like real changes.
+
+**Decide first (found on Day 3):** mixed-up venues and mixed-up teams cannot raise an alert, because the score model hardly uses them. Mixing up all three averages adds only 0.1 runs to the error. We need two other bugs in the table below, and other choices for the "faulty part" on Day 6.
 
 - [ ] 4.1 **First** write the fixed rules in `application/baselines.py`: missing values, repeated rows, impossible values, unknown names. Do not change them after you see the bugs.
 - [ ] 4.2 Write the 4 bugs in `domain/bugs.py`. Each bug must leave a clue that a careful check can find:

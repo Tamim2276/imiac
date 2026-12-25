@@ -22,6 +22,13 @@ Notes for writing the paper. Add to it after every finished piece of work.
 | Data licence | Sharing is allowed with credit: Open Data Commons Attribution License for most data, CC BY 4.0 for the XML files | cricsheet.org/licensing |
 | Real change, IPL | Average first innings: between 150.3 and 172.1 runs in every season from 2008 to 2022, then 183.0 (2023), 190.1 (2024), 192.3 (2025) and 195.8 (2026). After 10 overs: 77.8 runs in 2022, 93.9 in 2026 | `results/tables/season_averages.csv` |
 | No such change, BPL | Average first innings between 132.3 (2015) and 168.4 (2025), and only 147.8 in 2026 | `results/tables/season_averages.csv` |
+| Normal error of the score model | 16.1 runs for LightGBM, 16.1 for a linear model, 22.8 if we always guess the average. IPL 2014-2019, every season predicted from the seasons before it | `results/tables/model_settings.csv` |
+| What the score model uses | Almost only the match itself. Mixing up the runs and wickets between matches adds 11.3 runs to the error. Mixing up the averages of the ground and both teams adds 0.1 | `results/tables/input_importance.csv` |
+| Old model, IPL (trained on 2009-2015) | 2016-2022: average error 16.5, direction -1.5 [-3.5, 0.4]. 2023-2026: average error 22.5, direction -15.5 [-18.3, -12.8] | `results/tables/drift.csv`, `results/figures/drift_ipl_2015.pdf` |
+| Old against fresh model, IPL 2023-2026 | Trained on 2009-2015: the old model is worse by 3.0 runs [1.5, 4.5]. Trained on 2009-2019: by 1.3 [-0.1, 2.6] | `results/tables/drift.csv` |
+| Average error hides the change | Clearly larger in only 1 season when trained up to 2019 (2026), and in 2 when trained up to 2015 (2025, 2026) | `uv run whyfail drift-test` |
+| Direction shows the change | LightGBM is clearly too low in all 4 seasons from 2023 to 2026 and in no season from 2016 to 2022. The linear model finds the same 4 seasons, plus one small one before (2021 or 2022) | `uv run whyfail drift-test` |
+| Score model in BPL (trained on 2013-2019) | No season with a clearly larger average error. Direction: too low in 2025 (LightGBM only, -7.4), too high in 2026 (both models, +9.6 and +9.3) | `results/tables/drift.csv` |
 | Matching a bug to a change | Toy data: faster scoring gave an error of 19.3 runs, direction -17.5. Missing balls tuned to match: 19.3 runs, direction -17.4 | `proposal_v2/toy_simulation.py match` |
 | Wrong fix looks right | Toy data, bug in every match: after retraining on broken data, the error on that data fell to 12 runs, but it was 20 to 24 on clean data (linear model) | `toy_simulation.py fix` |
 | Both problems | Toy data: two problems can cancel out. The alert was 13 runs (normal is 12), and the error rose to 19 after the correct repair | `toy_simulation.py both` |
@@ -66,12 +73,19 @@ Notes for writing the paper. Add to it after every finished piece of work.
 | 26 Dec | A season gets the year of its last match | Some seasons run over New Year, and Cricsheet writes them in different ways (2009, "2007/08") |
 | 26 Dec | Accept only one version of the Cricsheet files | Cricsheet changes its files, and a new version would change all results |
 | 26 Dec | DVC for data and steps, MLflow for runs | The topic is MLOps. They show which data and which settings belong to each number. Numbers for the paper still come from normal files |
+| 26 Dec | The season is not an input of the score model | A real model does not know that the game has changed |
+| 26 Dec | A new team or ground starts with 10 made-up matches that have the league average | With few matches, an average is mostly luck |
+| 26 Dec | Choose the model settings on IPL 2014-2019 only | The seasons with the big change must stay unseen. Otherwise the drift test is not fair |
+| 26 Dec | Main model LightGBM, second opinion a linear model | Both have the same normal error, so a result that both show does not depend on the model |
+| 26 Dec | Decision 2 is open | See the Day 3 log |
 
 ## 3. Limits to mention in the paper
 
 - One sport, and only a few real changes, which are related to each other.
 - The bugs are made by us. Real faults may look different.
 - The big change in IPL is in 4 seasons in a row (2023 to 2026). These seasons are not independent examples.
+- LightGBM is not better than a linear model with 3 inputs (16.06 against 16.04 runs on old seasons).
+- The Impact Player rule started in 2023, but our data cannot prove that the rule caused the higher totals.
 - The toy simulation uses invented matches. It shows what can happen, not how often.
 - Two LLMs. They differ in size, training and memory, so a difference between them does not prove the reason.
 - The short quiz has only 10 questions. The full quiz on Day 7 gives better numbers.
@@ -86,10 +100,38 @@ IEEE asks authors to report AI-generated text, figures, images and code in the a
 | 25-26 Dec | Searched for papers, wrote the proposal text and figures, the toy simulation and the build plan | Not yet |
 | 26 Dec | Wrote the Day 1 code and tests, chose the 10 quiz questions and checked their answers | Yes: code and quiz |
 | 26 Dec | Wrote the Day 2 code and tests, compared the scores with Wikipedia, set up DVC and MLflow | Yes: code and data checks |
+| 26 Dec | Wrote the Day 3 code and tests, drew the figures, suggested the direction of the error as the main measure | Yes: code, tables and figures |
 
 ---
 
 ## 5. Daily log
+
+### 26 December 2026, Day 3 (30% done)
+
+**Done:**
+
+- Built the score model and the drift test: an old model against a fresh one, on the same matches. The numbers are in Section 1.
+- Compared 39 models and settings on old seasons only. Every try is in MLflow (experiment `model-settings`).
+- Made a table and 3 figures with DVC. A second run gives exactly the same files.
+- 130 tests pass. One of them checks that no model learns from the season it is tested on.
+
+**Found:**
+
+- One match is off by about 16 runs even in a normal season. This luck hides a change of 10 runs in the average error. In the direction, luck cancels out.
+- The fresh model is also too low in 2023 and 2024, and right again in 2025 and 2026. It needs some seasons with the new level. So the retraining check on Day 5 should also use the newest matches of the same season.
+- In normal seasons, the old model is a little better than the fresh one (0.9 runs [0.1, 1.6], trained on 2009-2015), because it learned from 7 seasons and not 3.
+
+**Open, Decision 2:**
+
+- The rule of the plan is not met. It asks for a clearly larger average error in at least 3 seasons. We have 1, and 2 with the bigger gap.
+- The direction is clear in 4 of 4 seasons. But using it would change our rule after seeing the data. If we do it, the paper must say so.
+
+**Problems:**
+
+- Two bugs planned for Day 4 cannot raise an alert: mixed-up grounds and mixed-up teams. The score model hardly uses these names.
+- Real changes are rare. We may not reach the 15 "game changed" cases of the plan. Count them on Day 5.
+
+**Next:** Decision 2, then Day 4 with two other bugs.
 
 ### 26 December 2026, Day 2 (20% done)
 

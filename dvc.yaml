@@ -20,3 +20,41 @@ stages:
           cache: false
       - results/tables/season_averages.csv:
           cache: false
+
+  choose-model:
+    desc: Compare model settings on old seasons, and see which inputs matter (Day 3)
+    cmd: whyfail choose-model
+    deps:
+      - configs/score_model.yaml
+      - data/processed/innings.parquet
+      - src/whyfail/adapters/score_models.py
+      - src/whyfail/application/choose_model.py
+      - src/whyfail/application/score_errors.py
+      - src/whyfail/domain/features.py
+    outs:
+      - results/tables/input_importance.csv:
+          cache: false
+      - results/tables/model_settings.csv:
+          cache: false
+
+  drift-test:
+    desc: An old model against a fresh one, in every later season (Day 3)
+    cmd: whyfail drift-test
+    deps:
+      - configs/score_model.yaml
+      - data/processed/innings.parquet
+      - src/whyfail/adapters/plots.py
+      - src/whyfail/adapters/score_models.py
+      - src/whyfail/application/measure_drift.py
+      - src/whyfail/application/score_errors.py
+      - src/whyfail/domain/features.py
+      - src/whyfail/domain/intervals.py
+    outs:
+      - results/figures/drift_bpl_2019.pdf:
+          cache: false
+      - results/figures/drift_ipl_2015.pdf:
+          cache: false
+      - results/figures/drift_ipl_2019.pdf:
+          cache: false
+      - results/tables/drift.csv:
+          cache: false

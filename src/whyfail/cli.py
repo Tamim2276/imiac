@@ -1,5 +1,6 @@
 """The commands of the study. This file reads the configs and connects everything."""
 
+import itertools
 import sys
 from collections.abc import Mapping
 from dataclasses import asdict
@@ -7,6 +8,7 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Annotated
 
+import pandas as pd
 import typer
 
 from whyfail.adapters.cricsheet_source import CricsheetSource, SourceError
@@ -14,27 +16,41 @@ from whyfail.adapters.gemini_live_chat import GeminiLiveChat
 from whyfail.adapters.mlflow_tracker import MlflowTracker
 from whyfail.adapters.ollama_chat import OllamaChat
 from whyfail.adapters.parquet_store import ParquetStore
+from whyfail.adapters.plots import draw_drift
 from whyfail.adapters.result_files import save_json, save_table, update_table
+from whyfail.adapters.score_models import AverageModel, LightGBMModel, LinearModel
 from whyfail.adapters.settings import (
     CheckSettings,
     LLMSettings,
     MissingKeyError,
+    ScoreModelSettings,
     load_data_settings,
     load_llm_settings,
     load_quiz,
+    load_score_model_settings,
     read_gemini_key,
 )
 from whyfail.application.check_llm import make_call_tests, run_call_tests
+from whyfail.application.choose_model import (
+    Try,
+    all_combinations,
+    compare_tries,
+    input_importance,
+)
 from whyfail.application.hand_check import describe_match, pick_matches
 from whyfail.application.llm_report import LLMReport
+from whyfail.application.measure_drift import describe_drift, measure_drift, track_drift
 from whyfail.application.memory_quiz import run_quiz
-from whyfail.application.ports import ChatError, ChatModel
+from whyfail.application.ports import ChatError, ChatModel, ScoreModel
 from whyfail.application.prepare_data import DataError, Names, prepare, season_averages
+from whyfail.domain.features import add_averages
 
 DATA_CONFIG = Path("configs/data.yaml")
 LLM_CONFIG = Path("configs/llms.yaml")
+SCORE_MODEL_CONFIG = Path("configs/score_model.yaml")
 ENV_FILE = Path(".env")
 TABLES = Path("results/tables")
+FIGURES = Path("results/figures")
 CHECK_TABLE = TABLES / "llm_check.csv"
 CHECK_DETAILS = Path("results/runs/llm_check")
 MLFLOW_DATABASE = Path("mlflow.db")
@@ -182,3 +198,71 @@ def sample_matches(
     for number, match in enumerate(pick_matches(innings, count, seed), start=1):
         typer.echo(f"\n{number}. {describe_match(balls, innings, match)}")
         typer.echo(f"   scorecard: {settings.scorecard_link.format(match=match)}")
+
+
+@app.command("choose-model")
+def choose_model() -> None:
+    """Day 3: which model settings are best on old seasons, and which inputs matter?"""
+    settings = load_score_model_settings(SCORE_MODEL_CONFIG)
+    matches, choice = _load_matches(settings), settings.choice
+    tracker = MlflowTracker(MLFLOW_DATABASE, MLFLOW_FILES)
+    tries = [
+        Try(AverageModel()),
+        Try(LinearModel(), inputs="match only"),
+        Try(LinearModel()),
+        *(
+            Try(LightGBMModel(settings.seed, **values), settings=values)
+            for values in all_combinations(choice.lightgbm_values)
+        ),
+    ]
+    errors = compare_tries(matches, choice.seasons, tries, tracker)
+    save_table(TABLES / "model_settings.csv", errors.round(3))
+    parts = [
+        input_importance(matches, choice.seasons, model, choice.shuffles, settings.seed, tracker)
+        for model in _main_models(settings)
+    ]
+    importance = pd.concat(parts)
+    save_table(TABLES / "input_importance.csv", importance.round(3))
+
+    typer.echo(
+        f"\nThe best of {len(tries)} tries\n{errors.head(6).round(2).to_string(index=False)}"
+    )
+    typer.echo(f"\nThe worst\n{errors.tail(1).round(2).to_string(index=False)}")
+    best = errors[errors["model"] == LightGBMModel.name].iloc[0]
+    if any(best[name] != value for name, value in settings.lightgbm.items()):
+        typer.echo(f"\nWarning: {SCORE_MODEL_CONFIG} does not use the best LightGBM settings")
+    wide = importance.pivot(index="input", columns="model", values="worse_by")
+    typer.echo(f"\nLarger error when an input is mixed up (runs)\n{wide.round(2).to_string()}")
+
+
+@app.command("drift-test")
+def drift_test() -> None:
+    """Day 3: does an old model get worse over time? Saves a table and the figures."""
+    settings = load_score_model_settings(SCORE_MODEL_CONFIG)
+    matches, drift = _load_matches(settings), settings.drift
+    tracker = MlflowTracker(MLFLOW_DATABASE, MLFLOW_FILES)
+    tables = []
+    for test, model in itertools.product(drift.tests, _main_models(settings)):
+        table = measure_drift(
+            matches, test, model, drift.fresh_seasons, drift.rule_change, settings.seed
+        )
+        track_drift(table, test, drift.fresh_seasons, tracker)
+        tables.append(table)
+        years = f"{test.first_season}-{test.old_until}"
+        typer.echo(f"\n{test.league}, {model.name}, old model from {years}")
+        typer.echo(describe_drift(table))
+    save_table(TABLES / "drift.csv", pd.concat(tables).round(2))
+    main_tables = [table for table in tables if table["model"].iloc[0] == LightGBMModel.name]
+    figures = draw_drift(main_tables, drift.rule_change, FIGURES)
+    typer.echo(f"\nSaved {TABLES / 'drift.csv'} and {len(figures)} figures in {FIGURES}")
+
+
+def _load_matches(settings: ScoreModelSettings) -> pd.DataFrame:
+    """All first innings, with the inputs of the score model."""
+    store = ParquetStore(load_data_settings(DATA_CONFIG).processed_folder)
+    return add_averages(store.load("innings"), settings.prior_matches)
+
+
+def _main_models(settings: ScoreModelSettings) -> list[ScoreModel]:
+    """The model of the study, and a simple one as a second opinion."""
+    return [LightGBMModel(settings.seed, **settings.lightgbm), LinearModel()]

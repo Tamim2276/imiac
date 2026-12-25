@@ -14,6 +14,7 @@ from whyfail.adapters.settings import (
     MissingKeyError,
     load_llm_settings,
     load_quiz,
+    load_score_model_settings,
     read_gemini_key,
 )
 
@@ -27,6 +28,14 @@ def test_the_real_configs_are_valid():
     quiz = load_quiz(ROOT / settings.check.quiz_file)
     assert len(quiz) == 10
     assert len({question.name for question in quiz}) == 10
+
+
+def test_the_model_is_chosen_without_the_seasons_of_the_drift_test():
+    settings = load_score_model_settings(ROOT / "configs/score_model.yaml")
+    assert max(settings.choice.seasons.test_seasons) < settings.drift.rule_change
+    for name, value in settings.lightgbm.items():
+        assert type(value) is type(settings.choice.lightgbm_values[name][0])
+        assert value in settings.choice.lightgbm_values[name]
 
 
 def test_a_misspelled_setting_is_an_error(tmp_path):

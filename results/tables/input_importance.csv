@@ -1,0 +1,17 @@
+model,input,worse_by
+LightGBM,runs_10,5.731
+LightGBM,wickets_10,2.883
+LightGBM,runs_6_to_10,0.21
+LightGBM,venue_average,0.001
+LightGBM,batting_average,0.046
+LightGBM,bowling_average,0.012
+LightGBM,all from this match,11.333
+LightGBM,all averages,0.117
+linear,runs_10,5.885
+linear,wickets_10,3.048
+linear,runs_6_to_10,0.037
+linear,venue_average,0.01
+linear,batting_average,0.033
+linear,bowling_average,-0.017
+linear,all from this match,11.769
+linear,all averages,-0.004

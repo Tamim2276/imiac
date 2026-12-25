@@ -2,13 +2,17 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 from typing import Any, NamedTuple, Protocol
 
+import numpy as np
 import pandas as pd
+
+# A trained score model: it gets the inputs of some matches and returns their predicted totals.
+Predictor = Callable[[pd.DataFrame], np.ndarray]
 
 
 class BallRecord(NamedTuple):
@@ -63,6 +67,15 @@ class TableStore(Protocol):
         """Load a saved table."""
 
 
+class ScoreModel(Protocol):
+    """A way to learn the final total from the state after 10 overs."""
+
+    name: str
+
+    def train(self, inputs: pd.DataFrame, totals: pd.Series) -> Predictor:
+        """Learn from these matches only."""
+
+
 class Tracker(Protocol):
     """A record of all runs, to answer later: which settings gave which numbers?"""
 
@@ -73,8 +86,12 @@ class Tracker(Protocol):
         settings: Mapping[str, object],
         numbers: Mapping[str, float],
         files: Sequence[Path] = (),
+        by_season: Mapping[int, Mapping[str, float]] | None = None,
     ) -> None:
-        """Save one finished run. An experiment is a group of runs that can be compared."""
+        """Save one finished run. An experiment is a group of runs that can be compared.
+
+        `by_season` has the same numbers for every season, so that they can be drawn as a line.
+        """
 
 
 class ChatError(Exception):

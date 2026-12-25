@@ -1,0 +1,37 @@
+# The score model predicts the final total of a first innings from the state after 10 overs.
+
+# The average of a new team or ground would be mostly luck. So each one starts with this many
+# made-up matches that have the league average.
+prior_matches: 10
+
+seed: 2027
+
+# LightGBM settings that were best in `whyfail choose-model`. Small trees, because we have few matches.
+lightgbm:
+  num_leaves: 3
+  min_child_samples: 10
+  n_estimators: 200
+  learning_rate: 0.03
+
+# How the settings were chosen: on old IPL seasons only. The drift test uses later seasons.
+# Every season is predicted by a model that learned from the seasons before it.
+choice:
+  seasons:
+    league: IPL
+    first_season: 2009 # 2008 is only used for the first averages
+    test_seasons: [2014, 2015, 2016, 2017, 2018, 2019]
+  lightgbm_values:
+    num_leaves: [3, 5, 7, 15]
+    min_child_samples: [10, 20, 40]
+    n_estimators: [100, 200, 400]
+    learning_rate: [0.03]
+  shuffles: 20 # how often each input is mixed up, to see if it matters
+
+# The drift test: an old model against a fresh one, on the same matches.
+drift:
+  fresh_seasons: 3 # the fresh model learns from the 3 seasons before the tested one
+  rule_change: 2023 # IPL allowed the "Impact Player", an extra substitute
+  tests:
+    - { league: IPL, first_season: 2009, old_until: 2019 }
+    - { league: IPL, first_season: 2009, old_until: 2015 }
+    - { league: BPL, first_season: 2013, old_until: 2019 }

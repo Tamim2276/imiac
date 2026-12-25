@@ -48,3 +48,91 @@ stages:
       hash: md5
       md5: 123644b491e2f479095168664647faa0
       size: 908
+  choose-model:
+    cmd: whyfail choose-model
+    deps:
+    - path: configs/score_model.yaml
+      hash: md5
+      md5: f21d00621b58d1a70f9d5929cf711d85
+      size: 1436
+    - path: data/processed/innings.parquet
+      hash: md5
+      md5: 78ff7ff5bafd177b0bc87df517478a84
+      size: 41480
+    - path: src/whyfail/adapters/score_models.py
+      hash: md5
+      md5: 71fb84b1e2576f4798ca312a6fc02c26
+      size: 1410
+    - path: src/whyfail/application/choose_model.py
+      hash: md5
+      md5: 1d32b110aa681af948d15733fb154ce3
+      size: 4271
+    - path: src/whyfail/application/score_errors.py
+      hash: md5
+      md5: 2e5ca5183bf118ac320a152249f03367
+      size: 786
+    - path: src/whyfail/domain/features.py
+      hash: md5
+      md5: 4f6f784e617a073e2b5eb270b50f5903
+      size: 1693
+    outs:
+    - path: results/tables/input_importance.csv
+      hash: md5
+      md5: 45343b41e5a226d1ba77efe2a69e75de
+      size: 469
+    - path: results/tables/model_settings.csv
+      hash: md5
+      md5: 9f13be3d70287fc14b0b607936c40a62
+      size: 1610
+  drift-test:
+    cmd: whyfail drift-test
+    deps:
+    - path: configs/score_model.yaml
+      hash: md5
+      md5: f21d00621b58d1a70f9d5929cf711d85
+      size: 1436
+    - path: data/processed/innings.parquet
+      hash: md5
+      md5: 78ff7ff5bafd177b0bc87df517478a84
+      size: 41480
+    - path: src/whyfail/adapters/plots.py
+      hash: md5
+      md5: e7913c7498bda8c771c932a196385819
+      size: 4277
+    - path: src/whyfail/adapters/score_models.py
+      hash: md5
+      md5: 71fb84b1e2576f4798ca312a6fc02c26
+      size: 1410
+    - path: src/whyfail/application/measure_drift.py
+      hash: md5
+      md5: 29022d06ce5f67e21f543166c13047bd
+      size: 6427
+    - path: src/whyfail/application/score_errors.py
+      hash: md5
+      md5: 2e5ca5183bf118ac320a152249f03367
+      size: 786
+    - path: src/whyfail/domain/features.py
+      hash: md5
+      md5: 4f6f784e617a073e2b5eb270b50f5903
+      size: 1693
+    - path: src/whyfail/domain/intervals.py
+      hash: md5
+      md5: 13a03941e73fa2efc1bbdef50e067eb3
+      size: 560
+    outs:
+    - path: results/figures/drift_bpl_2019.pdf
+      hash: md5
+      md5: 0c80d136f578eb3a077a2e1ac88b2e71
+      size: 22464
+    - path: results/figures/drift_ipl_2015.pdf
+      hash: md5
+      md5: 74693485014d0c2f1c7d64b7d4df83c3
+      size: 23313
+    - path: results/figures/drift_ipl_2019.pdf
+      hash: md5
+      md5: 8bcca9861ea14d31fe25e21b5a72fc25
+      size: 22407
+    - path: results/tables/drift.csv
+      hash: md5
+      md5: b737992d6c6e1e1c2c14b755fdc73113
+      size: 5928

@@ -23,6 +23,7 @@ class MlflowTracker:
         settings: Mapping[str, object],
         numbers: Mapping[str, float],
         files: Sequence[Path] = (),
+        by_season: Mapping[int, Mapping[str, float]] | None = None,
     ) -> None:
         # MLflow reads these when it is imported: send no usage reports, print no hints.
         os.environ.setdefault("MLFLOW_DISABLE_TELEMETRY", "true")
@@ -37,5 +38,7 @@ class MlflowTracker:
         with mlflow.start_run(run_name=name):
             mlflow.log_params(dict(settings))
             mlflow.log_metrics(dict(numbers))
+            for season, values in (by_season or {}).items():
+                mlflow.log_metrics(dict(values), step=season)
             for file in files:
                 mlflow.log_artifact(str(file))

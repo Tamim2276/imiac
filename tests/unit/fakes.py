@@ -1,7 +1,10 @@
-"""Fake LLMs, runs and matches for the tests: fast, free, and always the same."""
+"""Fake LLMs, models, runs and matches for the tests: fast, free, and always the same."""
 
 from collections.abc import Sequence
 from datetime import date
+
+import numpy as np
+import pandas as pd
 
 from whyfail.application.ports import (
     BallRecord,
@@ -53,9 +56,10 @@ class FakeTracker:
     def __init__(self) -> None:
         self.runs: list[dict[str, object]] = []
 
-    def log_run(self, experiment, name, settings, numbers, files=()):
+    def log_run(self, experiment, name, settings, numbers, files=(), by_season=None):
         run = {"experiment": experiment, "name": name, "settings": dict(settings)}
-        self.runs.append({**run, "numbers": dict(numbers), "files": list(files)})
+        results = {"numbers": dict(numbers), "files": list(files), "by_season": by_season}
+        self.runs.append({**run, **results})
 
 
 def call(name: str, call_id: str = "c1", **arguments: object) -> Reply:
@@ -89,3 +93,41 @@ def make_match(match: str = "m1", **changes: object) -> MatchRecord:
         "balls": make_balls(),
     }
     return MatchRecord(**{**normal, **changes})
+
+
+class AverageRunsModel:
+    """Predicts the runs after 10 overs plus what usually came after that in training."""
+
+    name = "average runs"
+
+    def __init__(self) -> None:
+        self.trained_on: list[list[int]] = []
+
+    def train(self, inputs: pd.DataFrame, totals: pd.Series):
+        self.trained_on.append(sorted(totals.index.unique()))
+        still_to_come = (totals - inputs["runs_10"]).mean()
+        return lambda matches: (matches["runs_10"] + still_to_come).to_numpy()
+
+
+def make_seasons(still_to_come: dict[int, int], matches: int = 20) -> pd.DataFrame:
+    """Matches with their inputs. In every season, the same runs come after 10 overs.
+
+    The index is the season, so that a test can see which seasons a model learned from.
+    """
+    rng = np.random.default_rng(5)
+    rows = [
+        {
+            "league": "IPL",
+            "season": season,
+            "runs_10": (runs := int(rng.integers(50, 100))),
+            "wickets_10": 2,
+            "runs_6_to_10": 40,
+            "venue_average": 160.0,
+            "batting_average": 160.0,
+            "bowling_average": 160.0,
+            "total": runs + later + luck,
+        }
+        for season, later in still_to_come.items()
+        for luck in rng.permutation(np.linspace(-15, 15, matches))
+    ]
+    return pd.DataFrame(rows).set_index("season", drop=False).rename_axis(None)

@@ -10,6 +10,8 @@ import yaml
 from dotenv import dotenv_values
 from pydantic import BaseModel, ConfigDict
 
+from whyfail.application.choose_model import OldSeasons
+from whyfail.application.measure_drift import DriftTest
 from whyfail.application.memory_quiz import QuizQuestion
 
 KEY_NAME = "GEMINI_API_KEY"
@@ -72,12 +74,38 @@ class DataSettings(_Settings):
     venues: dict[str, dict[str, str]]
 
 
+class ChoiceSettings(_Settings):
+    """`lightgbm_values`: for each setting, the values to try. All combinations are tried."""
+
+    seasons: OldSeasons
+    lightgbm_values: dict[str, list[int | float]]
+    shuffles: int
+
+
+class DriftSettings(_Settings):
+    fresh_seasons: int
+    rule_change: int
+    tests: list[DriftTest]
+
+
+class ScoreModelSettings(_Settings):
+    prior_matches: int
+    seed: int
+    lightgbm: dict[str, int | float]
+    choice: ChoiceSettings
+    drift: DriftSettings
+
+
 def load_llm_settings(path: Path) -> LLMSettings:
     return LLMSettings.model_validate(_read_yaml(path))
 
 
 def load_data_settings(path: Path) -> DataSettings:
     return DataSettings.model_validate(_read_yaml(path))
+
+
+def load_score_model_settings(path: Path) -> ScoreModelSettings:
+    return ScoreModelSettings.model_validate(_read_yaml(path))
 
 
 def load_quiz(path: Path) -> list[QuizQuestion]:
