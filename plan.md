@@ -324,7 +324,7 @@ Read the `git status` list before you commit. `.env` must not be in it. From the
 - [x] 2.4 Use one name for each team and ground (Delhi Daredevils = Delhi Capitals).
 - [x] 2.5 `application/prepare_data.py`: one row per match with the state after 10 overs: runs, wickets, balls recorded, runs in overs 6 to 10, and the true final total.
 - [x] 2.6 Write tests: no repeated balls, the total equals the sum of the balls, matches per season look right.
-- [ ] 2.7 Compare 5 random matches with their scorecards by hand. This command shows the matches and the links: `uv run whyfail sample-matches`
+- [x] 2.7 Compare 5 random matches with their scorecards by hand. This command shows the matches and the links: `uv run whyfail sample-matches`
 - [x] 2.8 Save the tables in `data/processed`.
 
 #### Versions and records
@@ -340,7 +340,7 @@ Read the `git status` list before you commit. `.env` must not be in it. From the
 
 - [x] 2.10 Write the interface `Tracker` in `application/ports.py` and `adapters/mlflow_tracker.py`. Save the LLM test of Day 1 as the first two runs: `uv run whyfail check-llm`
 
-**Result on 26 December:** 1,667 first innings (1,201 IPL and 466 BPL) with 206,474 balls. In every match, the sum of the balls equals the official target minus 1. Of 603 scores on Wikipedia, 602 are the same, and the other one is a mistake on Wikipedia.
+**Result on 26 December:** 1,667 first innings (1,201 IPL and 466 BPL) with 206,474 balls. In every match, the sum of the balls equals the official target minus 1. Of 603 scores on Wikipedia, 602 are the same, and the other one is a mistake on Wikipedia. All 5 matches of the hand check are the same.
 
 - **Done when:** `uv run dvc repro` builds both tables from the zip files, and a second run says that everything is up to date.
 - **Journal:** matches before and after each filter, average first-innings total for every season, strange data.
@@ -529,11 +529,11 @@ Steps 1 to 4 are the 850 agent runs.
 - [ ] 9.4 Repeat 30 normal runs per LLM. How often does the answer change?
 - [ ] 9.5 Run "always retrain" and the fixed rules on all cases.
 - [ ] 9.6 While the runs continue, write `make_results.py` using the practice runs.
-- [ ] 9.7 Let DVC keep the logs, then copy all data and logs to a second place, such as a USB drive (here `E:`):
+- [ ] 9.7 Let DVC keep the logs, then copy all data and logs to a second place, such as a USB drive (here `F:`, because `E:` is the CD drive of this PC):
 
   ```bash
   uv run dvc add results/runs
-  uv run dvc remote add -d backup E:/imiac-data
+  uv run dvc remote add -d backup F:/imiac-data
   uv run dvc push
   ```
 

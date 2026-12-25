@@ -18,6 +18,7 @@ Notes for writing the paper. Add to it after every finished piece of work.
 | Matches we use | 1,667 normal first innings with 206,474 balls: 1,201 IPL and 466 BPL. Removed from IPL: 9 without a result, 23 with the rain rule, 10 shortened. Removed from BPL: 3 with the rain rule | `uv run dvc repro`, `results/tables/matches_kept.csv` |
 | Data check with the targets | In all 1,667 innings, the sum of our balls equals the official target minus 1 | `uv run whyfail prepare-data` stops if this is not true |
 | Data check with Wikipedia | 602 of 603 first-innings scores are the same (7 IPL and 3 BPL seasons). The other one is wrong on Wikipedia: BPL, 4 Nov 2017, Dhaka 139/7. ESPNcricinfo and our data say 136/7 | `uv run python tests/integration/compare_with_wikipedia.py`, 26 Dec 2026; ESPNcricinfo match 1121245 |
+| Data check by hand | 5 random matches (3 BPL, 2 IPL). The total and the best batter are the same as on ESPNcricinfo in all 5 | `uv run whyfail sample-matches`, checked by hand on 26 Dec 2026 |
 | Data licence | Sharing is allowed with credit: Open Data Commons Attribution License for most data, CC BY 4.0 for the XML files | cricsheet.org/licensing |
 | Real change, IPL | Average first innings: between 150.3 and 172.1 runs in every season from 2008 to 2022, then 183.0 (2023), 190.1 (2024), 192.3 (2025) and 195.8 (2026). After 10 overs: 77.8 runs in 2022, 93.9 in 2026 | `results/tables/season_averages.csv` |
 | No such change, BPL | Average first innings between 132.3 (2015) and 168.4 (2025), and only 147.8 in 2026 | `results/tables/season_averages.csv` |
@@ -95,7 +96,7 @@ IEEE asks authors to report AI-generated text, figures, images and code in the a
 **Done:**
 
 - Built two clean tables from the Cricsheet files: `balls` and `innings`. The numbers are in Section 1.
-- Checked them in two ways: with the official targets and with Wikipedia.
+- Checked them in three ways: with the official targets, with Wikipedia, and 5 matches by hand. No mistake found.
 - Started DVC. A forced second run gives exactly the same files.
 - Started MLflow. The first two runs are the LLM test of Day 1, done again: same scores.
 - 99 tests pass.
@@ -109,8 +110,6 @@ IEEE asks authors to report AI-generated text, figures, images and code in the a
 **Problems:**
 
 - The first version of the Wikipedia check found many differences. The fault was in our check, not in the data: Wikipedia writes its match lists in several ways.
-
-**Still open:** step 2.7, compare 5 matches by hand.
 
 **Next:** Day 3, score model and drift test.
 
