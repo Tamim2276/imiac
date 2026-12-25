@@ -37,6 +37,7 @@ imiac/
 │   ├── score_model.yaml         features and LightGBM settings
 │   ├── cases.yaml               bug types, sizes, number of cases, seeds
 │   ├── llms.yaml                both LLMs and their settings
+│   ├── mini_quiz.yaml           the 10 questions of Day 1
 │   └── experiment.yaml          labels, agent versions, order of the runs
 │
 ├── src/whyfail/
@@ -50,6 +51,8 @@ imiac/
 │   │
 │   ├── application/             LAYER 2: the steps of the study
 │   │   ├── ports.py             interfaces to the outside world
+│   │   ├── check_llm.py         Day 1 test of the function calls
+│   │   ├── llm_report.py        result of the Day 1 test
 │   │   ├── prepare_data.py
 │   │   ├── measure_drift.py
 │   │   ├── match_bugs.py        tune a bug to a real change
@@ -63,6 +66,8 @@ imiac/
 │   │   └── make_results.py
 │   │
 │   ├── adapters/                LAYER 3: connections to real tools
+│   │   ├── settings.py          reads the configs and the Gemini key
+│   │   ├── result_files.py      saves JSON and CSV files
 │   │   ├── cricsheet_source.py  reads the Cricsheet zip files
 │   │   ├── parquet_store.py     saves and loads tables
 │   │   ├── lightgbm_model.py
@@ -115,7 +120,7 @@ class ChatModel(Protocol):
     def start(self, system: str, functions: list[FunctionSpec]) -> None: ...
     def send(self, message: str) -> Reply: ...                 # Reply = function calls and/or text
     def send_results(self, results: list[FunctionResult]) -> Reply: ...
-    def close(self) -> RunStats: ...                           # tokens, seconds, errors
+    def close(self) -> RunStats: ...                           # replies, tokens, seconds
 ```
 
 The command `uv run lint-imports` checks the rule. It fails if a lower layer uses a higher one.
@@ -135,7 +140,7 @@ The project trains no neural network, so it does not matter that the Arc B580 ha
 
 Test on 25 December with `qwen2.5:7b`: 100% on the GPU, about 74 tokens per second, function calls and JSON worked, and the same seed gave the same answer twice.
 
-`qwen2.5:7b` is old, so choose a newer one on Day 1:
+`qwen2.5:7b` is old, so choose a newer one on Day 1. **Result: `qwen3.5:9b` passed, so the others are not needed.**
 
 | Candidate | Download | Company | Note |
 | --- | --- | --- | --- |
@@ -174,6 +179,9 @@ This model answers only in **speech**. A transcript of speech can turn `Venue_07
 - **Read function calls too.** Your script skips messages without `server_content`, but function calls arrive in `response.tool_call`.
 - Keep the good ideas from your script: the background reader, and ending a reply at `generation_complete`.
 - Do not set `thinking_level`. This model does not support it.
+- Give functions fixed choices instead of free text. On Day 1, Gemini wrote "period A" instead of "A".
+- Gemini may end its turn without a word. The adapter returns an empty reply, and the agent must ask again.
+- Gemini reports its tokens only at the end of a turn, not after a function call.
 - Google's documentation shows no fixed seed for it, so repeat some runs to see how much the answers vary.
 - Google's public limits page does not list this model. Look up your real limits at <https://aistudio.google.com/rate-limit> on Day 1.
 - On the free tier, Google may use what you send to improve its products. Send only cricket data.
@@ -216,7 +224,7 @@ Read the `git status` list before you commit. `.env` and the `data` folder must 
 
 #### Set up
 
-- [ ] 1.1 Create the folders. Run this only once, because it empties the `__init__.py` files:
+- [x] 1.1 Create the folders. Run this only once, because it empties the `__init__.py` files:
 
   ```powershell
   cd D:\imiac
@@ -225,26 +233,26 @@ Read the `git status` list before you commit. `.env` and the `data` folder must 
   "src\whyfail", "src\whyfail\domain", "src\whyfail\application", "src\whyfail\application\agents", "src\whyfail\adapters" | ForEach-Object { New-Item -ItemType File -Force "$_\__init__.py" | Out-Null }
   ```
 
-- [ ] 1.2 Create `pyproject.toml` with the text in Section 9, and a first `cli.py`.
-- [ ] 1.3 Install everything: `uv sync --python 3.11`
-- [ ] 1.4 Write the data types in `domain/` and the interfaces in `application/ports.py`.
-- [ ] 1.5 Write a fake LLM for tests in `tests/unit/`.
+- [x] 1.2 Create `pyproject.toml` and a first `cli.py`.
+- [x] 1.3 Install everything: `uv sync --python 3.11`
+- [x] 1.4 Write the data types in `domain/` and the interfaces in `application/ports.py`.
+- [x] 1.5 Write a fake LLM for tests in `tests/unit/`.
 
 #### Local LLM
 
-- [ ] 1.6 Download the first choice: `ollama pull qwen3.5:9b`
-- [ ] 1.7 Write `adapters/ollama_chat.py`.
+- [x] 1.6 Download the first choice: `ollama pull qwen3.5:9b`
+- [x] 1.7 Write `adapters/ollama_chat.py`.
 
 #### Gemini
 
-- [ ] 1.8 Put your key in `.env` as `GEMINI_API_KEY=...`. Create `.env.example` without the key.
+- [x] 1.8 Put your key in `.env` as `GEMINI_API_KEY=...`. Create `.env.example` without the key.
 - [ ] 1.9 Write down your limits for `gemini-3.8-live`: requests per minute, tokens per minute, requests per day.
-- [ ] 1.10 Write `adapters/gemini_live_chat.py` with the rules from Section 3.
+- [x] 1.10 Write `adapters/gemini_live_chat.py` with the rules from Section 3.
 
 #### Test both with the same command
 
-- [ ] 1.11 `uv run whyfail check-llm`: 20 function calls each. Are codes and numbers exact every time?
-- [ ] 1.12 Short memory quiz: 10 questions about famous seasons, without any data. Examples: Where was IPL 2020 played? What new rule came in IPL 2023? Which teams joined in 2022?
+- [x] 1.11 `uv run whyfail check-llm`: 20 function calls each. Are codes and numbers exact every time?
+- [x] 1.12 Short memory quiz: 10 questions about famous seasons, without any data. Examples: Where was IPL 2020 played? What new rule came in IPL 2023? Which teams joined in 2022?
 
 #### Decision 1
 
@@ -256,7 +264,9 @@ Read the `git status` list before you commit. `.env` and the `data` folder must 
 | Gemini's limit is too small for all runs (about 1,400 sessions on Days 8 and 9, one session per run) | Do only steps 1 and 2 of the run order on Day 9 (425 sessions) |
 | Gemini's limit is too small even for 425 sessions | Use `gemini-3.8-flash` for the whole study if its limit is larger. Never mix two Gemini models in one table |
 
-- **Done when:** `check-llm` prints one table for both LLMs, and all checks in Section 4 pass.
+**Result on 26 December:** Gemini got 10 of 10 cricket questions and 20 of 20 function-call tests. The local LLM got 4 of 10 and 20 of 20, and runs 100% on the GPU. **Continue as planned.** Step 1.9 (Gemini's limits) is still open.
+
+- **Done when:** `check-llm` prints the results for both LLMs, and all checks in Section 4 pass.
 - **Journal:** speed, function-call score, quiz score, Gemini limits, chosen LLMs and why.
 - **Commit:** `git commit -m "Set up project and connect both LLMs"`
 
@@ -375,6 +385,7 @@ Read the `git status` list before you commit. `.env` and the `data` folder must 
 
 - [ ] 6.1 `application/agent_checks.py`: look at rows, summarise a column, compare two periods, compare teams or venues, list the matches with the largest errors.
   - Each check returns a short text table with at most 30 rows.
+  - Columns, periods and groups are fixed choices, not free text.
   - No check says "suspicious" or "error". The agent must notice it.
 - [ ] 6.2 The final answer is a sixth function, `submit_answer`, with four parts:
   - **cause:** the game changed, the data broke, both, or not sure;
@@ -533,52 +544,3 @@ Never cut: the hidden label, the famous wrong label, the blind-first agent, or t
 - **Memory training test.** Teach the local LLM the season facts by fine-tuning, then repeat the label test. It is the same LLM before and after, so mostly its memory changes. This would be the strongest proof for question 2.
 - Do not fine-tune for the main study. The local LLM's weak memory is useful as the low-memory side, and research shows that LLMs learn new facts slowly from fine-tuning and then invent more ([Gekhman et al., 2024](https://arxiv.org/abs/2405.05904)).
 - A third LLM, or a second sport.
-
-## 9. `pyproject.toml` (tested on this PC)
-
-```toml
-[project]
-name = "whyfail"
-version = "0.1.0"
-description = "Does an AI agent trust the data or its memory when a prediction model fails?"
-requires-python = ">=3.11,<3.12"
-dependencies = [
-  "pandas", "pyarrow", "numpy", "scipy", "scikit-learn", "lightgbm",
-  "pydantic", "pyyaml", "httpx", "typer", "matplotlib",
-  "google-genai", "python-dotenv",
-]
-
-[project.scripts]
-whyfail = "whyfail.cli:app"
-
-[dependency-groups]
-dev = ["pytest", "ruff", "import-linter"]
-
-[build-system]
-requires = ["hatchling"]
-build-backend = "hatchling.build"
-
-[tool.hatch.build.targets.wheel]
-packages = ["src/whyfail"]
-
-[tool.pytest.ini_options]
-testpaths = ["tests"]
-
-[tool.ruff]
-line-length = 100
-
-[tool.importlinter]
-root_package = "whyfail"
-include_external_packages = true
-
-[[tool.importlinter.contracts]]
-name = "Layers point inward"
-type = "layers"
-layers = ["whyfail.cli", "whyfail.adapters", "whyfail.application", "whyfail.domain"]
-
-[[tool.importlinter.contracts]]
-name = "Inner layers know no outside tools"
-type = "forbidden"
-source_modules = ["whyfail.domain", "whyfail.application"]
-forbidden_modules = ["lightgbm", "httpx", "matplotlib", "typer", "google", "dotenv"]
-```

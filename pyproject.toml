@@ -1,0 +1,53 @@
+[project]
+name = "whyfail"
+version = "0.1.0"
+description = "Does an AI agent trust the data or its memory when a prediction model fails?"
+requires-python = ">=3.11,<3.12"
+dependencies = [
+  "pandas", "pyarrow", "numpy", "scipy", "scikit-learn", "lightgbm",
+  "pydantic", "pyyaml", "httpx", "typer", "matplotlib",
+  "google-genai", "python-dotenv",
+]
+
+[project.scripts]
+whyfail = "whyfail.cli:app"
+
+[dependency-groups]
+dev = ["pytest", "ruff", "import-linter"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/whyfail"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["real_llm: calls a real LLM, so it is skipped by default"]
+addopts = "-m 'not real_llm'"
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "ANN"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["ANN"]
+"proposal_v2/**" = ["ANN", "E501"]
+
+[tool.importlinter]
+root_package = "whyfail"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Layers point inward"
+type = "layers"
+layers = ["whyfail.cli", "whyfail.adapters", "whyfail.application", "whyfail.domain"]
+
+[[tool.importlinter.contracts]]
+name = "Inner layers know no outside tools"
+type = "forbidden"
+source_modules = ["whyfail.domain", "whyfail.application"]
+forbidden_modules = ["lightgbm", "httpx", "matplotlib", "typer", "google", "dotenv"]

@@ -1,0 +1,63 @@
+# Day 1 memory quiz: 10 questions about famous IPL seasons.
+# The answers were checked on 26 December 2026, before any LLM was asked.
+# `accepted` is a list of groups. A right answer has one option from every group.
+
+- name: ground 2009
+  season: IPL 2009
+  question: In which country was IPL 2009 played? Give the country only.
+  accepted: [[south africa]]
+  source: https://en.wikipedia.org/wiki/2009_Indian_Premier_League
+
+- name: ground 2020
+  season: IPL 2020
+  question: In which country was IPL 2020 played? Give the country only.
+  accepted: [[uae, united arab emirates]]
+  source: https://en.wikipedia.org/wiki/2020_Indian_Premier_League
+
+- name: rule 2023
+  season: IPL 2023
+  question: Which new rule about substitute players started in IPL 2023? Give the name of the rule only.
+  accepted: [[impact player, impact substitute, impact sub]]
+  source: https://en.wikipedia.org/wiki/2023_Indian_Premier_League
+
+- name: rule 2024
+  season: IPL 2024
+  question: From IPL 2024, how many bouncers may a bowler bowl in one over? Give the number only.
+  accepted: [["2", two]]
+  source: https://www.espncricinfo.com/story/ipl-2024-to-allow-two-bouncers-per-over-1413422
+
+- name: teams 2011
+  season: IPL 2011
+  question: Which two new teams joined the IPL in 2011? Give the two names only.
+  accepted: [[kochi], [pune warriors]]
+  source: https://en.wikipedia.org/wiki/2011_Indian_Premier_League
+
+- name: teams 2016
+  season: IPL 2016
+  question: Which two new teams joined the IPL in 2016? Give the two names only.
+  accepted: [[gujarat lions], [rising pune]]
+  source: https://en.wikipedia.org/wiki/2016_Indian_Premier_League
+
+- name: teams 2022
+  season: IPL 2022
+  question: Which two new teams joined the IPL in 2022? Give the two names only.
+  accepted: [[gujarat titans], [lucknow super giants]]
+  source: https://en.wikipedia.org/wiki/2022_Indian_Premier_League
+
+- name: champion 2008
+  season: IPL 2008
+  question: Which team won IPL 2008? Give the team name only.
+  accepted: [[rajasthan royals]]
+  source: https://en.wikipedia.org/wiki/2008_Indian_Premier_League
+
+- name: champion 2016
+  season: IPL 2016
+  question: Which team won IPL 2016? Give the team name only.
+  accepted: [[sunrisers hyderabad]]
+  source: https://en.wikipedia.org/wiki/2016_Indian_Premier_League
+
+- name: champion 2022
+  season: IPL 2022
+  question: Which team won IPL 2022? Give the team name only.
+  accepted: [[gujarat titans]]
+  source: https://en.wikipedia.org/wiki/2022_Indian_Premier_League

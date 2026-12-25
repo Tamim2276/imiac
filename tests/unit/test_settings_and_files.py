@@ -1,0 +1,73 @@
+import csv
+import json
+from pathlib import Path
+
+import pytest
+from pydantic import ValidationError
+
+from whyfail.adapters.result_files import save_json, update_table
+from whyfail.adapters.settings import (
+    KEY_NAME,
+    PLACEHOLDER,
+    MissingKeyError,
+    load_llm_settings,
+    load_quiz,
+    read_gemini_key,
+)
+
+ROOT = Path(__file__).parents[2]
+
+
+def test_the_real_configs_are_valid():
+    settings = load_llm_settings(ROOT / "configs/llms.yaml")
+    assert settings.local.context_tokens > 4096
+    assert settings.local.temperature == 0
+    quiz = load_quiz(ROOT / settings.check.quiz_file)
+    assert len(quiz) == 10
+    assert len({question.name for question in quiz}) == 10
+
+
+def test_a_misspelled_setting_is_an_error(tmp_path):
+    text = (ROOT / "configs/llms.yaml").read_text(encoding="utf-8")
+    bad = tmp_path / "llms.yaml"
+    bad.write_text(text.replace("context_tokens", "contxt_tokens"), encoding="utf-8")
+    with pytest.raises(ValidationError):
+        load_llm_settings(bad)
+
+
+@pytest.mark.parametrize("content", ["", f"{KEY_NAME}=", f"{KEY_NAME}={PLACEHOLDER}"])
+def test_a_missing_key_gives_a_clear_message(tmp_path, monkeypatch, content):
+    monkeypatch.delenv(KEY_NAME, raising=False)
+    env_file = tmp_path / ".env"
+    env_file.write_text(content, encoding="utf-8")
+    with pytest.raises(MissingKeyError, match=KEY_NAME):
+        read_gemini_key(env_file)
+
+
+def test_the_key_is_read_from_the_file(tmp_path):
+    env_file = tmp_path / ".env"
+    env_file.write_text(f'{KEY_NAME}=" abc "\n', encoding="utf-8")
+    assert read_gemini_key(env_file) == "abc"
+
+
+def test_the_example_file_has_no_real_key():
+    assert (ROOT / ".env.example").read_text(encoding="utf-8").strip() == (
+        f"{KEY_NAME}={PLACEHOLDER}"
+    )
+
+
+def test_json_names_work_on_windows(tmp_path):
+    path = save_json(tmp_path / "new", "qwen3.5:9b", {"ok": True})
+    assert path.name == "qwen3.5_9b.json"
+    assert json.loads(path.read_text(encoding="utf-8")) == {"ok": True}
+
+
+def test_a_table_keeps_one_row_for_each_key(tmp_path):
+    path = tmp_path / "tables" / "t.csv"
+    for model, score in [("a", 1), ("b", 2), ("a", 3)]:
+        update_table(path, "model", {"model": model, "score": score})
+    with path.open(encoding="utf-8") as file:
+        assert list(csv.DictReader(file)) == [
+            {"model": "b", "score": "2"},
+            {"model": "a", "score": "3"},
+        ]

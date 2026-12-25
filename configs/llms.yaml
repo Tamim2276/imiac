@@ -1,0 +1,24 @@
+# The two LLMs of the study. Both get the same prompts, functions and cases.
+
+local:
+  model: qwen3.5:9b
+  host: http://localhost:11434
+  temperature: 0
+  seed: 2027
+  context_tokens: 16384      # Ollama's default of 4,096 is too small for long runs
+  max_output_tokens: 1024
+  thinking: false
+  timeout_seconds: 300
+
+gemini:
+  model: gemini-3.8-live
+  api_version: v1beta
+  timeout_seconds: 60
+
+# Day 1 test: `uv run whyfail check-llm`
+check:
+  seed: 2027
+  call_tests: 20
+  min_calls_passed: 19
+  min_quiz_right: 7
+  quiz_file: configs/mini_quiz.yaml

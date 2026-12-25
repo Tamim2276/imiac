@@ -24,6 +24,12 @@ Notes for writing the paper. Add to it after every finished piece of work.
 | Local GPU | Arc B580 with Ollama 0.40.25: `qwen2.5:7b` ran 100% on the GPU at about 74 tokens per second | test on 25 Dec 2026 |
 | Weak memory | `qwen2.5:7b` did not know the Impact Player rule, and said IPL 2020 and IPL 2009 were played in India (they were in the UAE and South Africa) | test on 25 Dec 2026 |
 | Gemini 3.8 Live | Answers only in audio. Supports function calls, but not JSON output or `thinking_level` | aistudio.google.com/docs/models/gemini-3.8-live |
+| Local LLM of the study | `qwen3.5:9b`: 9.0 billion parameters, Q4_K_M (compressed to about 4 bits), Ollama ID 56671c2ab938, Ollama 0.40.25 | `ollama show`, `ollama list`, 26 Dec 2026 |
+| Cricket memory, short quiz | Gemini 3.8 Live: 10 of 10. Qwen 3.5 9B: 4 of 10. Same questions, no data shown | `uv run whyfail check-llm`, `results/tables/llm_check.csv` |
+| Memory mistakes of Qwen 3.5 9B | Said IPL 2009 and IPL 2020 were played in India. Called the new rule of 2023 "Super Sub" | `results/runs/llm_check/qwen3.5_9b.json` |
+| Function calls | Both LLMs: 20 of 20 tests right. Half of the tests copy a match code, a venue, a score and an error from a table | `results/tables/llm_check.csv` |
+| Speed in short sessions | Gemini 0.6 seconds per reply, Qwen 3.5 9B 1.4 seconds. Real runs will be slower, because they are longer | `results/tables/llm_check.csv` |
+| Local GPU, new model | `qwen3.5:9b` with 16,384 tokens of context runs 100% on the Arc B580 | `ollama ps`, 26 Dec 2026 |
 
 **Closest papers:** see Table 1 in `proposal_v2/proposal_v2.pdf`. Some were read only in part, so read them fully before citing them. Search again for new papers around 9 January.
 
@@ -43,6 +49,9 @@ Notes for writing the paper. Add to it after every finished piece of work.
 | 26 Dec | Run the 10 practice cases on Google's normal text model too | Shows whether a speech model behaves differently. A reviewer may ask |
 | 26 Dec | Fact test: wrong label plus one true sentence, local LLM only | The two LLMs differ in more than memory. This changes only what one LLM knows |
 | 26 Dec | No fine-tuning in the main study | We would be measuring our own training. It is an extra idea for later |
+| 26 Dec | Decision 1: continue as planned | Gemini got 10 of 10 in the quiz and needed 7. The local LLM got 4, so the two differ in memory |
+| 26 Dec | Local LLM: `qwen3.5:9b`. We did not test the other candidates | It passed on the first try: exact function calls, fits on the GPU, weak cricket memory |
+| 26 Dec | Functions offer fixed choices instead of free text | With free text, Gemini wrote "period A" instead of "A" |
 
 ## 3. Limits to mention in the paper
 
@@ -50,6 +59,7 @@ Notes for writing the paper. Add to it after every finished piece of work.
 - The bugs are made by us. Real faults may look different.
 - The toy simulation uses invented matches. It shows what can happen, not how often.
 - Two LLMs. They differ in size, training and memory, so a difference between them does not prove the reason.
+- The short quiz has only 10 questions. The full quiz on Day 7 gives better numbers.
 - Gemini 3.8 Live is a speech model, and Google may change it.
 
 ## 4. AI help to report
@@ -59,10 +69,32 @@ IEEE asks authors to report AI-generated text, figures, images and code in the a
 | Date | What the AI assistant did | Used in the paper? |
 | --- | --- | --- |
 | 25-26 Dec | Searched for papers, wrote the proposal text and figures, the toy simulation and the build plan | Not yet |
+| 26 Dec | Wrote the Day 1 code and tests, chose the 10 quiz questions and checked their answers | Yes: code and quiz |
 
 ---
 
 ## 5. Daily log
+
+### 26 December 2026, Day 1 (10% done)
+
+**Done:**
+
+- Set up the folders, the virtual environment (Python 3.11.9) and the four layers.
+- Connected both LLMs. They follow the same interface, so the agent code will not know which one it uses.
+- Ran `uv run whyfail check-llm` on both LLMs. The results are in Section 1.
+- 65 tests pass with a fake LLM. One more test calls the real local LLM and gets the same result twice: `uv run pytest -m real_llm`.
+
+**Problems:**
+
+- First try of the function-call test: Gemini got 18 of 20. All codes and numbers were right, but it wrote "period A" instead of "A" twice. Our function allowed free text. With fixed choices it got 20 of 20 on the same tests. The first result is in `results/runs/llm_check/gemini-3.8-live_first_try_free_text.json`.
+- Gemini can end its turn without a word. The program waited 60 seconds for more. Now it returns an empty reply at once.
+- Gemini reports its tokens only at the end of a turn, so the table has no token numbers for it.
+
+**Open:**
+
+- The daily limit of Gemini 3.8 Live. We used 62 sessions today without reaching it. The study needs about 1,400 sessions on two days.
+
+**Next:** Day 2, clean cricket data.
 
 ### 26 December 2026 (before Day 1)
 
