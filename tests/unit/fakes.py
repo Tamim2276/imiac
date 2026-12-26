@@ -16,6 +16,10 @@ from whyfail.application.ports import (
     Reply,
     RunStats,
 )
+from whyfail.domain.bugs import add_bug
+from whyfail.domain.cases import Case
+from whyfail.domain.causes import Bug
+from whyfail.domain.hidden_names import hide_names
 from whyfail.domain.innings import Matches, state_after_10
 
 
@@ -28,9 +32,11 @@ class FakeChat:
         self._sessions = [list(replies) for replies in sessions]
         self._replies: list[Reply | Exception] = []
         self.received: list[tuple[str, object]] = []
+        self.systems: list[str] = []
 
     def start(self, system: str, functions: Sequence[FunctionSpec]) -> None:
         self._replies = self._sessions.pop(0)
+        self.systems.append(system)
         self.received.append(("start", [function.name for function in functions]))
 
     def send(self, message: str) -> Reply:
@@ -187,3 +193,20 @@ def make_matches(still_to_come: Mapping[int, int], matches: int = 20, luck: int 
         ),
         balls,
     )
+
+
+def make_case(case_id: str = "practice_001", bug: Bug | None = None, size: float = 0.3) -> Case:
+    """8 matches in part A and 4 in part B. The model predicts 150 in A, and 130 in B."""
+    matches = make_matches({2020: 80}, matches=12)
+    in_b = matches.innings["match"].tolist()[8:]
+    balls = matches.balls
+    if bug:
+        is_b = balls["match"].isin(in_b)
+        balls = pd.concat([balls[~is_b], add_bug(balls[is_b], bug, size, seed=1)])
+    state = state_after_10(balls)[["runs_10", "wickets_10"]]
+    innings = matches.innings.drop(columns=list(state)).join(state, on="match")
+    is_b = innings["match"].isin(in_b)
+    innings = innings.assign(
+        period=np.where(is_b, "B", "A"), predicted=np.where(is_b, 130.0, 150.0)
+    )
+    return Case(case_id, *hide_names(innings, balls, seed=1))

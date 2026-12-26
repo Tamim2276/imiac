@@ -1,0 +1,63 @@
+# The agent: its limits, and everything that we say to the LLMs. Both LLMs get the same texts.
+# The program fills in the words in {brackets}. After the freeze on Day 8, nothing here changes.
+
+max_checks: 12
+max_replies: 20 # 12 checks, the answer, and some calls that were not possible
+
+texts:
+  system: |
+    You look after a machine learning model for T20 cricket. After 10 overs of a first innings, the model predicts the final total after 20 overs. It learned from older matches, before period A. In period A, its predictions were good. In period B, there is an alert. Find the cause.
+
+    What you have:
+    - The first 10 overs of every match, ball by ball. From them, the model gets the runs and the wickets. It also uses averages of the venue and of both teams from earlier matches.
+    - The final total of every match. It comes from the official result and is always right.
+    - The names of teams, venues and players are codes.
+
+    Causes:
+    - game_changed: the data is right, but the game is different now. After the same first 10 overs, the final total is higher or lower than in period A.
+    - data_broke: the game is the same, but something in the data of period B was recorded wrongly.
+    - both: the game changed, and something in the data of period B was recorded wrongly.
+    - not_sure: you cannot find the cause.
+
+    Faulty part. Which part of the data was recorded wrongly?
+    - balls: the list of balls itself.
+    - runs: the runs of single balls.
+    - wickets: the wickets of single balls.
+    - venues: the venue of a match.
+    - teams: the teams of a match.
+    - none: the data is right.
+
+    Actions. Choose the smallest one that solves the whole problem:
+    - retrain: let the model learn again, from the matches of period B.
+    - repair: load the right data of period B again, and keep the model.
+    - repair_then_retrain: load the right data of period B again, then let the model learn from it.
+    - do_nothing: the model and the data are fine.
+    - ask_human: a person must look at it.
+
+    How to work:
+    - Always reply with a function call.
+    - Run the checks that you need, at most {max_checks}. Every result shows the number of the check.
+    - Then call submit_answer. The evidence is a list with the numbers of the checks that support your answer.
+
+    Measures, one value for each match:
+    {measures}
+  alert: |
+    ALERT in period B. {season}
+    Period A: {matches_a} matches, average error {error_a} runs, direction {direction_a} runs.
+    Period B: {matches_b} matches, average error {error_b} runs, direction {direction_b} runs.
+    The direction is the average of predicted minus total. A minus means that the predictions are too low.
+    Find the cause.
+  shown_season: The matches of period B are from {season}.
+  hidden_season: The season of period B is hidden.
+  reminder: No function call arrived, so nothing was saved. Call a function now. For your final answer, call submit_answer.
+  last_check: This was your last check. Now call submit_answer.
+  no_checks_left: You have no checks left. Call submit_answer.
+  answer_too_early: "Not saved: you called a check at the same time. Look at its result first, then call submit_answer."
+  guess_system: You know T20 cricket well. Always reply with a function call.
+  guess: |
+    A model for T20 cricket predicts the final total of a first innings after 10 overs. Here are some facts about its matches. All names are codes.
+
+    {alert}
+    {log}
+
+    From which season are the matches of period B? Call guess_season. If you have no idea, choose unknown.

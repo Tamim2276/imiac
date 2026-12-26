@@ -221,8 +221,8 @@ stages:
       size: 41480
     - path: src/whyfail/adapters/case_files.py
       hash: md5
-      md5: fc85bd6c52bdd5c5fcb4b4c7ceb93f37
-      size: 1722
+      md5: 66e31dbb1b6e6b44ff4a1b5219190fdf
+      size: 1959
     - path: src/whyfail/adapters/parquet_store.py
       hash: md5
       md5: 1c0ae2a03d449670625403a507beee22
@@ -289,8 +289,8 @@ stages:
       size: 560
     - path: src/whyfail/domain/measures.py
       hash: md5
-      md5: ef7f4f02a300cc47e09a524ef1c4b762
-      size: 2297
+      md5: da237174bebf5b513719a65bd23736b9
+      size: 4033
     outs:
     - path: data/cases
       hash: md5

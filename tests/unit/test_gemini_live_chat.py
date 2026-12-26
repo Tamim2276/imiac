@@ -10,7 +10,9 @@ from whyfail.adapters.gemini_live_chat import GeminiLiveChat
 from whyfail.adapters.settings import GeminiSettings
 from whyfail.application.ports import ChatError, FunctionResult, FunctionSpec
 
-SETTINGS = GeminiSettings(model="gemini-test", api_version="v1beta", timeout_seconds=0.3)
+SETTINGS = GeminiSettings(
+    model="gemini-test", api_version="v1beta", temperature=0, seed=7, timeout_seconds=0.3
+)
 CHECK = FunctionSpec(
     "check",
     "Run a check.",
@@ -64,11 +66,18 @@ class FakeConnection:
         self._release(turns.parts[0].text)
 
     async def send_tool_response(self, function_responses):
+        self.silent = [
+            r.scheduling is types.FunctionResponseScheduling.SILENT for r in function_responses
+        ]
         self._release([(r.id, r.name, r.response) for r in function_responses])
 
     def _release(self, sent):
+        """The messages come a moment later, as from a real server."""
         self.sent.append(sent)
-        for message in self.script.pop(0):
+        asyncio.get_running_loop().call_later(0.02, self._deliver, self.script.pop(0))
+
+    def _deliver(self, messages):
+        for message in messages:
             self.messages.put_nowait(message)
 
     async def receive(self):
@@ -115,6 +124,7 @@ def test_gemini_must_wait_for_results_and_answers_in_audio():
     assert function.parameters.required == ["code"]
     assert function.parameters.properties["period"].enum == ["A", "B"]
     assert connection.config.response_modalities == [types.Modality.AUDIO]
+    assert (connection.config.temperature, connection.config.seed) == (0, 7)
     chat.close()
 
 
@@ -144,12 +154,52 @@ def test_a_second_call_that_arrives_early_is_not_lost():
     chat.close()
 
 
-def test_tokens_are_counted():
-    usage = types.UsageMetadata(prompt_token_count=120, response_token_count=8)
-    chat, _ = open_chat([[types.LiveServerMessage(usage_metadata=usage), speech("Hi"), GENERATED]])
+def end_of_turn(prompt, response, thoughts):
+    """Gemini counts the tokens of a whole turn in the last message of the turn."""
+    usage = types.UsageMetadata(
+        prompt_token_count=prompt, response_token_count=response, thoughts_token_count=thoughts
+    )
+    content = types.LiveServerContent(turn_complete=True)
+    return types.LiveServerMessage(usage_metadata=usage, server_content=content)
+
+
+def test_the_tokens_of_every_turn_are_added_up():
+    chat, _ = open_chat(
+        [
+            [speech("Hi"), GENERATED, end_of_turn(120, 8, None)],
+            [speech("Bye"), GENERATED, end_of_turn(200, 5, 40)],
+        ]
+    )
     chat.send("go")
+    chat.send("go on")
     stats = chat.close()
-    assert (stats.input_tokens, stats.output_tokens) == (120, 8)
+    assert (stats.replies, stats.input_tokens, stats.output_tokens) == (2, 320, 53)
+
+
+def test_a_silent_result_brings_the_tokens_when_the_last_reply_was_a_function_call():
+    chat, connection = open_chat(
+        [
+            [tool_call(("id-1", "check", {"code": "1"}))],
+            [tool_call(("id-2", "check", {"code": "2"}))],
+            [end_of_turn(500, 30, 10)],
+        ]
+    )
+    chat.send("go")
+    chat.send_results([FunctionResult("id-1", "check", "ok")])
+    assert connection.silent == [False]
+
+    stats = chat.close()
+    assert connection.sent[-1] == [("id-2", "check", {"result": "Done."})]
+    assert connection.silent == [True]
+    assert (stats.replies, stats.input_tokens, stats.output_tokens) == (2, 500, 40)
+    assert connection.closed == 1
+
+
+def test_a_missing_token_count_does_not_stop_the_run():
+    chat, connection = open_chat([[tool_call(("id-1", "check", {"code": "1"}))], []])
+    chat.send("go")
+    assert chat.close().input_tokens == 0
+    assert connection.closed == 1
 
 
 def test_a_silent_end_is_an_empty_reply_and_not_a_long_wait():

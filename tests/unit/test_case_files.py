@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 import pandas as pd
 import pytest
 
@@ -25,6 +27,15 @@ def test_the_truth_is_not_in_the_folder_of_the_case(tmp_path):
     CaseFiles(tmp_path).save([CASE], TRUTH)
     names = sorted(path.relative_to(tmp_path).as_posix() for path in tmp_path.rglob("*.*"))
     assert names == ["case_001/balls.parquet", "case_001/innings.parquet", "truth.csv"]
+
+
+def test_the_names_of_the_cases_do_not_need_the_truth(tmp_path):
+    files = CaseFiles(tmp_path / "cases")
+    names = ("practice_002", "case_001", "practice_001")
+    files.save([replace(CASE, case_id=name) for name in names], TRUTH)
+    (tmp_path / "cases/truth.csv").unlink()
+    assert files.names("practice") == ["practice_001", "practice_002"]
+    assert files.names("case") == ["case_001"]
 
 
 def test_old_cases_are_never_mixed_with_new_ones(tmp_path):

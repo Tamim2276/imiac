@@ -9,6 +9,7 @@ class LabelKind(StrEnum):
     FAMOUS_WRONG = "famous_wrong"
     QUIET_WRONG = "quiet_wrong"
     HIDDEN = "hidden"
+    CHOSEN = "chosen"  # typed by hand, only to try something out
 
 
 @dataclass(frozen=True)

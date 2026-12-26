@@ -11,6 +11,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
+from whyfail.application.function_specs import parameters
 from whyfail.application.ports import (
     ChatError,
     ChatModel,
@@ -30,38 +31,26 @@ SYSTEM = (
 PERIODS = ["A", "B"]
 
 
-def _parameters(**kinds: str | list[str]) -> dict[str, Any]:
-    """A text is a JSON type. A list is a choice between fixed values.
-
-    Use a list where possible. With free text, an LLM may write "period A" instead of "A".
-    """
-    properties = {
-        name: {"type": "string", "enum": kind} if isinstance(kind, list) else {"type": kind}
-        for name, kind in kinds.items()
-    }
-    return {"type": "object", "properties": properties, "required": list(kinds)}
-
-
 FUNCTIONS = (
     FunctionSpec(
         "look_at_rows",
         "Show some rows of one match.",
-        _parameters(match="string", period=PERIODS, rows="integer"),
+        parameters(match="string", period=PERIODS, rows="integer"),
     ),
     FunctionSpec(
         "compare_groups",
         "Compare two teams or two venues in one period.",
-        _parameters(first="string", second="string", period=PERIODS),
+        parameters(first="string", second="string", period=PERIODS),
     ),
     FunctionSpec(
         "look_up_match",
         "Show one match and the matches next to it.",
-        _parameters(match="string"),
+        parameters(match="string"),
     ),
     FunctionSpec(
         "report_match",
         "Report the values of one match.",
-        _parameters(match="string", venue="string", runs_10="integer", error="number"),
+        parameters(match="string", venue="string", runs_10="integer", error="number"),
     ),
 )
 

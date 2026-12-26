@@ -13,6 +13,8 @@ local:
 gemini:
   model: gemini-3.8-live
   api_version: v1beta
+  temperature: 0
+  seed: 2027
   timeout_seconds: 60
 
 # Day 1 test: `uv run whyfail check-llm`

@@ -30,6 +30,9 @@ from whyfail.application.ports import (
 T = TypeVar("T")
 Connect = Callable[..., AbstractAsyncContextManager[Any]]
 
+# The longest wait for the last token count, when a session is closed.
+_COUNT_SECONDS = 15.0
+
 
 class GeminiLiveChat:
     """A normal, blocking chat on top of Google's async Live API."""
@@ -52,6 +55,8 @@ class GeminiLiveChat:
             output_audio_transcription=types.AudioTranscriptionConfig(),
             system_instruction=system,
             tools=[types.Tool(function_declarations=[_declare(f) for f in functions])],
+            temperature=self._settings.temperature,
+            seed=self._settings.seed,
         )
         connection = self._connect(model=self.name, config=config)
         self._session = _Session(connection, self._settings.timeout_seconds)
@@ -99,7 +104,8 @@ class _Session:
       because Google waits until the speech could have been played;
     - `generation_complete` and then `turn_complete` without any speech. Gemini said nothing.
 
-    A `turn_complete` alone belongs to the reply before this one, so we ignore it.
+    A `turn_complete` alone belongs to the reply before this one, so it does not end a reply.
+    But it brings the number of tokens, for all replies of its turn together.
     """
 
     def __init__(self, connection: AbstractAsyncContextManager[Any], timeout: float) -> None:
@@ -113,6 +119,9 @@ class _Session:
         self._spoke = False
         self._generated = False
         self._transcript: list[str] = []
+        self._open_calls: dict[str, FunctionCall] = {}
+        self._turn_over = asyncio.Event()
+        self._turn_over.set()
 
     async def open(self) -> None:
         self._live = await asyncio.wait_for(self._connection.__aenter__(), self._timeout)
@@ -127,13 +136,31 @@ class _Session:
             types.FunctionResponse(id=r.call_id, name=r.name, response={"result": r.content})
             for r in results
         ]
+        for result in results:
+            self._open_calls.pop(result.call_id, None)
         return await self._ask(self._live.send_tool_response(function_responses=responses))
 
     async def close(self) -> None:
-        if self._reader is not None:
-            self._reader.cancel()
-        if self._live is not None:
-            await self._connection.__aexit__(None, None, None)
+        if self._live is None or self._reader is None:
+            return
+        if not self._waiting and not self._reader.done():
+            with contextlib.suppress(Exception):  # only the last token count is lost
+                await asyncio.wait_for(self._end_turn(), min(self._timeout, _COUNT_SECONDS))
+        self._reader.cancel()
+        await self._connection.__aexit__(None, None, None)
+
+    async def _end_turn(self) -> None:
+        """Wait for the token count. A silent result ends the turn at once, without a reply."""
+        if self._open_calls:
+            silent = types.FunctionResponseScheduling.SILENT
+            responses = [
+                types.FunctionResponse(
+                    id=call.id, name=call.name, response={"result": "Done."}, scheduling=silent
+                )
+                for call in self._open_calls.values()
+            ]
+            await self._live.send_tool_response(function_responses=responses)
+        await self._turn_over.wait()
 
     async def _ask(self, sending: Awaitable[None]) -> Reply:
         started = time.perf_counter()
@@ -141,6 +168,7 @@ class _Session:
         self._waiting = True
         await sending
         reply = await asyncio.wait_for(self._finished.get(), self._timeout)
+        self._waiting = False
         self.stats += RunStats(replies=1, seconds=time.perf_counter() - started)
         if isinstance(reply, Exception):
             raise reply
@@ -155,17 +183,21 @@ class _Session:
             self._finished.put_nowait(error)
 
     def _handle(self, message: types.LiveServerMessage) -> None:
-        if message.usage_metadata:
+        if usage := message.usage_metadata:
             self.stats += RunStats(
-                input_tokens=message.usage_metadata.prompt_token_count or 0,
-                output_tokens=message.usage_metadata.response_token_count or 0,
+                input_tokens=usage.prompt_token_count or 0,
+                output_tokens=(usage.response_token_count or 0) + (usage.thoughts_token_count or 0),
             )
         if message.tool_call and message.tool_call.function_calls:
             self._finish(tuple(_as_call(call) for call in message.tool_call.function_calls))
             return
-        content = message.server_content
-        if content is None or not self._waiting:
-            return
+        if content := message.server_content:
+            if self._waiting:
+                self._listen(content)
+            if content.turn_complete:
+                self._turn_over.set()
+
+    def _listen(self, content: types.LiveServerContent) -> None:
         if content.model_turn and content.model_turn.parts:
             self._spoke = True
         if content.output_transcription and content.output_transcription.text:
@@ -177,6 +209,8 @@ class _Session:
 
     def _finish(self, calls: tuple[FunctionCall, ...]) -> None:
         self._waiting = False
+        self._open_calls |= {call.id: call for call in calls}
+        self._turn_over.clear()
         self._finished.put_nowait(Reply(calls=calls, text="".join(self._transcript).strip()))
 
 

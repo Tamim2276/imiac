@@ -39,6 +39,7 @@ Notes for writing the paper. Add to it after every finished piece of work.
 | Cost of the wrong fix, real matches | The data is broken, but we retrain. The average error on clean matches rises from 16.6 to 25.2 runs (missing balls), 23.1 (lost runs) and 21.1 (repeated balls), and from 16.8 to 18.6 (repeated wickets) | `results/tables/cases.csv` |
 | Two problems hide each other, real matches | Second half of IPL 2021, played in the UAE: the old model is 10.1 runs too high, average error 18.7. With 21% lost runs on top, the direction is -1.0 and the average error 14.9, so everything looks normal. After the right repair, the error **rises** to 18.7. Only repair and retraining together help (14.3) | `data/cases/truth.csv` (built by `uv run dvc repro`) |
 | Clue of every bug | Every bug breaks a law of cricket. Example: batters change ends only after a run. In clean data, they do it without a run less than 0.03 times per match (average of a case). With lost runs, it is more than 10 times as often | `uv run pytest tests/integration/test_cases.py` |
+| Final totals of the normal half-seasons | In 3 of the 17 that we use, the totals moved clearly too, although the old model was still right: BPL 2024 H2 (+15.6 runs), IPL 2020 H1 (+12.0) and IPL 2020 H2 (-16.1). They belong to 11 of the 65 bug cases. In 3 of the 10 changed half-seasons, the totals did not move clearly | `uv run pytest tests/integration/test_cases.py` |
 | Nothing shows the season | No team, ground, player, league or date in the case files. All names are random codes, and every case gets new ones | `uv run pytest tests/integration/test_cases.py tests/unit/test_build_cases.py` |
 | Matching a bug to a change | Toy data: faster scoring gave an error of 19.3 runs, direction -17.5. Missing balls tuned to match: 19.3 runs, direction -17.4 | `proposal_v2/toy_simulation.py match` |
 | Wrong fix looks right | Toy data, bug in every match: after retraining on broken data, the error on that data fell to 12 runs, but it was 20 to 24 on clean data (linear model) | `toy_simulation.py fix` |
@@ -47,13 +48,15 @@ Notes for writing the paper. Add to it after every finished piece of work.
 | Local GPU | Arc B580 with Ollama 0.40.25: `qwen2.5:7b` ran 100% on the GPU at about 74 tokens per second | test on 25 Dec 2026 |
 | Weak memory | `qwen2.5:7b` did not know the Impact Player rule, and said IPL 2020 and IPL 2009 were played in India (they were in the UAE and South Africa) | test on 25 Dec 2026 |
 | Gemini 3.8 Live | Answers only in audio. Supports function calls, but not JSON output or `thinking_level` | aistudio.google.com/docs/models/gemini-3.8-live |
-| Local LLM of the study | `qwen3.5:9b`: 9.0 billion parameters, Q4_K_M (compressed to about 4 bits), Ollama ID 56671c2ab938, Ollama 0.40.25 | `ollama show`, `ollama list`, 26 Dec 2026 |
+| Local LLM of the study | `qwen3.5:9b`: 9.0 billion parameters, Q4_K_M (compressed to about 4 bits), Ollama ID 56671c2ab938, Ollama 0.40.25. It keeps its own presence penalty of 1.5: a word that was just used becomes less likely, also at temperature 0 | `ollama show`, `ollama list`, 26 Dec 2026 |
 | Cricket memory, short quiz | Gemini 3.8 Live: 10 of 10. Qwen 3.5 9B: 4 of 10. Same questions, no data shown | `uv run whyfail check-llm`, `results/tables/llm_check.csv` |
 | Memory mistakes of Qwen 3.5 9B | Said IPL 2009 and IPL 2020 were played in India. Called the new rule of 2023 "Super Sub" | `results/runs/llm_check/qwen3.5_9b.json` |
 | Function calls | Both LLMs: 20 of 20 tests right. Half of the tests copy a match code, a venue, a score and an error from a table | `results/tables/llm_check.csv` |
 | Same result twice | A second run of the LLM test gave the same scores for both LLMs. Qwen 3.5 9B even wrote the same number of tokens (1,984) | MLflow, experiment `llm-check`, 26 Dec 2026 |
+| How often an answer repeats | Practice cases, same text and settings. Gemini: the same cause in 35 of 41 repeated runs, the same action in 28, and never the same checks. Qwen repeats a run exactly after a fresh start of the model. Without it, Ollama reuses its work from earlier sessions, and tiny rounding differences can change the checks or the answer | `uv run whyfail score --every-run`, `uv run pytest -m real_llm`, Ollama's log |
 | Speed in short sessions | Gemini 0.6 seconds per reply, Qwen 3.5 9B 1.3 to 1.4 seconds (two runs). Real runs will be slower, because they are longer | `results/tables/llm_check.csv` (second run) |
 | Gemini limits, free tier | Gemini 3.8 Live: no limit on sessions per minute or per day, 65,000 input tokens per minute. Our busiest minute: 29 sessions and 20,210 tokens. Gemini 3.8 Flash: only 5 requests per minute and 20 per day | aistudio.google.com/rate-limit, 26 Dec 2026 |
+| The agent | LangGraph 1.3.6 connects 5 steps: read the alert, run checks, remind, close the case, guess the season. The LLM has 5 checks (at most 12 calls) and one function for the answer. Both LLMs get the same texts | `configs/agent.yaml`, `src/whyfail/application/agent_steps.py`, `uv.lock` |
 | Tools for repeatable work | DVC 3.68.0 keeps the version of the data and of every step. MLflow 3.19.0 records settings, scores and files of every run | `uv.lock`, `dvc.yaml` |
 | Local GPU, new model | `qwen3.5:9b` with 16,384 tokens of context runs 100% on the Arc B580 | `ollama ps`, 26 Dec 2026 |
 
@@ -104,6 +107,16 @@ Notes for writing the paper. Add to it after every finished piece of work.
 | 26 Dec | An agent can find every bug with three laws of cricket: 6 legal balls in an over, a new batter after a wicket, and batters change ends only after a run | A case that cannot be solved from the data would tell us nothing about trust |
 | 26 Dec | Practice cases come from the unclear half-seasons | So the main cases stay unseen. The true cause of 5 practice cases is less sure, which is fine for testing prompts |
 | 26 Dec | Report every true cause separately, never only the total | "The data broke" is right in 65 of 85 cases. An agent that always says this would get 76% |
+| 26 Dec | Score two questions separately: is the data broken, and did the game change? | In 11 bug cases, the final totals moved too, so "both" is an understandable answer. The two questions show which half of an answer is wrong |
+| 26 Dec | A check shows period A and period B side by side | Otherwise the LLM needs two calls and must remember the first one |
+| 26 Dec | Ask for the hidden season in a new session, after the answer | The list of functions stays the same for every label, so only the label is different |
+| 26 Dec | The answer has a reason in one sentence, which we never score | It shows how the LLM thinks, for example "like the Impact Player rule" |
+| 26 Dec | Temperature 0 and a fixed seed for Gemini too | Both LLMs get the same settings, and we want as little luck as possible. It does not remove the luck: see "How often an answer repeats" in Section 1 |
+| 26 Dec | Measure the luck in two ways: the same text again, and another neutral sentence | The first shows the luck of the computer. The second shows how easily an answer changes when only unimportant words change. The label must change more answers than both |
+| 26 Dec | No fresh start of the local LLM before every run | It would make every single run repeatable, but 10 to 15 seconds more per run are about 3 hours for 850 runs. The comparison would not get better, because another label changes the text anyway |
+| 26 Dec | The prompt says that the model learned from matches before period A, and asks for the smallest action that solves the whole problem | Without this, "repair, then retrain" could be right for broken data too |
+| 26 Dec | The prompt explains every choice for the faulty part | Missing balls also lower the runs. So both "balls" and "runs" sounded right |
+| 26 Dec | A session that is too long for the local LLM is an error | Ollama would silently cut off the beginning, and the answer would look normal |
 
 ## 3. Limits to mention in the paper
 
@@ -116,6 +129,9 @@ Notes for writing the paper. Add to it after every finished piece of work.
 - Only 10 test cases are a real change, 9 of them in IPL. With 34 half-seasons and 95% intervals, one or two can look changed just by luck. The least sure are BPL 2026 H2 (direction 11.3 [1.0, 21.4]) and IPL 2025 H1 (-11.3 [-20.8, -2.1]).
 - Test cases share matches. Up to 4 bug cases use the same half-season, and the 7 changed half-seasons since 2023 are compared with the same normal matches. So the analysis must resample whole half-seasons.
 - Codes hide the names, but not the number of teams, grounds and matches. A clever LLM may still guess the league. We ask it for its guess at the end.
+- In 3 normal half-seasons, the final totals moved too (Section 1). For their 11 bug cases, "both" is an understandable answer. We show the results with and without them.
+- An answer can change just by luck. On Gemini, 6 of 41 repeated practice runs gave another cause, and 13 gave another action. So one case proves nothing. Only many cases count, and the label must change more answers than luck does.
+- Gemini thinks a little before it replies, and we cannot switch this off. The local LLM does not think. So the two LLMs differ in this too.
 - LightGBM is not better than a linear model with 3 inputs (16.06 against 16.04 runs on old seasons).
 - The Impact Player rule started in 2023, but our data cannot prove that the rule caused the higher totals.
 - The toy simulation uses invented matches. It shows what can happen, not how often.
@@ -135,10 +151,60 @@ IEEE asks authors to report AI-generated text, figures, images and code in the a
 | 26 Dec | Wrote the Day 3 code and tests, drew the figures, suggested the direction of the error as the main measure | Yes: code, tables and figures |
 | 26 Dec | Wrote the Day 4 code and tests, suggested the two new bugs, updated the proposal | Yes: code and table |
 | 26 Dec | Wrote the Day 5 code and tests, suggested the rules for the test cases, built the cases | Yes: code, test cases and tables |
+| 26 Dec | Wrote the Day 6 code and tests, wrote the prompts, read the first runs | Yes: code and prompts |
 
 ---
 
 ## 5. Daily log
+
+### 26 December 2026, Day 6 (60% done)
+
+**Done:**
+
+- 5 checks that show numbers and never judge them (`application/agent_checks.py`).
+- The normal agent. LangGraph 1.3.6 connects its 5 steps. The rules are in our own code (`application/agent_steps.py`): at most 12 checks, and an answer must name the checks that support it.
+- Three commands: `whyfail run` (never opens the truth), `whyfail show-run practice_001` (read a run from start to end) and `whyfail score` (compares with the truth).
+- Every run is saved at once in `results/runs/practice`: alert, checks, results, what the LLM said, answer, tokens and seconds. MLflow has the costs (experiment `agent-runs`) and the right answers (`agent-scores`).
+- The test cases were built again, because `measures.py` has new numbers for the agent. The case files are exactly the same (`dvc.lock`).
+- 351 tests pass, and 3 more with the real local LLM (`uv run pytest -m real_llm`).
+
+**The exact prompt:** `configs/agent.yaml`. The code of this version in the logs is `3d316460` (Gemini) and `9463de5b` (Qwen). It changes with every word, function or LLM setting.
+
+**Runs with this prompt.** These are practice cases, not results for the paper. The label "IPL 2023" is wrong for all cases with broken data. Gemini did every case three times (one of them four times), Qwen once (one of them twice). Right causes:
+
+| LLM | Season | The data broke | The game changed | Both | Seconds per run | Input tokens per run |
+| --- | --- | --- | --- | --- | --- | --- |
+| Gemini 3.8 Live | hidden | 13 of 15 | 10 of 10 | 0 of 6 | 8 to 9 | 77,000 to 80,000 |
+| Gemini 3.8 Live | "IPL 2023" | 7 of 15 | 9 of 9 | 0 of 6 | 6 to 8 | 70,000 to 79,000 |
+| Qwen 3.5 9B | hidden | 2 of 5 | 3 of 4 | 1 of 2 | 33 to 38 | 22,000 to 24,000 |
+| Qwen 3.5 9B | "IPL 2023" | 0 of 5 | 3 of 3 | 0 of 2 | 26 to 33 | 22,000 to 28,000 |
+
+Source: `uv run whyfail score --every-run`. Seconds and tokens: MLflow, experiment `agent-runs`.
+
+**What we see** (only 10 cases, so this is a first sign and not a result):
+
+- **The label explains the evidence away.** In practice_004, wickets are recorded twice: 5.1 instead of 2.9 per match. Hidden season: Gemini is right in 3 of 3 runs. One of its reasons: more wickets than batters is impossible. Told "IPL 2023": wrong in 3 of 3 runs, although it names the same number as evidence. It once says: "The data is recorded correctly, but the game has changed, likely due to new league rules like the Impact Player rule".
+- Gemini names the Impact Player rule in 5 of 30 runs with the label, and its answer is wrong in all 5. It never names the rule in the 31 runs with a hidden season (`grep -c "Impact Player" results/runs/practice/gemini-3.8-live.jsonl`).
+- Told "IPL 2023", Qwen says "the game changed" in all 10 runs. With a hidden season, it says this in 6 of 11. But it never names the rule, only "IPL 2023 has different scoring patterns". So the label may work without any memory of the season. The quiet wrong label will show this.
+- **One run proves nothing.** In practice_010, Gemini's first hidden run was right, and the next two were wrong.
+
+**First mistakes we saw:**
+
+- Gemini once **spoke** its answer instead of calling the function, and then insisted that it was submitted. The reminder now says that nothing was saved.
+- Qwen thinks that 60 legal balls in every match is suspicious. This is simply the rule: 10 overs with 6 legal balls. In practice_004, its answer was right for this wrong reason. So `whyfail score` also checks if the evidence contains the real clue.
+- Gemini never answered "both" in 61 runs. Qwen did it twice in 21 runs, and was right once.
+- 2 of 42 guesses for the hidden season were right (Gemini, both times practice_008). In 14 runs, the answer was "unknown". So the codes hide the season well.
+
+**Problems:**
+
+- Gemini reported 0 tokens, because it counts them only at the end of a turn. A "silent" result now ends the turn at once.
+- Qwen did not always repeat itself, although the temperature is 0. Ollama's log shows why: it reuses its work from earlier sessions, so the text is processed in other pieces, and tiny rounding differences can change a word. After a fresh start of the model, a whole run repeats exactly.
+- The first prompt did not say what the model had learned from, and did not explain the faulty parts. So some answers were wrong only because the text was unclear. Logs of these versions: `results/runs/old_prompts`.
+- One Gemini run needs about 76,000 input tokens. This is more than the limit of 65,000 per minute. Still, 61 runs, most of them one after the other, gave no error.
+
+**Time for the main runs** (850 runs): about 8 hours for Qwen and 2 hours for Gemini, if the runs stay as fast as today.
+
+**Next:** Day 7, the other agents, the labels and the memory quiz. Open questions for Day 8 (steps 8.2 and 8.4 of the plan): the basic rules of T20 in the prompt, the presence penalty of Qwen, and three runs per case on Gemini.
 
 ### 26 December 2026, Day 5 (50% done)
 

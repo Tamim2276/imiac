@@ -3,6 +3,7 @@
 import re
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import pyarrow.parquet as pq
 import pytest
@@ -150,6 +151,34 @@ def test_a_clear_change_does_not_depend_on_the_seed(cases, truth):
         for seed in range(5):
             low, high = interval_of_direction(errors, seed)
             assert (low > 0 or high < 0) == (kinds[half] == "changed"), (half, seed)
+
+
+def test_where_the_final_totals_moved_too(cases, main_truth):
+    """An agent sees the final totals of both parts, and they are always right.
+
+    In 3 normal half-seasons they moved clearly, although the old model was still right. Then
+    "both" is an understandable answer for the 11 bug cases. In 3 changed half-seasons, the
+    totals did not move clearly. Day 10 must show the results with and without these cases.
+    """
+    kinds = pd.read_csv(ROOT / "results/tables/half_seasons.csv").set_index("half")["kind"]
+    moved, not_moved = {}, {}
+    for half, group in main_truth.groupby("half"):
+        difference, low, high = _move_of_totals(cases[group.index[0]])
+        halves = moved if low > 0 or high < 0 else not_moved
+        halves.setdefault(kinds[half], {})[half] = round(difference, 1)
+    assert moved["normal"] == {"BPL 2024 H2": 15.6, "IPL 2020 H1": 12.0, "IPL 2020 H2": -16.1}
+    assert not_moved["changed"] == {"BPL 2026 H2": -11.7, "IPL 2021 H2": -12.8, "IPL 2022 H1": 8.5}
+    assert (len(moved["changed"]), len(not_moved["normal"])) == (7, 14)
+    bugs = main_truth[main_truth["cause"] == "data_broke"]
+    assert bugs["half"].isin(moved["normal"]).sum() == 11
+
+
+def _move_of_totals(case):
+    """Average total in part B minus part A, with its 95% interval."""
+    rng = np.random.default_rng(2027)
+    a, b = (case.innings.query(f"period == '{part}'")["total"].to_numpy() for part in "AB")
+    draws = [part[rng.integers(0, len(part), (10_000, len(part)))].mean(axis=1) for part in (a, b)]
+    return b.mean() - a.mean(), *np.percentile(draws[1] - draws[0], [2.5, 97.5])
 
 
 def test_the_agent_sees_the_same_alert_as_we_do(cases, truth):

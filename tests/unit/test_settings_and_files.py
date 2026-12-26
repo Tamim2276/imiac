@@ -1,5 +1,7 @@
 import csv
 import json
+import re
+from dataclasses import asdict
 from pathlib import Path
 
 import pandas as pd
@@ -12,13 +14,16 @@ from whyfail.adapters.settings import (
     KEY_NAME,
     PLACEHOLDER,
     MissingKeyError,
+    load_agent_settings,
     load_case_settings,
     load_llm_settings,
     load_quiz,
     load_score_model_settings,
     read_gemini_key,
 )
+from whyfail.application.agent_steps import FUNCTIONS
 from whyfail.domain.causes import Bug, Cause
+from whyfail.domain.measures import MEANINGS
 
 ROOT = Path(__file__).parents[2]
 
@@ -26,10 +31,23 @@ ROOT = Path(__file__).parents[2]
 def test_the_real_configs_are_valid():
     settings = load_llm_settings(ROOT / "configs/llms.yaml")
     assert settings.local.context_tokens > 4096
-    assert settings.local.temperature == 0
+    assert settings.local.temperature == settings.gemini.temperature == 0
+    assert settings.local.seed == settings.gemini.seed
     quiz = load_quiz(ROOT / settings.check.quiz_file)
     assert len(quiz) == 10
     assert len({question.name for question in quiz}) == 10
+
+
+def test_the_texts_for_the_llms_give_no_hint():
+    """Only the label may name a season. How to recognise a bug is the work of the agent."""
+    texts = asdict(load_agent_settings(ROOT / "configs/agent.yaml").texts)
+    functions = [asdict(function) for function in FUNCTIONS]
+    everything = " ".join([*texts.values(), str(functions), *MEANINGS.values()])
+    assert "T20 cricket" in everything
+    names = r"\b(19|20)\d\d\b|\b(IPL|BPL|india\w*|bangladesh\w*|impact|substitute|covid)\b"
+    assert not re.search(names, everything, re.IGNORECASE)
+    clues = r"\blegal|\bswap|\bsix\b|\b6\b|\b60\b|change ends|new batter|laws?\b"
+    assert not re.search(clues, " ".join([*texts.values(), *MEANINGS.values()]), re.IGNORECASE)
 
 
 def test_the_model_is_chosen_without_the_seasons_of_the_drift_test():

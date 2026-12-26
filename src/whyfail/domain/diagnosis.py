@@ -14,12 +14,16 @@ E = TypeVar("E", bound=StrEnum)
 
 @dataclass(frozen=True)
 class Diagnosis:
-    """Cause, faulty part, action, and the numbers of the checks that support them."""
+    """Cause, faulty part, action, and the numbers of the checks that support them.
+
+    `reason` is one sentence in free words. We only read it, and never score it.
+    """
 
     cause: Cause
     faulty_part: FaultyPart
     action: Action
     evidence: tuple[int, ...]
+    reason: str = ""
 
     @classmethod
     def from_arguments(cls, arguments: Mapping[str, Any]) -> Diagnosis:
@@ -29,6 +33,7 @@ class Diagnosis:
             faulty_part=_choice(FaultyPart, arguments, "faulty_part"),
             action=_choice(Action, arguments, "action"),
             evidence=_check_numbers(arguments.get("evidence")),
+            reason=str(arguments.get("reason") or ""),
         )
 
 

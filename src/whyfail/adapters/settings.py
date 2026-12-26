@@ -8,8 +8,9 @@ from typing import Any
 
 import yaml
 from dotenv import dotenv_values
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, TypeAdapter
 
+from whyfail.application.agent_steps import AgentSettings
 from whyfail.application.build_cases import CasePlan, CaseRules
 from whyfail.application.choose_model import OldSeasons
 from whyfail.application.match_bugs import BugSettings
@@ -45,6 +46,8 @@ class LocalSettings(_Settings):
 class GeminiSettings(_Settings):
     model: str
     api_version: str
+    temperature: float
+    seed: int
     timeout_seconds: float
 
 
@@ -135,6 +138,11 @@ def load_score_model_settings(path: Path) -> ScoreModelSettings:
 
 def load_case_settings(path: Path) -> CaseSettings:
     return CaseSettings.model_validate(_read_yaml(path))
+
+
+def load_agent_settings(path: Path) -> AgentSettings:
+    """The limits and the texts of the agent."""
+    return TypeAdapter(AgentSettings).validate_python(_read_yaml(path))
 
 
 def load_quiz(path: Path) -> list[QuizQuestion]:

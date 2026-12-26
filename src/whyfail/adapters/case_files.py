@@ -42,6 +42,10 @@ class CaseFiles:
             store.save("balls", case.balls)
         save_table(self._truth_file, truth)
 
+    def names(self, prefix: str) -> list[str]:
+        """The names of all cases that start with this text. This does not open the truth."""
+        return sorted(path.name for path in self._folder.glob(f"{prefix}_*") if path.is_dir())
+
     def load(self, case_id: str) -> Case:
         store = ParquetStore(self._folder / case_id)
         return Case(case_id, store.load("innings"), store.load("balls"))

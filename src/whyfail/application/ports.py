@@ -94,6 +94,16 @@ class Tracker(Protocol):
         """
 
 
+class RunLog(Protocol):
+    """A place where every agent run is kept, with all its checks and its answer."""
+
+    def add(self, record: Mapping[str, Any]) -> None:
+        """Save one run at once, so that a crash loses nothing."""
+
+    def read(self) -> list[dict[str, Any]]:
+        """All saved runs, the oldest first."""
+
+
 class ChatError(Exception):
     """The LLM could not be reached, or it did not reply."""
 

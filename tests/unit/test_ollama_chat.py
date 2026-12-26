@@ -62,6 +62,7 @@ def test_a_function_call_and_its_result():
     assert body["messages"][3] == {"role": "tool", "tool_name": "check", "content": "42"}
     assert body["options"] == {"temperature": 0, "seed": 7, "num_ctx": 16384, "num_predict": 100}
     assert (body["think"], body["stream"]) == (False, False)
+    assert (body["truncate"], body["shift"]) == (False, False)  # a too long session is an error
     assert body["tools"][0]["function"]["name"] == "check"
 
     stats = chat.close()

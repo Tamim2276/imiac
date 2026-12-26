@@ -70,6 +70,9 @@ class OllamaChat:
                 "messages": self._messages,
                 "tools": self._tools,
                 "think": self._settings.thinking,
+                # Without these two, Ollama silently cuts off the beginning of a long session.
+                "truncate": False,
+                "shift": False,
                 "options": self._options(),
             },
         )
