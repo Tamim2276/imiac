@@ -105,7 +105,8 @@ def test_the_cases_that_we_chose_by_hand():
 def test_every_set_of_practice_cases_can_be_chosen_and_has_its_own_seed():
     settings = load_case_settings(ROOT / "configs/cases.yaml")
     sets = settings.cases.practice_sets
-    assert list(sets) == [case_set.value for case_set in CaseSet]
+    assert [*sets, CaseSet.MAIN.value] == [case_set.value for case_set in CaseSet]
+    assert CaseSet.MAIN.prefix == "case"
     assert len({settings.seed, *(one.seed for one in sets.values())}) == len(sets) + 1
 
 
@@ -198,7 +199,9 @@ def test_the_plan_has_all_runs_of_the_main_experiment():
     settings = load_experiment_settings(ROOT / "configs/experiment.yaml")
     cases = [f"case_{number:03}" for number in range(1, 86)]
     plans = {llm: plan_runs(settings.steps, llm, cases, find_label) for llm in ("local", "gemini")}
-    assert {llm: len(plan) for llm, plan in plans.items()} == {"local": 1735, "gemini": 1650}
+    assert {llm: len(plan) for llm, plan in plans.items()} == {"local": 1735, "gemini": 2130}
+    rounds = Counter((run.case, run.label.kind) for run in plans["gemini"] if run.agent == "normal")
+    assert {rounds[case, kind] for case in cases for kind in ("hidden", "famous_wrong")} == {3}
     # The question of the study comes first: the old and the new agent, with and without a season.
     first = {(run.agent, run.label.kind) for run in plans["gemini"][:510]}
     assert first == {

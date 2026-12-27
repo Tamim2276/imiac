@@ -65,9 +65,13 @@ class FakeLLM(FakeChat):
         super().__init__(sessions)
         self.name = name
         self.loaded = False
+        self.version = "0.1"
 
     def load(self) -> None:
         self.loaded = True
+
+    def describe(self) -> dict[str, str]:
+        return {"ollama": self.version}
 
     @property
     def alerts(self) -> list[str]:

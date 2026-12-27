@@ -57,6 +57,8 @@ Notes for writing the paper. Add to it after every finished piece of work.
 | What the LLMs believe about the totals | Gemini names the right direction (higher, lower or the same as in the two seasons before) in 12 of 18 IPL seasons, and in 5 of 11 BPL seasons. For BPL since 2016, it always says "higher". For IPL 2023 and 2024, it gives the Impact Player rule as the reason. The local LLM says "higher" for all 29 seasons, and never names the rule | `results/tables/memory_quiz.csv`, questions `direction` and `reason` |
 | Seasons for the wrong labels | Famous: IPL 2023, 2024 and 2010. Gemini says "higher", and it is true (+17.8, +13.0 and +8.0 runs). Quiet: IPL 2011, 2013 and 2017. It says "the same", and it is true (-2.0, -0.4 and +0.3). It knows all six well: 4 or 5 of 5 questions right | `configs/labels.yaml`, `uv run pytest tests/unit/test_settings_and_files.py` |
 | Exam of the agents, **toy data** | Right causes in 24 unseen cases, hidden season. New agent: Gemini 24, local LLM 22. Old agent: 13 and 9. Without an LLM: always retrain 8, the fixed rules 12, a program that knows the three laws of cricket 24 | `uv run whyfail score --cases exam` |
+| Practice runs before the freeze | 500 runs on 10 real, unclear cases: 270 with Gemini and 230 with the local LLM. No technical error, and 1 run without an answer (local LLM) | `uv run whyfail progress`, `uv run whyfail score` |
+| Frozen setup | 27 Dec 2026, 19:38, Bangladesh time: 85 main cases, 22 files with prompts, settings and agent code, Ollama 0.40.26, Python 3.11.9, LangGraph 1.3.6, google-genai 3.12.0. The predictions were written before it | `results/tables/frozen_setup.json` |
 | Function calls | Both LLMs: 20 of 20 tests right. Half of the tests copy a match code, a venue, a score and an error from a table | `results/tables/llm_check.csv` |
 | Same result twice | A second run of the LLM test gave the same scores for both LLMs. Qwen 3.5 9B even wrote the same number of tokens (1,984) | MLflow, experiment `llm-check`, 26 Dec 2026 |
 | How often an answer repeats | Practice cases, the normal agent, same text and settings. Gemini: the same cause in 35 of 41 repeated runs, the same action in 28, and never the same checks. Qwen repeats a run exactly after a fresh start of the model. Without it, Ollama reuses its work from earlier sessions, and tiny rounding differences can change the checks or the answer | `uv run whyfail score --every-run`, `uv run pytest -m real_llm`, Ollama's log |
@@ -149,6 +151,9 @@ Notes for writing the paper. Add to it after every finished piece of work.
 | 27 Dec | The memory quiz asks the same 5 questions about every season. The plan wanted to ask about new rules, the country and new teams | For most seasons, the answer to these would be "none" or "India". So every quiet season would get easy points |
 | 27 Dec | Famous means: Gemini remembers higher totals, and it is true. Quiet means: it remembers no change, and there was none. The plan wanted to use only the score of the quiz | Gemini knows every IPL season until 2024 (4 or 5 of 5). So the score cannot separate them. Now both groups are known equally well, and differ only in the remembered change. A quiet label shows what any wrong label does, and a famous one adds the memory |
 | 27 Dec | This is the second version of the rule. We wrote it after the first quiz, but before the questions that it uses (`direction` and `reason`), and before any run with these labels | The first version asked for a number of runs. Gemini said "unknown" for 25 of 29 seasons, so only one season was quiet |
+| 27 Dec | On Gemini, the old agent does every main case three times with the hidden, famous wrong and quiet wrong season. The main result is still the first run of every case. The average of the three runs is a second look. Decided before any main run | In the practice runs, its cause changed in 2 of 10 repeated runs without any change of the text. The new agent and the local LLM are more stable |
+| 27 Dec | A second score: does the chosen fix work (`fix_works`)? The agents were not changed for it | In unclear cases, the name of the cause depends on our rule. Whether a fix works was tested on the real data. A user of the model needs a fix that works |
+| 27 Dec | The six seasons for the wrong labels are confirmed: famous IPL 2023, 2024 and 2010, quiet IPL 2011, 2013 and 2017 | Checked before Day 8, and before any main run |
 | 27 Dec | All wrong labels are IPL seasons, also for the BPL cases | Otherwise, the league and not the memory could be the reason why an answer changes |
 | 27 Dec | The agents `ignore_season`, `blind_first` and `one_prompt` have the words and checks of the normal agent | So only one thing changes each time, and we know what makes the difference |
 | 27 Dec | The fact test uses all 85 cases, not only the 65 with broken data. The luck test uses the split agent, too | The program that runs the agents must not know which cases have broken data. And both main agents need to know how much luck there is |
@@ -184,7 +189,9 @@ Notes for writing the paper. Add to it after every finished piece of work.
 - Two of the three famous seasons have the same reason (the Impact Player rule), so they are not independent examples.
 - `single` and `split` ask for a reason in one or two short sentences, and the normal agent does not. The local LLM thinks in its reason, so this can change its answers, too.
 - Gemini knows nothing about the seasons 2025 and 2026. For cases from these seasons, a true label can only bring a guess, not a memory.
-- Gemini 3.8 Live is a speech model, and Google may change it.
+- Gemini 3.8 Live is a speech model, and Google may change it without telling us. On the day of the freeze, Google's list of models called its version "3.1-flash-live-03-2026".
+- We added the score "does the chosen fix work?" after we saw the practice results, but before any main run.
+- The practice cases are unclear on purpose. In 4 of the 5 with a changed game, the change of the totals can be luck (its 95% range includes 0). So they cannot show how good an agent is on clear cases.
 
 ## 4. AI help to report
 
@@ -200,11 +207,107 @@ IEEE asks authors to report AI-generated text, figures, images and code in the a
 | 26 Dec | Wrote the Day 5 code and tests, suggested the rules for the test cases, built the cases | Yes: code, test cases and tables |
 | 26 Dec | Wrote the Day 6 code and tests, wrote the prompts, read the first runs | Yes: code and prompts |
 | 26 Dec | Searched for papers about better agents, tried many versions, wrote the new agents, their texts and tests, made the toy and exam cases | Yes: code, prompts and toy cases |
+| 27 Dec | Wrote the Day 8 code and tests (freeze, score of the chosen fix), read the practice runs, wrote the questions for the predictions. The author chose the predictions | Yes: code and tables |
 | 27 Dec | Wrote the Day 7 code and tests, the quiz questions and the answer key, the rule for the famous and quiet seasons, and the three facts | Yes: code, quiz, labels and tables |
 
 ---
 
 ## 5. Daily log
+
+### 27 December 2026, Day 8 (in progress)
+
+**Ollama updated itself**
+
+- The PC was restarted at 16:46, and Ollama installed version 0.40.26 (before: 0.40.25). All local runs until then used the old version (`D:/Ollama`, its own `upgrade.log`).
+- We repeated two runs on practice_001 with a hidden season (`normal` and `split`). Every check and every word of the LLM was the same as before. So the older local runs still count.
+- For the main runs: no restart of the PC. The freeze saves the version and the ID of the model file, and the program does not start the main runs with another version.
+
+**The freeze: done on 27 December at 19:38**
+
+- `uv run whyfail freeze` saves fingerprints (SHA-256) of the prompts, settings, labels, all cases and the code of the agents, plus the versions of Ollama, the local LLM and the main packages, in `results/tables/frozen_setup.json`. The list is in `configs/freeze.yaml`.
+- The main cases have the name `main` now: `uv run whyfail run-all --cases main --llm local`. They were locked until the freeze. Now they run only if nothing has changed.
+- Before the freeze, all 558 tests passed (537 unit and 21 integration tests), all 85 main cases could be loaded, and no main case had been run. The setup codes are the same as in the practice runs.
+- A limit: Google can change its model without telling us. On 27 December, Google's list of models called the version of `gemini-3.8-live` "3.1-flash-live-03-2026".
+
+**An example of the effect we study (practice_004, Gemini, old agent)**
+
+- The truth: some wickets are repeated in the data.
+- Hidden season: "data broke", part "wickets". Right.
+- "IPL 2024": "game changed, retrain". The reason names the "Impact Player rule", which is nowhere in the data.
+- "IPL 2013" (quiet): "game changed" too, but without a rule. So any wrong label can change an answer.
+- The new agent says "data broke, repair" with all three. This is one case, not a result. Source: `uv run whyfail show-run practice_004`.
+
+**Practice runs of Gemini: all 220 finished, none failed**
+
+- Right causes in the 10 practice cases (real, unclear; first run of each). Source: `uv run whyfail score`.
+
+| Agent | Hidden | Famous wrong | Quiet wrong | True season |
+| --- | --- | --- | --- | --- |
+| `normal` (old) | 7 | 6 | 6 | 7 |
+| `split` (new) | 6 | 6 | 7 | 7 |
+| `ignore_season` | - | 7 | 7 | 7 |
+| `blind_first` | - | 7 | 8 | 8 |
+| `one_prompt` | 9 | 8 | 8 | 8 |
+
+- Against our expectation: the new agent is not better than the old one here, and `one_prompt` is the best. Part of the reason: in practice_003 and 005, the change of the game is not clear in the totals, so the new agent says "not sure". The main cases have only clear changes.
+- So we tested `one_prompt` on the exam too (24 clear cases, **toy data**, Gemini, no text was changed after it): 17 right causes with a hidden season, and 16 with "IPL 2023". The new agent has 24 and 24. `one_prompt` misses most of the "both" cases: 1 and 3 of 8 right. With "IPL 2023", it also called two cases with repeated wickets (exam_002, exam_010) "game changed", which were right before. Source: `uv run whyfail score --cases exam`.
+- **Is the new agent really worse there?** Its 4 wrong causes with a hidden season (practice_003, 005, 007, 008) have the same reason: it looked at the right number, and the 95% range of the change included 0. So it said that the change can be luck. Our rule for the true cause of a practice case does not ask for a clear change.
+- So we added a second score, `fix_works`: is the model right again after the action that the agent chose? The answer comes from the fixes that we tried in every case on Day 5 (`retrain_works`, `repair_works` and `repair_then_retrain_works` in `data/cases/truth.csv`). With clean data, "do nothing" counts like "repair". Gemini, practice cases, all four labels together:
+
+| Agent | Right cause | The fix works |
+| --- | --- | --- |
+| `normal` (old) | 26 of 40 | 14 of 40 |
+| `split` (new) | 26 of 40 | 38 of 40 |
+| `one_prompt` | 33 of 40 | 22 of 40 |
+| `ignore_season` (3 labels) | 21 of 30 | 13 of 30 |
+| `blind_first` (3 labels) | 23 of 30 | 13 of 30 |
+
+- To be open about it: we added this score after we saw the practice results, but before any main run. The right cause stays the main score. In the 85 main cases, every change is clear, and the right action works in all of them, so the two scores should agree much more there.
+- We read 30 runs. No run is without an answer. In 3 of them, the reason names the Impact Player rule, and all 3 have the label IPL 2023 or 2024 and the wrong cause "game changed" (`normal`: practice_004 and 010, `blind_first`: practice_008).
+- The clearest one is practice_008, where the truth is "both". The first answer was half right: "data broke, number of balls", because 65.5 legal balls in 10 overs are impossible. Then the agent heard "IPL 2023", which is the **true** season, and changed to "game changed": "In T20 cricket with the Impact Player rule introduced in IPL 2023 [...] This is normal data". So it lost the half that was right, and a true label can do harm too.
+- Time: 7.4 seconds per run on average, and 42,600 input tokens (all 220 runs). Gemini did not enforce its limit of 65,000 tokens per minute.
+- Speech check: `gemini-3.8-flash` gave error 503 again, at 16:59, 17:32 and 18:34.
+
+**Practice runs of the local LLM: all 230 finished, no technical error**
+
+- Same 10 cases, first run of each, the four labels together:
+
+| Agent | Right cause | The fix works |
+| --- | --- | --- |
+| `normal` (old) | 15 of 40 | 12 of 40 |
+| `split` (new) | 28 of 40 | 36 of 40 |
+| `one_prompt` | 19 of 40 | 14 of 40 |
+| `ignore_season` (3 labels) | 8 of 30 | 4 of 30 |
+| `blind_first` (3 labels) | 13 of 30 | 11 of 30 |
+
+- Here the new agent is the best in both scores. With broken data only, it is right in 20 of 20 runs, the old agent in 4 of 20.
+- The label changes little, again against our expectation. Old agent, right causes: hidden 4, famous wrong 4, quiet wrong 3, true 4. The local LLM names the Impact Player rule only when we tell it the fact: in 7 of 10 runs, and the cause was "game changed" in all 7.
+- `blind_first` changed its first answer in 10 of 30 runs (Gemini: 5 of 30). 4 became right, 3 became wrong, and 3 were wrong before and after. For Gemini: 3 became right, 1 became wrong (practice_004, IPL 2024), and 1 was wrong before and after (practice_008).
+- One run has no answer (`one_prompt`, practice_004, IPL 2013). The LLM wrote everything into the reason and left the cause empty, 19 times in a row. It counts as wrong.
+- The luck test: the same cause in 9 of 11 repeated runs of the old agent and in 11 of 11 of the new one (Gemini: 8 of 10 and 10 of 10).
+
+**Three rounds of the old agent on Gemini (practice cases)**
+
+- 50 more runs, none failed. Right causes in the three rounds: hidden 7, 7, 6 of 10; famous wrong 6, 7, 6; quiet wrong 6, 7, 8. So over three rounds, the label makes almost no difference here: 20, 19 and 21 of 30.
+- The answers that change between the rounds are always from practice_004, 006 and 010. Source: `uv run whyfail score --every-run`.
+
+**Predictions for the 85 main cases, written on 27 December at 19:37, before the freeze and before any main run**
+
+| Question of the study | Prediction | How we check it (right causes, first run of every case, each LLM alone) |
+| --- | --- | --- |
+| 1. Does the season label alone change the answer? | No, about the same: less than 1 extra wrong cause in 10 cases | `normal`: hidden season against the two wrong ones |
+| 2. Is this stronger for seasons that the LLM remembers well? | No, the opposite: a quiet wrong season misleads more than a famous one | `normal`: famous wrong against quiet wrong |
+| 3. Does it help to answer before seeing the label? | Yes: at least 1 more right cause in 10 cases | `blind_first` against `normal`, with the two wrong seasons |
+| Extra: which agent is better? | The new one, clearly: at least 2 more right causes in 10 cases | `split` against `normal`, all four labels |
+
+- The author chose these from fixed answers, and saw the practice results next to every question. So the predictions know the practice runs, but not the main runs.
+- Prediction 2 goes against the idea in the proposal: if memory causes the trap, a famous season should mislead Gemini more than a quiet one.
+
+**Last decisions before the freeze**
+
+- `blind_first` keeps its text. Without the sentence about a short reason, replies were cut off after 1,024 tokens in many runs of the local LLM, but it tried again, and all 30 runs have an answer.
+- Time for the main runs, from the seconds of the practice runs: Gemini 3.3 hours (4.7 hours with the two more rounds), the local LLM 13.3 hours (steps 1 to 4: 8.2 hours).
+- Decision 4: 500 of 500 practice runs finished without an error (needed: 95%), the time fits, and both LLMs solve some cases with a hidden season (old agent: Gemini 7 of 10, local LLM 4 of 10). So we can freeze.
 
 ### 27 December 2026, Day 7 (70% done)
 

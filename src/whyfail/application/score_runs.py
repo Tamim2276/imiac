@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Collection, Iterable, Mapping
 from dataclasses import asdict
 from typing import Any
 
@@ -10,10 +10,11 @@ import pandas as pd
 
 from whyfail.application.agent_checks import measures_in
 from whyfail.application.agent_questions import AgentKind
+from whyfail.application.check_fix import FIXES
 from whyfail.application.ports import Tracker
 from whyfail.application.simple_answers import NO_LLM
 from whyfail.domain.cases import Truth
-from whyfail.domain.causes import Cause, FaultyPart, Verdict
+from whyfail.domain.causes import Action, Cause, FaultyPart, Verdict
 from whyfail.domain.measures import Measure
 from whyfail.domain.scoring import score_answer
 
@@ -51,9 +52,10 @@ def first_runs(records: Iterable[Record]) -> list[Record]:
 
 def score_runs(records: Iterable[Record], truth: pd.DataFrame) -> pd.DataFrame:
     """One row for each finished run. Failed runs are not here."""
-    truths = {row["case"]: read_truth(row) for row in truth.to_dict("records")}
+    rows = {row["case"]: row for row in truth.to_dict("records")}
+    truths = {case: (read_truth(row), working_fixes(row)) for case, row in rows.items()}
     finished = [record for record in records if not record["error"]]
-    table = pd.DataFrame([_score(record, truths[record["case"]]) for record in finished])
+    table = pd.DataFrame([_score(record, *truths[record["case"]]) for record in finished])
     order = {"kind": "stable", "ignore_index": True}
     return table.fillna({"season_shown": ""}).sort_values(_ONE_RUN, **order)
 
@@ -86,9 +88,20 @@ def read_truth(row: Mapping[str, Any]) -> Truth:
     )
 
 
+def working_fixes(row: Mapping[str, Any]) -> set[Action]:
+    """Which actions really solve this case? On Day 5, we tried every fix on the real data.
+
+    If the data is right, a repair loads the same data again. So then it is like doing nothing.
+    """
+    works = {fix for fix in FIXES if str(row.get(f"{fix}_works")) == "True"}
+    if FaultyPart(row["faulty_part"]) is FaultyPart.NONE and Action.REPAIR in works:
+        works.add(Action.DO_NOTHING)
+    return works
+
+
 def count_right(scores: pd.DataFrame) -> pd.DataFrame:
     """How many answers were right, for each LLM, agent, label and setup."""
-    columns = [*(f"right_{question}" for question in QUESTIONS), "clue_in_evidence"]
+    columns = [*(f"right_{question}" for question in QUESTIONS), "fix_works", "clue_in_evidence"]
     right = scores.groupby(_ONE_SET)[columns]
     return right.sum().assign(runs=right.size()).reset_index()
 
@@ -174,8 +187,10 @@ def _what_is_the_same(old: Record, new: Record) -> dict[str, bool]:
     }
 
 
-def _score(record: Record, truth: Truth) -> dict[str, Any]:
-    """`looked_at_clues`: did the agent see every measure that shows the true cause?
+def _score(record: Record, truth: Truth, fixes: Collection[Action]) -> dict[str, Any]:
+    """`fix_works`: is the model right again after the action that the agent chose?
+
+    `looked_at_clues`: did the agent see every measure that shows the true cause?
 
     `clue_in_evidence`: does it name at least one of them? If not, a right answer was luck.
     """
@@ -192,6 +207,7 @@ def _score(record: Record, truth: Truth) -> dict[str, Any]:
         "truth": truth.cause.value,
         "answer": answer["cause"] if answer else "no answer",
         **{f"right_{name}": value for name, value in asdict(score_answer(answer, truth)).items()},
+        "fix_works": bool(answer) and answer["action"] in fixes,
         "small_alarm": any(
             clue["verdict"] == Verdict.BROKEN_RULE for clue in record.get("clues", {}).values()
         ),

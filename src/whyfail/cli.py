@@ -1,11 +1,13 @@
 """The commands of the study. This file reads the configs and connects everything."""
 
 import itertools
+import json
 import sys
 import time
 from collections.abc import Callable, Mapping
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict
+from datetime import datetime
 from enum import StrEnum
 from pathlib import Path
 from typing import Annotated
@@ -15,6 +17,7 @@ import typer
 
 from whyfail.adapters.case_files import CaseFiles, CasesExistError
 from whyfail.adapters.cricsheet_source import CricsheetSource, SourceError
+from whyfail.adapters.fingerprints import fingerprint, fingerprint_of_folder, package_versions
 from whyfail.adapters.gemini_live_chat import GeminiLiveChat
 from whyfail.adapters.gemini_text_chat import GeminiTextChat
 from whyfail.adapters.jsonl_run_log import JsonlRunLog
@@ -35,6 +38,7 @@ from whyfail.adapters.settings import (
     load_case_settings,
     load_data_settings,
     load_experiment_settings,
+    load_freeze_settings,
     load_label_settings,
     load_llm_settings,
     load_memory_quiz,
@@ -59,6 +63,7 @@ from whyfail.application.choose_model import (
     compare_tries,
     input_importance,
 )
+from whyfail.application.freeze import find_changes
 from whyfail.application.half_seasons import find_half_seasons, table_of_halves
 from whyfail.application.hand_check import describe_match, pick_matches
 from whyfail.application.leagues import League, make_leagues
@@ -109,6 +114,7 @@ AGENT_CONFIG = Path("configs/agent.yaml")
 QUIZ_CONFIG = Path("configs/memory_quiz.yaml")
 LABEL_CONFIG = Path("configs/labels.yaml")
 EXPERIMENT_CONFIG = Path("configs/experiment.yaml")
+FREEZE_CONFIG = Path("configs/freeze.yaml")
 ENV_FILE = Path(".env")
 LABELS = Path("data/labels.csv")
 TABLES = Path("results/tables")
@@ -116,6 +122,7 @@ FIGURES = Path("results/figures")
 CHECK_TABLE = TABLES / "llm_check.csv"
 CHECK_DETAILS = Path("results/runs/llm_check")
 QUIZ_TABLE = "memory_quiz.csv"
+FROZEN = "frozen_setup"
 RUN_LOGS = Path("results/runs")
 MLFLOW_DATABASE = Path("mlflow.db")
 MLFLOW_FILES = Path("mlruns")
@@ -133,11 +140,17 @@ class LLMChoice(StrEnum):
 
 
 class CaseSet(StrEnum):
-    """Only practice cases until the freeze on Day 8. The names are like in `configs/cases.yaml`."""
+    """`main` runs only after the freeze on Day 8. The other names are like in `cases.yaml`."""
 
     PRACTICE = "practice"
     TOY = "toy"
     EXAM = "exam"
+    MAIN = "main"
+
+    @property
+    def prefix(self) -> str:
+        """The names of the cases start with this."""
+        return "case" if self is CaseSet.MAIN else self.value
 
 
 @app.callback()
@@ -453,6 +466,65 @@ def make_season_labels() -> None:
     typer.echo(f"\nSaved in {LABELS}")
 
 
+@app.command("freeze")
+def freeze() -> None:
+    """Day 8: save a fingerprint of everything that must not change during the main runs."""
+    path = TABLES / f"{FROZEN}.json"
+    if path.exists():
+        typer.echo(f"Stopped: {path} is there already. After the freeze, nothing may change")
+        raise typer.Exit(code=1)
+    try:
+        setup = _present_setup([LLMChoice.LOCAL, LLMChoice.GEMINI])
+    except ChatError as error:
+        typer.echo(f"Stopped: {error}")
+        raise typer.Exit(code=1) from None
+    now = datetime.now().astimezone().isoformat(timespec="seconds")
+    save_json(TABLES, FROZEN, {"frozen_at": now, **setup})
+    typer.echo(f"Saved in {path}. From now on, the main cases can run")
+
+
+def _present_setup(llms: list[LLMChoice]) -> dict[str, object]:
+    """Everything that is frozen, as it is now. Without the local LLM, Ollama is not needed."""
+    settings, llm_settings = load_freeze_settings(FREEZE_CONFIG), load_llm_settings(LLM_CONFIG)
+    agents = load_agent_settings(AGENT_CONFIG)
+    folder = load_case_settings(CASE_CONFIG).cases.folder
+    setup: dict[str, object] = {
+        "cases": {
+            "main": len(CaseFiles(folder).names(CaseSet.MAIN.prefix)),
+            "fingerprint": fingerprint_of_folder(folder),
+        },
+        "files": {path.as_posix(): fingerprint(path) for path in settings.files},
+        "packages": package_versions(settings.packages),
+    }
+    for llm in llms:
+        own = getattr(llm_settings, llm).model_dump()
+        setup[llm.value] = {"model": own["model"], "setups": _setups(agents, own)}
+    if LLMChoice.LOCAL in llms:
+        setup["ollama"] = OllamaChat(llm_settings.local).describe()
+    return setup
+
+
+def _require_frozen(cases: CaseSet, llm: LLMChoice) -> None:
+    """The main cases run only with exactly the frozen setup."""
+    if cases is not CaseSet.MAIN:
+        return
+    path = TABLES / f"{FROZEN}.json"
+    if not path.exists():
+        typer.echo("Stopped: the main cases are locked until the freeze (uv run whyfail freeze)")
+        raise typer.Exit(code=1)
+    frozen = json.loads(path.read_text(encoding="utf-8"))
+    try:
+        changes = find_changes(frozen, _present_setup(_chosen(llm)))
+    except ChatError as error:
+        typer.echo(f"Stopped: {error}")
+        raise typer.Exit(code=1) from None
+    if changes:
+        typer.echo("Stopped: this is not the frozen setup any more")
+        for change in changes:
+            typer.echo(f"  {change}")
+        raise typer.Exit(code=1)
+
+
 @app.command("run")
 def run_agent(
     cases: Annotated[CaseSet, typer.Option(help="Which test cases.")] = CaseSet.PRACTICE,
@@ -466,9 +538,10 @@ def run_agent(
     ] = None,
 ) -> None:
     """Day 6: an agent investigates test cases. This never opens the file with the truth."""
+    _require_frozen(cases, llm)
     settings = load_agent_settings(AGENT_CONFIG)
     files = CaseFiles(load_case_settings(CASE_CONFIG).cases.folder)
-    names = _choose_cases(files.names(cases), case or [])
+    names = _choose_cases(files.names(cases.prefix), case or [])
     label = Label(LabelKind.CHOSEN, season) if season else Label(LabelKind.HIDDEN)
     for chat, llm_settings in [_connect(name) for name in _chosen(llm)]:
         typer.echo(f"\n{chat.name}, {agent} agent, season: {season or 'hidden'}")
@@ -502,10 +575,11 @@ def run_whole_plan(
     You can stop it with Ctrl+C, and start it again later. But never start it twice at the same time
     for the same LLM.
     """
+    _require_frozen(cases, llm)
     settings = load_agent_settings(AGENT_CONFIG)
     experiment = load_experiment_settings(EXPERIMENT_CONFIG)
     files = CaseFiles(load_case_settings(CASE_CONFIG).cases.folder)
-    names, labels = _choose_cases(files.names(cases), case or []), _read_labels()
+    names, labels = _choose_cases(files.names(cases.prefix), case or []), _read_labels()
     for name, (chat, llm_settings) in {one: _connect(one) for one in _chosen(llm)}.items():
         setups, log = _setups(settings, llm_settings), _run_log(cases, chat.name)
         records, plan = log.read(), plan_runs(experiment.steps, name, names, labels)
@@ -539,7 +613,7 @@ def progress(
     """Days 8 and 9: how many runs are finished, and how long will the others take?"""
     settings, llms = load_agent_settings(AGENT_CONFIG), load_llm_settings(LLM_CONFIG)
     steps = load_experiment_settings(EXPERIMENT_CONFIG).steps
-    names = CaseFiles(load_case_settings(CASE_CONFIG).cases.folder).names(cases)
+    names = CaseFiles(load_case_settings(CASE_CONFIG).cases.folder).names(cases.prefix)
     labels = _read_labels()
     for name in _chosen(LLMChoice.BOTH):
         llm_settings = getattr(llms, name).model_dump()
@@ -661,7 +735,7 @@ def score(
     if not records:
         typer.echo("There are no runs yet")
         raise typer.Exit(code=1)
-    simple = simple_records(map(files.load, files.names(cases)), settings.rule_tolerance)
+    simple = simple_records(map(files.load, files.names(cases.prefix)), settings.rule_tolerance)
     counted = newest_runs(records) if every_run else first_runs(records)
     scores = score_runs([*counted, *simple], files.load_truth())
     if not every_run:

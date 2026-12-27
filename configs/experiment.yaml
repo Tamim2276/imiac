@@ -39,6 +39,11 @@ steps:
     labels: [hidden_other_words]
     llms: [local, gemini]
     cases: 30
+  # The old agent on Gemini changes some answers just by luck. So it does every case three times.
+  - agents: [normal]
+    labels: [hidden, famous_wrong, quiet_wrong]
+    llms: [gemini]
+    times: 3
 
 # Seconds to wait after a technical problem. They get longer if the next try fails too. Gemini
 # counts its limit for each minute. After the last pause, the program stops.

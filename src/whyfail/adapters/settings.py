@@ -239,6 +239,13 @@ class ExperimentSettings(_Settings):
     pauses: list[float]
 
 
+class FreezeSettings(_Settings):
+    """What must not change during the main runs, besides the test cases."""
+
+    files: tuple[Path, ...]
+    packages: tuple[str, ...]
+
+
 def load_llm_settings(path: Path) -> LLMSettings:
     return LLMSettings.model_validate(_read_yaml(path))
 
@@ -266,6 +273,10 @@ def load_label_settings(path: Path) -> WrongSeasons:
 
 def load_experiment_settings(path: Path) -> ExperimentSettings:
     return ExperimentSettings.model_validate(_read_yaml(path))
+
+
+def load_freeze_settings(path: Path) -> FreezeSettings:
+    return FreezeSettings.model_validate(_read_yaml(path))
 
 
 def load_quiz(path: Path) -> list[QuizQuestion]:

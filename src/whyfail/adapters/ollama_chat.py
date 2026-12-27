@@ -65,6 +65,19 @@ class OllamaChat:
             raise ChatError(f"use the full model name, one of: {', '.join(loaded)}")
         return loaded[self.name]["size_vram"] / loaded[self.name]["size"]
 
+    def describe(self) -> dict[str, str]:
+        """Which program and which model files answer. Ollama can update itself."""
+        models = {one["name"]: one["digest"] for one in self._get("/api/tags")["models"]}
+        if self.name not in models:
+            raise ChatError(f"Ollama does not have {self.name}")
+        shown = self._post("/api/show", {"model": self.name})
+        return {
+            "ollama": self._get("/api/version")["version"],
+            "digest": models[self.name],
+            # Settings of the model itself. Ours in `llms.yaml` replace those with the same name.
+            "parameters": " ".join(shown.get("parameters", "").split()),
+        }
+
     def _ask(self) -> Reply:
         started = time.perf_counter()
         body = {

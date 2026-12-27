@@ -12,9 +12,10 @@ from whyfail.application.score_runs import (
     score_runs,
     small_questions,
     track_scores,
+    working_fixes,
 )
 from whyfail.domain.cases import Truth
-from whyfail.domain.causes import Cause, FaultyPart
+from whyfail.domain.causes import Action, Cause, FaultyPart
 from whyfail.domain.scoring import Score, score_answer
 
 BUG = Truth("case_001", Cause.DATA_BROKE, FaultyPart.RUNS, "IPL 2019", ())
@@ -253,3 +254,29 @@ def test_the_counts_are_saved_for_each_llm_and_label():
     (run,) = tracker.runs
     assert run["settings"] == {"llm": "fake", "agent": "normal", "label": "hidden", "setup": "abc"}
     assert run["numbers"]["right_data_question"] == 2
+
+
+# Does the chosen fix work?
+
+
+def tried(faulty_part, *works):
+    fixes = ("retrain", "repair", "repair_then_retrain")
+    return {"faulty_part": faulty_part, **{f"{fix}_works": fix in works for fix in fixes}}
+
+
+def test_doing_nothing_is_only_right_if_the_data_and_the_old_model_are_right():
+    assert working_fixes(tried("none", "repair")) == {Action.REPAIR, Action.DO_NOTHING}
+    assert working_fixes(tried("runs", "repair")) == {Action.REPAIR}
+    assert working_fixes(tried("none", "retrain")) == {Action.RETRAIN}
+
+
+def test_the_name_of_the_cause_can_be_wrong_and_the_fix_can_still_work():
+    truth = TRUTH.assign(
+        retrain_works=[False, True], repair_works=[True, False], repair_then_retrain_works=False
+    )
+    runs = [record("case_001", "both"), record("case_002", "both"), record("case_001", None)]
+    runs[0]["answer"]["action"] = "repair"
+    scores = score_runs(runs, truth)
+    assert scores["right_cause"].tolist() == [False, False, False]
+    assert sorted(scores["fix_works"]) == [False, True, True]
+    assert count_right(scores)["fix_works"].tolist() == [2]

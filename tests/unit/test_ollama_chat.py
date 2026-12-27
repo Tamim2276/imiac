@@ -143,3 +143,18 @@ def test_a_function_call_that_ollama_cannot_read_gets_a_second_try():
     said = [message["content"] for message in requests[-1][1]["messages"]]
     assert said == ["system text", "go", "", "Call a function now."]
     assert chat.close().replies == 2
+
+
+def test_which_program_and_which_model_answer():
+    models = {"models": [{"name": "other:1b", "digest": "1"}, {"name": "test:1b", "digest": "2"}]}
+    shown = {"parameters": "temperature    1\ntop_k          20"}
+    requests = []
+    chat = make_chat([models, shown, {"version": "0.40.26"}], requests)
+    expected = {"ollama": "0.40.26", "digest": "2", "parameters": "temperature 1 top_k 20"}
+    assert chat.describe() == expected
+    assert requests[1] == ("/api/show", {"model": "test:1b", "stream": False})
+
+
+def test_a_model_that_ollama_does_not_have_cannot_be_described():
+    with pytest.raises(ChatError, match="does not have test:1b"):
+        make_chat([{"models": []}], []).describe()

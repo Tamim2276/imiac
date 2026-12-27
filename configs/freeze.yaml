@@ -1,0 +1,31 @@
+# `uv run whyfail freeze` (Day 8) saves a fingerprint of everything here, and of all test cases.
+# If one of them changes, the main runs do not start.
+
+files:
+  # Prompts, settings and the plan
+  - configs/agent.yaml
+  - configs/cases.yaml
+  - configs/experiment.yaml
+  - configs/labels.yaml
+  - configs/llms.yaml
+  # Which season an agent sees, and the seasons that it can guess
+  - data/labels.csv
+  - results/tables/season_averages.csv
+  # What the agents do, and the checks they can choose
+  - src/whyfail/adapters/gemini_live_chat.py
+  - src/whyfail/adapters/langgraph_agents.py
+  - src/whyfail/adapters/ollama_chat.py
+  - src/whyfail/application/agent_checks.py
+  - src/whyfail/application/agent_questions.py
+  - src/whyfail/application/agent_run.py
+  - src/whyfail/application/agent_steps.py
+  - src/whyfail/application/baselines.py
+  - src/whyfail/application/function_specs.py
+  - src/whyfail/application/run_experiment.py
+  - src/whyfail/domain/cases.py
+  - src/whyfail/domain/causes.py
+  - src/whyfail/domain/diagnosis.py
+  - src/whyfail/domain/labels.py
+  - src/whyfail/domain/measures.py
+
+packages: [google-genai, httpx, langgraph, numpy, pandas]

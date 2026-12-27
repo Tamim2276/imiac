@@ -571,20 +571,20 @@ Read the `git status` list before you commit. `.env` must not be in it. From the
 
 **Goal:** no more surprises, then freeze.
 
-- [ ] 8.1 Run the 10 practice cases with all labels, all agent versions and both LLMs, in two windows:
+- [x] 8.1 Run the 10 practice cases with all labels, all agent versions and both LLMs, in two windows:
 
   ```bash
   uv run whyfail run-all --cases practice --llm gemini
   uv run whyfail run-all --cases practice --llm local
   ```
 
-- [ ] 8.2 Read at least 20 logs. Fix prompts and checks now. This is the last chance. Save every try as an MLflow run with its prompt, so you see which version was better.
+- [x] 8.2 Read at least 20 logs. Fix prompts and checks now. This is the last chance. Save every try as an MLflow run with its prompt, so you see which version was better.
   - Already tried on Day 6 (`journal.md`): T20 basics in the prompt, a sentence about two problems, a presence penalty of 0 for the local LLM. Only the second one helped, and the new agents have it.
   - Open question from Day 7: should `blind_first` ask for a short reason? On practice_001, the local LLM needed 7 instead of 32 seconds, and the answers were fine. `one_prompt` must keep its long reasons: with short ones, it was wrong (`journal.md`, Day 7).
 - [ ] 8.3 Speech check: run the "one prompt" version of the 10 practice cases on `gemini-3.8-flash` too, Google's normal text model: `uv run whyfail run --llm gemini_text --agent one_prompt`. That is 10 requests, and 20 per day are allowed. If Google is too busy (error 503 or 504), try it at another time of the day. The normal agent needs too many. Do the answers agree with Gemini 3.8 Live? A reviewer may ask why you used a speech model.
-- [ ] 8.4 Measure the time with `uv run whyfail progress`: it shows the seconds per run and the hours left. On 27 December, the exam and one practice case gave this estimate for the main runs: about 2.5 hours for Gemini, and about 15 hours for the local LLM. Its steps 1 to 4 of Day 9 need about 9 hours, so one night. If Gemini starts to enforce its token limit, it needs `runs x input tokens per run / 65000` minutes, about 17 hours.
-  - Your choice: do step 1 of Day 9 three times on Gemini? On Day 6, its cause changed in 6 of 41 repeated runs. Three runs per case make the result depend less on luck. It takes about 1 hour more, if Gemini stays as fast as on Day 6.
-- [ ] 8.5 Write your predictions in the journal **before** the main runs: what do you expect for each of the 3 questions?
+- [x] 8.4 Measure the time with `uv run whyfail progress`: it shows the seconds per run and the hours left. The practice runs gave this estimate for the main runs: about 3.3 hours for Gemini, and about 13.3 hours for the local LLM. Its steps 1 to 4 of Day 9 need about 8.2 hours, so one night. If Gemini starts to enforce its token limit, it needs `runs x input tokens per run / 65000` minutes, about 17 hours.
+  - Decided on Day 8: the normal agent does every case three times on Gemini, with the hidden, famous wrong and quiet wrong season (step 8 of Day 9). In the practice runs, its cause changed in 2 of 10 repeated runs, and that of the split agent in none.
+- [x] 8.5 Write your predictions in the journal **before** the main runs: what do you expect for each of the 3 questions?
 
 #### Decision 4: ready to freeze?
 
@@ -594,8 +594,15 @@ Read the `git status` list before you commit. `.env` must not be in it. From the
 | Will the runs fit in the time and in Gemini's limits? | Do the most important runs only (Day 9) |
 | Can both LLMs solve some hidden-label cases? | Make the check results easier to read |
 
-- [ ] 8.6 Open the main cases, as the last change of the code: until now, the program knows only the practice, toy and exam cases (`CaseSet` in `cli.py`). Then freeze: save prompts, configs, LLM versions, the local LLM's own settings (`ollama show qwen3.5:9b --parameters`), package versions and the hash of the cases in `results/tables/frozen_setup.json`. **After this, change nothing.** If you must change something, run everything again.
-- [ ] 8.7 Start the main runs in the evening, in two windows: the local LLM on your GPU, and Gemini through the API. Windows must not sleep. On 26 December sleep was already off. Check it again (0x00000000 = never):
+- [x] 8.6 Freeze: `uv run whyfail freeze`. It saves fingerprints of the prompts, configs, cases and agent code, the versions of Ollama and the packages, and the local LLM's own settings in `results/tables/frozen_setup.json`. The list is in `configs/freeze.yaml`. Before the freeze, the main cases are locked. After it, they run only if nothing has changed. **After this, change nothing.** If you must change something, run everything again.
+- [ ] 8.7 Start the main runs in the evening, in two windows: the local LLM on your GPU, and Gemini through the API.
+
+  ```bash
+  uv run whyfail run-all --cases main --llm local
+  uv run whyfail run-all --cases main --llm gemini
+  ```
+
+  Do not restart the PC until they are finished, because Ollama installs its updates then. Windows must not sleep. On 26 December sleep was already off. Check it again (0x00000000 = never):
 
   ```bash
   powercfg -query SCHEME_CURRENT SUB_SLEEP STANDBYIDLE | grep AC
@@ -621,14 +628,15 @@ Run in this order, so the most important results come first:
 | 5 | Normal, local LLM only | famous wrong + fact | 85 | Fact test |
 | 6 | One prompt | all 4 | 340 short calls | Does it help that an agent chooses its checks? |
 | 7 | Normal and split, 30 cases | hidden again, and hidden in other words | 120 | How much does an answer change just by luck? |
+| 8 | Normal, Gemini only | hidden, famous wrong, quiet wrong, two more rounds | 480 | The same answers with less luck |
 
-These are 1,650 runs for Gemini and 1,735 for the local LLM (`configs/experiment.yaml`). Steps 1 to 4 are 1,190 of them. The first plan had 850. On 27 December, we added the split agent with all four labels (340 runs).
+These are 2,130 runs for Gemini and 1,735 for the local LLM (`configs/experiment.yaml`). Steps 1 to 4 are 1,190 of them. The first plan had 850. On 27 December, we added the split agent with all four labels (340 runs), and step 8.
 
 - [ ] 9.1 Check the runs from last night and read 5 logs. You can stop and start the program safely, because it skips finished runs.
-- [ ] 9.2 Run `uv run whyfail progress` every few hours.
-- [ ] 9.3 The program repeats a failed run once. If runs are still missing at the end, start it again. Report how many failed (`uv run whyfail progress`).
-- [ ] 9.4 Look at the luck test (step 7 in the table): 30 hidden-label cases once more with the same text, and once with another neutral sentence, "We do not know the season of period B." `uv run whyfail score` shows how often the answer stays the same. The label must change more answers than this.
-- [ ] 9.5 Look at the answers without an LLM: always retrain, the fixed rules and the laws of cricket. `uv run whyfail score` shows them for all cases.
+- [ ] 9.2 Run `uv run whyfail progress --cases main` every few hours.
+- [ ] 9.3 The program repeats a failed run once. If runs are still missing at the end, start it again. Report how many failed (`uv run whyfail progress --cases main`).
+- [ ] 9.4 Look at the luck test (step 7 in the table): 30 hidden-label cases once more with the same text, and once with another neutral sentence, "We do not know the season of period B." `uv run whyfail score --cases main` shows how often the answer stays the same. The label must change more answers than this.
+- [ ] 9.5 Look at the answers without an LLM: always retrain, the fixed rules and the laws of cricket. `uv run whyfail score --cases main` shows them for all cases.
 - [ ] 9.6 While the runs continue, write `make_results.py` using the practice runs.
 - [ ] 9.7 Let DVC keep the logs, then copy all data and logs to a second place, such as a USB drive (here `F:`, because `E:` is the CD drive of this PC):
 
@@ -638,7 +646,7 @@ These are 1,650 runs for Gemini and 1,735 for the local LLM (`configs/experiment
   uv run dvc push
   ```
 
-- **Done when:** `uv run whyfail progress` shows at least steps 1 and 2 finished for both LLMs.
+- **Done when:** `uv run whyfail progress --cases main` shows at least steps 1 and 2 finished for both LLMs.
 - **Journal:** start and end times, failed runs, how stable the answers are.
 - **Commit:** `git commit -m "Add results code"`
 

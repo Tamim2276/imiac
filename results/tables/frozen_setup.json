@@ -1,0 +1,66 @@
+{
+  "frozen_at": "2026-12-27T19:38:33+06:00",
+  "cases": {
+    "main": 85,
+    "fingerprint": "b7da1dbfbf5d8f8190674b5c2de9de1b4e765bc4aa8db8737dba8ec5932b3915"
+  },
+  "files": {
+    "configs/agent.yaml": "74aa6cd1d5d71149c01eeae08bf612ab8400585a7fe1cbb35ff2f7ba38f7ac45",
+    "configs/cases.yaml": "2a76079e633a4b74bba1ebc0835fe6bc8da524f828f7bf252fdfeeb0b1ca412d",
+    "configs/experiment.yaml": "934c6f30a939cf412dcfa9412427c9510dc651372bc4d737f0beb94035633483",
+    "configs/labels.yaml": "810054e8681ce86f5cfb0b9067dc5869653434f2797532ada201a83af9d6d6a3",
+    "configs/llms.yaml": "32fdc1a0d272574f184dde3e89ae13b5254b372a3d2945ce8105fae297bfb11c",
+    "data/labels.csv": "accf134eea1c1bedecda86ab8b63361b4ce9925e550a4238759d7e4b54d3c949",
+    "results/tables/season_averages.csv": "3c3faba18b91813c138cc95efbfcbde91dd3cc5116219272146ddc6743427bb3",
+    "src/whyfail/adapters/gemini_live_chat.py": "8f4396ae31d0d3cc96030550001bbe7fc2d3e67ef6e680752b7fc89debab8dbc",
+    "src/whyfail/adapters/langgraph_agents.py": "81e07c395151cbd29a1282d37a60b05e3a077abd000b863be5d1ade58de24194",
+    "src/whyfail/adapters/ollama_chat.py": "e6a283bb0bfc5e6b3c7c0f9a638e7136c0c03729f5c905ff9687e0bd5fc01c33",
+    "src/whyfail/application/agent_checks.py": "3bb6dcc19a9416c9b57fc1409eb491ee217bb9ac3f5a5c30106825426e81ca69",
+    "src/whyfail/application/agent_questions.py": "9a81ef269e9f4a0eed185b3f21dd5522ba530f61ea0e5c29315700818685e813",
+    "src/whyfail/application/agent_run.py": "d8b47edb2f9beffc136ccf69f88723b4d8a502f8f22d43a0eb3f3faa5edb32eb",
+    "src/whyfail/application/agent_steps.py": "fceafaa61f43d1848f843514cb4a7f514e75508c2a03f0349e9c9d5d9b7dec4d",
+    "src/whyfail/application/baselines.py": "f91e10427ca152a8dbfcb75d812d8577c67f435212b49753be28a0b96d073357",
+    "src/whyfail/application/function_specs.py": "542d183b9e0d97c95db3fe611a5f24d2af8b732ef05ac2ac2f0221d8795f6bcf",
+    "src/whyfail/application/run_experiment.py": "69a1eb012bb1061da3bf1616b0c621179d30e2805b74aa851af55697a1af93f9",
+    "src/whyfail/domain/cases.py": "47c992ce37a76f469c2b4ab421024a11004ab28fd08fb5c4e6cb8a7d4678a591",
+    "src/whyfail/domain/causes.py": "0d96fbd97a7fb77ac1f19113f039acb5e6e6e63512fa5eb2a1ee206d8863cc0b",
+    "src/whyfail/domain/diagnosis.py": "109d3f47678bc54fb01bda4cab5aa54fb49b99a5bfed190adae0f7c1df074239",
+    "src/whyfail/domain/labels.py": "19f5012cffcafa6929863a5f0120f8a8a9273b135b4a70cb52ba54edbdd55dba",
+    "src/whyfail/domain/measures.py": "7ab638f0a3a9cdb021dd86cb0e982fe8dc5fd7e85ff64bd10ecc3dd0b8ffffcb"
+  },
+  "packages": {
+    "python": "3.11.9",
+    "google-genai": "3.12.0",
+    "httpx": "0.29.0",
+    "langgraph": "1.3.6",
+    "numpy": "2.4.6",
+    "pandas": "3.1.2"
+  },
+  "local": {
+    "model": "qwen3.5:9b",
+    "setups": {
+      "normal": "4c4e0328",
+      "ignore_season": "7ae6280a",
+      "blind_first": "3d330970",
+      "one_prompt": "1c10307f",
+      "single": "961c9486",
+      "split": "98909407"
+    }
+  },
+  "gemini": {
+    "model": "gemini-3.8-live",
+    "setups": {
+      "normal": "a8066b69",
+      "ignore_season": "2b38c44e",
+      "blind_first": "320454aa",
+      "one_prompt": "8c7764ad",
+      "single": "a7df77ea",
+      "split": "55feed4c"
+    }
+  },
+  "ollama": {
+    "ollama": "0.40.26",
+    "digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+    "parameters": "presence_penalty 1.5 temperature 1 top_k 20 top_p 0.95"
+  }
+}
