@@ -1,0 +1,9 @@
+comparison,llm,pairs,change,low,high,clear,prediction,agrees
+Question 1: a wrong season against a hidden one,gemini-3.8-live,20,-10.0,-30.0,0.0,False,above -10,False
+Question 1: a wrong season against a hidden one,qwen3.5:9b,20,-5.0,-18.2,12.5,False,above -10,True
+Question 2: a quiet wrong season against a famous one,gemini-3.8-live,10,0.0,0.0,0.0,False,below 0,False
+Question 2: a quiet wrong season against a famous one,qwen3.5:9b,10,-10.0,-44.4,20.0,False,below 0,True
+"Question 3: answering first against the old agent, wrong seasons",gemini-3.8-live,20,15.0,0.0,27.3,False,at least 10,True
+"Question 3: answering first against the old agent, wrong seasons",qwen3.5:9b,20,10.0,-11.1,22.7,False,at least 10,True
+Extra: the new agent against the old one,gemini-3.8-live,40,0.0,-33.3,27.3,False,at least 20,False
+Extra: the new agent against the old one,qwen3.5:9b,40,32.5,-16.7,72.7,False,at least 20,True

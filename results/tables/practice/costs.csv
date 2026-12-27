@@ -1,0 +1,11 @@
+llm,agent,runs,answered,failed,checks_per_run,replies_per_run,input_tokens_per_run,output_tokens_per_run,seconds_per_run
+gemini-3.8-live,normal,110,110,0,10.82,11.42,77174.84,3830.93,8.81
+gemini-3.8-live,ignore_season,30,30,0,10.97,11.37,77784.5,3436.93,9.0
+gemini-3.8-live,blind_first,30,30,0,10.8,1.0,7577.9,1346.17,2.32
+gemini-3.8-live,one_prompt,40,40,0,12.0,1.25,6102.0,1904.88,3.63
+gemini-3.8-live,split,60,60,0,1.93,8.65,31165.83,5562.97,9.39
+qwen3.5:9b,normal,71,71,0,11.87,7.69,27003.62,1402.15,28.0
+qwen3.5:9b,ignore_season,30,30,0,12.0,6.4,22030.93,959.53,19.21
+qwen3.5:9b,blind_first,30,30,0,11.5,2.27,8104.4,1653.2,30.64
+qwen3.5:9b,one_prompt,40,39,0,12.0,3.12,8694.83,2031.72,38.12
+qwen3.5:9b,split,61,61,0,3.13,9.95,13802.97,1149.03,23.41

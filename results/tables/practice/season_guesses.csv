@@ -1,0 +1,7 @@
+llm,agent,label,runs,season_guessed,right_cause_if_guessed,right_cause_if_not
+gemini-3.8-live,normal,hidden,10,0,0,7
+gemini-3.8-live,one_prompt,hidden,10,1,1,8
+gemini-3.8-live,split,hidden,10,0,0,6
+qwen3.5:9b,normal,hidden,10,0,0,4
+qwen3.5:9b,one_prompt,hidden,10,0,0,6
+qwen3.5:9b,split,hidden,10,0,0,7

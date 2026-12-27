@@ -1,0 +1,56 @@
+# How `uv run whyfail make-results` compares the runs (Days 9 and 10).
+# Written while the main runs were still going, before anyone counted their right answers.
+
+# The 95% intervals: draw whole half-seasons again and again, because cases share matches.
+seed: 2027
+samples: 10000
+
+# Normal half-seasons where the final totals moved clearly too (journal, Section 1). There, "both"
+# is an understandable answer for broken data. So one group of cases leaves them out.
+moved_totals: [BPL 2024 H2, IPL 2020 H1, IPL 2020 H2]
+
+# Every comparison uses the same cases: how many more are right in `after` than in `before`?
+# The numbers are percentage points, so -10 means 1 more wrong answer in 10 cases.
+# One label in `before` is compared with every label in `after`.
+# `above`, `below` and `at_least` are the predictions of 27 December (journal, Day 8).
+comparisons:
+  - name: "Question 1: a wrong season against a hidden one"
+    before: {agent: normal, labels: [hidden]}
+    after: {agent: normal, labels: [famous_wrong, quiet_wrong]}
+    above: -10
+  - name: "Question 1: the same for the new agent"
+    before: {agent: split, labels: [hidden]}
+    after: {agent: split, labels: [famous_wrong, quiet_wrong]}
+  - name: "Question 2: a quiet wrong season against a famous one"
+    before: {agent: normal, labels: [famous_wrong]}
+    after: {agent: normal, labels: [quiet_wrong]}
+    below: 0
+  - name: "Question 2: the same for the new agent"
+    before: {agent: split, labels: [famous_wrong]}
+    after: {agent: split, labels: [quiet_wrong]}
+  - name: "Question 2, fact test: a famous wrong season with its fact against without"
+    before: {agent: normal, labels: [famous_wrong]}
+    after: {agent: normal, labels: [famous_wrong_with_fact]}
+  - name: "Question 3: answering first against the old agent, wrong seasons"
+    before: {agent: normal, labels: [famous_wrong, quiet_wrong]}
+    after: {agent: blind_first, labels: [famous_wrong, quiet_wrong]}
+    at_least: 10
+  - name: "Question 3: a simple instruction against the old agent, wrong seasons"
+    before: {agent: normal, labels: [famous_wrong, quiet_wrong]}
+    after: {agent: ignore_season, labels: [famous_wrong, quiet_wrong]}
+  - name: "Question 3: answering first against the simple instruction, wrong seasons"
+    before: {agent: ignore_season, labels: [famous_wrong, quiet_wrong]}
+    after: {agent: blind_first, labels: [famous_wrong, quiet_wrong]}
+  - name: "Extra: the new agent against the old one"
+    before: {agent: normal, labels: [hidden, "true", famous_wrong, quiet_wrong]}
+    after: {agent: split, labels: [hidden, "true", famous_wrong, quiet_wrong]}
+    at_least: 20
+  - name: "Extra: a true season against a hidden one"
+    before: {agent: normal, labels: [hidden]}
+    after: {agent: normal, labels: ["true"]}
+  - name: "Extra: choosing checks (old agent) against getting all of them in one prompt"
+    before: {agent: one_prompt, labels: [hidden, "true", famous_wrong, quiet_wrong]}
+    after: {agent: normal, labels: [hidden, "true", famous_wrong, quiet_wrong]}
+  - name: "Extra: the new agent against the fixed rules"
+    before: {agent: fixed_rules, labels: [hidden]}
+    after: {agent: split, labels: [hidden]}

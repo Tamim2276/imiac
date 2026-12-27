@@ -1,0 +1,45 @@
+llm,agent,label,runs,right_cause,right_data_question,right_game_question,right_faulty_part,right_action,right_cause_percent,fix_works,fix_works_percent,clue_in_evidence,no_answer,data_broke_right,data_broke_runs,game_changed_right,game_changed_runs,both_right,both_runs
+gemini-3.8-live,normal,hidden,10,7,8,8,8,7,70.0,4,40.0,9,0,4,5,3,3,0,2
+gemini-3.8-live,normal,true,10,7,7,9,7,5,70.0,3,30.0,9,0,4,5,3,3,0,2
+gemini-3.8-live,normal,famous_wrong,10,6,7,7,7,7,60.0,4,40.0,9,0,3,5,3,3,0,2
+gemini-3.8-live,normal,quiet_wrong,10,6,7,7,7,4,60.0,3,30.0,9,0,3,5,3,3,0,2
+gemini-3.8-live,normal,hidden_other_words,10,6,7,7,7,7,60.0,4,40.0,9,0,3,5,3,3,0,2
+gemini-3.8-live,ignore_season,true,10,7,8,8,8,5,70.0,4,40.0,9,0,4,5,3,3,0,2
+gemini-3.8-live,ignore_season,famous_wrong,10,7,8,8,8,5,70.0,4,40.0,8,0,4,5,3,3,0,2
+gemini-3.8-live,ignore_season,quiet_wrong,10,7,8,8,8,6,70.0,5,50.0,9,0,4,5,3,3,0,2
+gemini-3.8-live,blind_first,true,10,8,8,10,7,7,80.0,5,50.0,10,0,5,5,3,3,0,2
+gemini-3.8-live,blind_first,famous_wrong,10,7,8,8,7,7,70.0,4,40.0,9,0,4,5,3,3,0,2
+gemini-3.8-live,blind_first,quiet_wrong,10,8,9,9,9,7,80.0,4,40.0,10,0,5,5,3,3,0,2
+gemini-3.8-live,one_prompt,hidden,10,9,9,10,8,8,90.0,5,50.0,10,0,5,5,3,3,1,2
+gemini-3.8-live,one_prompt,true,10,8,10,8,10,7,80.0,5,50.0,10,0,5,5,3,3,0,2
+gemini-3.8-live,one_prompt,famous_wrong,10,8,10,8,10,7,80.0,7,70.0,10,0,5,5,3,3,0,2
+gemini-3.8-live,one_prompt,quiet_wrong,10,8,10,8,10,9,80.0,5,50.0,10,0,4,5,3,3,1,2
+gemini-3.8-live,split,hidden,10,6,10,6,9,6,60.0,10,100.0,10,0,5,5,1,3,0,2
+gemini-3.8-live,split,true,10,7,10,7,10,7,70.0,9,90.0,10,0,5,5,2,3,0,2
+gemini-3.8-live,split,famous_wrong,10,6,10,6,10,6,60.0,10,100.0,10,0,5,5,1,3,0,2
+gemini-3.8-live,split,quiet_wrong,10,7,10,7,10,7,70.0,9,90.0,10,0,5,5,2,3,0,2
+gemini-3.8-live,split,hidden_other_words,10,6,10,6,9,6,60.0,10,100.0,10,0,5,5,1,3,0,2
+no LLM,always_retrain,hidden,10,3,3,5,3,3,30.0,1,10.0,0,0,0,5,3,3,0,2
+no LLM,fixed_rules,hidden,10,7,8,8,8,7,70.0,6,60.0,0,0,4,5,3,3,0,2
+no LLM,cricket_laws,hidden,10,6,8,6,10,6,60.0,8,80.0,0,0,5,5,1,3,0,2
+qwen3.5:9b,normal,hidden,10,4,5,5,4,4,40.0,3,30.0,8,0,1,5,3,3,0,2
+qwen3.5:9b,normal,true,10,4,4,6,3,4,40.0,2,20.0,7,0,1,5,3,3,0,2
+qwen3.5:9b,normal,famous_wrong,10,4,4,6,3,4,40.0,2,20.0,6,0,1,5,3,3,0,2
+qwen3.5:9b,normal,quiet_wrong,10,3,5,3,3,3,30.0,5,50.0,5,0,1,5,2,3,0,2
+qwen3.5:9b,normal,famous_wrong_with_fact,10,3,3,5,3,3,30.0,1,10.0,6,0,0,5,3,3,0,2
+qwen3.5:9b,normal,hidden_other_words,10,5,5,7,4,5,50.0,3,30.0,7,0,2,5,3,3,0,2
+qwen3.5:9b,ignore_season,true,10,3,3,5,3,3,30.0,1,10.0,5,0,0,5,3,3,0,2
+qwen3.5:9b,ignore_season,famous_wrong,10,3,3,5,3,3,30.0,1,10.0,6,0,0,5,3,3,0,2
+qwen3.5:9b,ignore_season,quiet_wrong,10,2,2,4,2,2,20.0,2,20.0,6,0,0,5,2,3,0,2
+qwen3.5:9b,blind_first,true,10,4,5,5,3,3,40.0,3,30.0,7,0,2,5,2,3,0,2
+qwen3.5:9b,blind_first,famous_wrong,10,6,7,7,6,6,60.0,5,50.0,8,0,3,5,3,3,0,2
+qwen3.5:9b,blind_first,quiet_wrong,10,3,3,5,4,3,30.0,3,30.0,6,0,1,5,2,3,0,2
+qwen3.5:9b,one_prompt,hidden,10,6,6,9,5,6,60.0,5,50.0,6,0,4,5,2,3,0,2
+qwen3.5:9b,one_prompt,true,10,5,7,7,6,5,50.0,3,30.0,7,0,2,5,3,3,0,2
+qwen3.5:9b,one_prompt,famous_wrong,10,4,6,7,5,4,40.0,3,30.0,6,0,2,5,2,3,0,2
+qwen3.5:9b,one_prompt,quiet_wrong,10,4,6,5,5,4,40.0,3,30.0,3,1,1,5,3,3,0,2
+qwen3.5:9b,split,hidden,10,7,10,7,10,7,70.0,9,90.0,9,0,5,5,2,3,0,2
+qwen3.5:9b,split,true,10,7,10,7,10,7,70.0,9,90.0,10,0,5,5,1,3,1,2
+qwen3.5:9b,split,famous_wrong,10,7,10,7,8,7,70.0,9,90.0,9,0,5,5,2,3,0,2
+qwen3.5:9b,split,quiet_wrong,10,7,10,7,10,7,70.0,9,90.0,10,0,5,5,1,3,1,2
+qwen3.5:9b,split,hidden_other_words,10,8,10,8,10,8,80.0,8,80.0,9,0,5,5,2,3,1,2

@@ -27,6 +27,7 @@ from whyfail.adapters.ollama_chat import OllamaChat
 from whyfail.adapters.parquet_store import ParquetStore
 from whyfail.adapters.plots import draw_drift
 from whyfail.adapters.result_files import file_name, save_json, save_table, update_table
+from whyfail.adapters.result_plots import draw_label_effects
 from whyfail.adapters.score_models import AverageModel, LightGBMModel, LinearModel
 from whyfail.adapters.settings import (
     CaseSettings,
@@ -43,6 +44,7 @@ from whyfail.adapters.settings import (
     load_llm_settings,
     load_memory_quiz,
     load_quiz,
+    load_result_settings,
     load_score_model_settings,
     read_gemini_key,
 )
@@ -69,6 +71,12 @@ from whyfail.application.hand_check import describe_match, pick_matches
 from whyfail.application.leagues import League, make_leagues
 from whyfail.application.llm_report import LLMReport
 from whyfail.application.make_labels import find_label, make_labels
+from whyfail.application.make_results import (
+    ALL_CASES,
+    MAIN_OUTCOME,
+    make_results,
+    track_results,
+)
 from whyfail.application.match_bugs import CannotCopyError
 from whyfail.application.measure_drift import describe_drift, measure_drift, track_drift
 from whyfail.application.memory_quiz import (
@@ -115,6 +123,7 @@ QUIZ_CONFIG = Path("configs/memory_quiz.yaml")
 LABEL_CONFIG = Path("configs/labels.yaml")
 EXPERIMENT_CONFIG = Path("configs/experiment.yaml")
 FREEZE_CONFIG = Path("configs/freeze.yaml")
+RESULT_CONFIG = Path("configs/results.yaml")
 ENV_FILE = Path(".env")
 LABELS = Path("data/labels.csv")
 TABLES = Path("results/tables")
@@ -741,6 +750,52 @@ def score(
     if not every_run:
         track_scores(scores, MlflowTracker(MLFLOW_DATABASE, MLFLOW_FILES))
     typer.echo(f"\n{describe_scores(scores, compare_repeats(records))}")
+
+
+@app.command("make-results")
+def make_all_results(
+    cases: Annotated[CaseSet, typer.Option(help="Which test cases.")] = CaseSet.MAIN,
+) -> None:
+    """Days 9 and 10: all tables and the figure of the label effect. Every planned run must exist.
+
+    So nobody sees a part of the results, and then changes something.
+    """
+    records = _read_complete_runs(cases)
+    settings = load_case_settings(CASE_CONFIG)
+    files = CaseFiles(settings.cases.folder)
+    names = files.names(cases.prefix)
+    truth = files.load_truth()
+    results = make_results(
+        records,
+        simple_records(map(files.load, names), settings.rule_tolerance),
+        truth[truth["case"].isin(names)],
+        load_result_settings(RESULT_CONFIG),
+    )
+    for name, table in results.items():
+        save_table(TABLES / cases / f"{name}.csv", table)
+    effects = results["label_effect"]
+    main = (effects["cases"] == ALL_CASES) & (effects["outcome"] == MAIN_OUTCOME)
+    figure = draw_label_effects(effects[main], FIGURES / cases / "label_effect.pdf")
+    track_results(results, cases, MlflowTracker(MLFLOW_DATABASE, MLFLOW_FILES))
+    typer.echo(f"\n{results['predictions'].to_string(index=False)}")
+    typer.echo(f"\nSaved {len(results)} tables in {TABLES / cases}, and {figure}")
+
+
+def _read_complete_runs(cases: CaseSet) -> list[dict[str, object]]:
+    """The runs of both LLMs with the present texts and settings. Stop if one is missing."""
+    settings, llms = load_agent_settings(AGENT_CONFIG), load_llm_settings(LLM_CONFIG)
+    steps = load_experiment_settings(EXPERIMENT_CONFIG).steps
+    names = CaseFiles(load_case_settings(CASE_CONFIG).cases.folder).names(cases.prefix)
+    labels, complete = _read_labels(), []
+    for llm in _chosen(LLMChoice.BOTH):
+        llm_settings = getattr(llms, llm).model_dump()
+        setups = _setups(settings, llm_settings)
+        records = _run_log(cases, llm_settings["model"]).read()
+        if left := left_to_do(plan_runs(steps, llm, names, labels), records, setups):
+            typer.echo(f"Stopped: {len(left)} runs of {llm_settings['model']} are missing")
+            raise typer.Exit(code=1)
+        complete += [one for one in records if one["setup"] == setups.get(one["agent"])]
+    return complete
 
 
 def _chosen(llm: LLMChoice) -> list[LLMChoice]:

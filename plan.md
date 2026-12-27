@@ -595,7 +595,7 @@ Read the `git status` list before you commit. `.env` must not be in it. From the
 | Can both LLMs solve some hidden-label cases? | Make the check results easier to read |
 
 - [x] 8.6 Freeze: `uv run whyfail freeze`. It saves fingerprints of the prompts, configs, cases and agent code, the versions of Ollama and the packages, and the local LLM's own settings in `results/tables/frozen_setup.json`. The list is in `configs/freeze.yaml`. Before the freeze, the main cases are locked. After it, they run only if nothing has changed. **After this, change nothing.** If you must change something, run everything again.
-- [ ] 8.7 Start the main runs in the evening, in two windows: the local LLM on your GPU, and Gemini through the API.
+- [x] 8.7 Start the main runs in the evening, in two windows: the local LLM on your GPU, and Gemini through the API. Started on 27 December at 19:41.
 
   ```bash
   uv run whyfail run-all --cases main --llm local
@@ -637,7 +637,7 @@ These are 2,130 runs for Gemini and 1,735 for the local LLM (`configs/experiment
 - [ ] 9.3 The program repeats a failed run once. If runs are still missing at the end, start it again. Report how many failed (`uv run whyfail progress --cases main`).
 - [ ] 9.4 Look at the luck test (step 7 in the table): 30 hidden-label cases once more with the same text, and once with another neutral sentence, "We do not know the season of period B." `uv run whyfail score --cases main` shows how often the answer stays the same. The label must change more answers than this.
 - [ ] 9.5 Look at the answers without an LLM: always retrain, the fixed rules and the laws of cricket. `uv run whyfail score --cases main` shows them for all cases.
-- [ ] 9.6 While the runs continue, write `make_results.py` using the practice runs.
+- [x] 9.6 While the runs continue, write `make_results.py` using the practice runs. Use it with `uv run whyfail make-results --cases main`. It stops if a run is missing.
 - [ ] 9.7 Let DVC keep the logs, then copy all data and logs to a second place, such as a USB drive (here `F:`, because `E:` is the CD drive of this PC):
 
   ```bash

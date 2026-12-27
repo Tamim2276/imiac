@@ -15,6 +15,7 @@ from whyfail.application.agent_steps import AgentSettings
 from whyfail.application.build_cases import CasePlan, CaseRules
 from whyfail.application.choose_model import OldSeasons
 from whyfail.application.make_labels import WrongSeasons
+from whyfail.application.make_results import ResultSettings
 from whyfail.application.match_bugs import BugSettings
 from whyfail.application.measure_drift import DriftTest
 from whyfail.application.memory_quiz import (
@@ -277,6 +278,10 @@ def load_experiment_settings(path: Path) -> ExperimentSettings:
 
 def load_freeze_settings(path: Path) -> FreezeSettings:
     return FreezeSettings.model_validate(_read_yaml(path))
+
+
+def load_result_settings(path: Path) -> ResultSettings:
+    return TypeAdapter(ResultSettings).validate_python(_read_yaml(path))
 
 
 def load_quiz(path: Path) -> list[QuizQuestion]:
