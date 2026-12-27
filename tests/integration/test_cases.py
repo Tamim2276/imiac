@@ -11,6 +11,7 @@ import pytest
 from whyfail.adapters.case_files import CaseFiles
 from whyfail.adapters.settings import load_case_settings, load_data_settings
 from whyfail.application.half_seasons import interval_of_direction
+from whyfail.application.simple_answers import cricket_laws
 from whyfail.domain.hidden_names import BALL_COLUMNS, INNINGS_COLUMNS
 from whyfail.domain.measures import measure_matches
 
@@ -32,6 +33,12 @@ def truth():
 @pytest.fixture(scope="module")
 def main_truth(truth):
     return truth[truth.index.str.startswith("case_")]
+
+
+@pytest.fixture(scope="module")
+def made_up(truth):
+    """The toy and the exam cases. Their change of the game is made up."""
+    return truth[truth.index.str.startswith(("toy_", "exam_"))]
 
 
 @pytest.fixture(scope="module")
@@ -75,7 +82,9 @@ def test_the_number_of_cases(truth, main_truth):
         "game_changed": 10,
         "both": 10,
     }
-    assert len(truth) - len(main_truth) == len(SETTINGS.cases.practice) == 10
+    for name, one in SETTINGS.cases.practice_sets.items():
+        assert truth.index.str.startswith(f"{name}_").sum() == len(one.plans)
+    assert len(truth) == 85 + 10 + 20 + 24
     assert len(list(FOLDER.iterdir())) == len(truth) + 1  # and the truth
 
 
@@ -112,6 +121,7 @@ def test_clean_data_follows_the_laws_of_cricket(averages, truth):
     table = averages.loc[clean]
     assert table["legal_balls_10"].between(59.9, 60.1).all()
     assert table["swaps_without_run_10"].max() < 0.03
+    assert table["stays_after_wicket_10"].max() < 0.15
     assert table["not_out"].between(1.8, 2.1).all()
 
 
@@ -128,7 +138,7 @@ def test_every_bug_leaves_a_clear_clue(averages, truth):
             "missing_balls": table["legal_balls_10"] < 58,
             "repeated_balls": table["legal_balls_10"] > 62,
             "lost_runs": table["swaps_without_run_10"] > 0.3,
-            "repeated_wickets": table["not_out"] < 1.6,
+            "repeated_wickets": (table["stays_after_wicket_10"] > 0.3) & (table["not_out"] < 1.6),
         }[bug]
         assert clue_is_clear.all(), (bug, table[~clue_is_clear])
 
@@ -140,10 +150,19 @@ def test_every_bug_looks_like_the_half_season_that_it_copies(main_truth):
     assert gap.abs().max() <= SETTINGS.bugs.closest + 0.01
 
 
-def test_a_clear_change_does_not_depend_on_the_seed(cases, truth):
+def test_every_toy_and_exam_case_has_a_visible_answer(cases, made_up):
+    """A program that knows the three laws of cricket solves them. So a perfect agent can, too."""
+    for case_id, row in made_up.iterrows():
+        answer = cricket_laws(cases[case_id])
+        found = (answer.cause, answer.faulty_part, answer.action)
+        assert found == (row["cause"], row["faulty_part"], row["right_action"]), case_id
+
+
+def test_a_clear_change_does_not_depend_on_the_seed(cases, truth, made_up):
     """The 95% interval uses random draws. With too few, luck decides when a limit is close to 0."""
     kinds = pd.read_csv(ROOT / "results/tables/half_seasons.csv").set_index("half")["kind"]
-    halves = truth.loc[truth["cause"] == "game_changed", "half"]
+    real = truth.drop(index=made_up.index)
+    halves = real.loc[real["cause"] == "game_changed", "half"]
     assert kinds[halves].value_counts().to_dict() == {"changed": 10, "unclear": 3}
     for case_id, half in halves.items():
         part_b = cases[case_id].innings.query("period == 'B'")
@@ -181,6 +200,16 @@ def _move_of_totals(case):
     return b.mean() - a.mean(), *np.percentile(draws[1] - draws[0], [2.5, 97.5])
 
 
+def test_where_a_famous_season_can_explain_the_alert(main_truth):
+    """A famous season promises higher totals. This only explains predictions that are too low.
+
+    If memory causes the trap, the famous label misleads in these 48 cases, and not in the other 17.
+    """
+    direction = main_truth.loc[main_truth["cause"] == "data_broke", "b_direction"]
+    assert (direction < 0).sum() == 48
+    assert (direction > 0).sum() == 17
+
+
 def test_the_agent_sees_the_same_alert_as_we_do(cases, truth):
     for case_id, case in cases.items():
         errors = case.innings["predicted"] - case.innings["total"]
@@ -189,8 +218,10 @@ def test_the_agent_sees_the_same_alert_as_we_do(cases, truth):
         assert direction["B"] == pytest.approx(truth.loc[case_id, "b_direction"], abs=0.06)
 
 
-def test_the_right_action_works_and_a_wrong_one_does_not(main_truth):
-    for case_id, row in main_truth.iterrows():
+def test_the_right_action_works_and_a_wrong_one_does_not(truth):
+    """The real practice cases are not here: their change is unclear, so retraining may not help."""
+    sure = truth[~truth.index.str.startswith("practice_")]
+    for case_id, row in sure.iterrows():
         assert row[f"{row['right_action']}_works"], case_id
         wrong = {
             "game_changed": ["repair"],

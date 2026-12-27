@@ -10,6 +10,7 @@ from whyfail.adapters.case_files import CaseFiles
 from whyfail.adapters.langgraph_agents import LangGraphAgent
 from whyfail.adapters.ollama_chat import OllamaChat
 from whyfail.adapters.settings import load_agent_settings, load_llm_settings
+from whyfail.application.agent_questions import AgentKind
 from whyfail.application.agent_run import AgentRun
 from whyfail.application.agent_steps import AgentSteps
 from whyfail.application.check_llm import make_call_tests, run_call_tests
@@ -55,6 +56,6 @@ def _run_after_fresh_start(case: Case) -> AgentRun:
     unload = {"model": SETTINGS.model, "keep_alive": 0}
     httpx.post(f"{SETTINGS.host}/api/generate", json=unload, timeout=60).raise_for_status()
     texts = load_agent_settings(ROOT / "configs/agent.yaml")
-    agent = LangGraphAgent(AgentSteps(OllamaChat(SETTINGS), texts, ["IPL 2020", "BPL 2020"]))
-    run = agent.investigate(case, Label(LabelKind.HIDDEN))
+    steps = AgentSteps(AgentKind.SINGLE, OllamaChat(SETTINGS), texts, ["IPL 2020", "BPL 2020"])
+    run = LangGraphAgent(steps).investigate(case, Label(LabelKind.HIDDEN))
     return replace(run, stats=replace(run.stats, seconds=0.0))

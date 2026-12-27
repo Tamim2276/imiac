@@ -58,6 +58,24 @@ class FakeChat:
         return reply
 
 
+class FakeLLM(FakeChat):
+    """A chat with a name, for the command tests."""
+
+    def __init__(self, name: str, sessions: Sequence[Sequence[Reply | Exception]]) -> None:
+        super().__init__(sessions)
+        self.name = name
+        self.loaded = False
+
+    def load(self) -> None:
+        self.loaded = True
+
+    @property
+    def alerts(self) -> list[str]:
+        """The first message of every session."""
+        kinds = [kind for kind, _ in self.received]
+        return [self.received[at + 1][1] for at, kind in enumerate(kinds) if kind == "start"]
+
+
 class FakeTracker:
     """Remembers the runs instead of saving them."""
 
@@ -210,3 +228,14 @@ def make_case(case_id: str = "practice_001", bug: Bug | None = None, size: float
         period=np.where(is_b, "B", "A"), predicted=np.where(is_b, 130.0, 150.0)
     )
     return Case(case_id, *hide_names(innings, balls, seed=1))
+
+
+TWO_CASES = pd.DataFrame(
+    {
+        "case": ["practice_001", "practice_002"],
+        "cause": ["data_broke", "game_changed"],
+        "faulty_part": ["runs", "none"],
+        "season": ["IPL 2020", "IPL 2021"],
+        "clues": ["runs_10", "total"],
+    }
+)

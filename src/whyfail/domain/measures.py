@@ -2,7 +2,7 @@
 
 Every bug breaks one law of cricket, so a careful check can find it:
     An over has 6 legal balls. With missing or repeated balls, it has fewer or more.
-    A wicket brings a new batter. With repeated wickets, there are too few batters.
+    A wicket brings a new batter. With repeated wickets, the same batter is still there.
     The batters change ends only after a run. With lost runs, another batter is suddenly there
     after a ball without a run.
 A real change breaks none of these laws. It shows in the final total, which is always right.
@@ -12,7 +12,7 @@ from enum import StrEnum
 
 import pandas as pd
 
-from whyfail.domain.causes import Bug
+from whyfail.domain.causes import Bug, FaultyPart
 from whyfail.domain.innings import BALL_KEY, state_after_10
 
 
@@ -31,6 +31,7 @@ class Measure(StrEnum):
     BALLS_WITHOUT_RUN = "balls_without_run_10"
     FOURS_AND_SIXES = "fours_and_sixes_10"
     SWAPS_WITHOUT_RUN = "swaps_without_run_10"
+    STAYS_AFTER_WICKET = "stays_after_wicket_10"
 
 
 # An agent reads these texts. They say what is counted, and never what is normal.
@@ -42,23 +43,53 @@ MEANINGS = {
     Measure.RUNS_LATER: "total minus runs_10",
     Measure.WICKETS: "wickets in the first 10 overs",
     Measure.BATTERS: "different batters who faced a ball in the first 10 overs",
-    Measure.LEGAL_BALLS: "balls in the first 10 overs, without wides and no-balls",
+    Measure.LEGAL_BALLS: "balls that count for the first 10 overs, so without wides and no-balls",
     Measure.EXTRA_BALLS: "wides and no-balls in the first 10 overs",
     Measure.BALLS_WITHOUT_RUN: "balls without any run in the first 10 overs",
     Measure.FOURS_AND_SIXES: "balls with 4 or more runs in the first 10 overs",
     Measure.SWAPS_WITHOUT_RUN: (
-        "how often another batter faces the next ball of the same over,"
-        " although the ball before had no run and no wicket"
+        "how often the next ball of the same over was faced by the other batter,"
+        " although there was no run and no wicket"
+    ),
+    Measure.STAYS_AFTER_WICKET: (
+        "how often the next ball of the same over was faced by the same batter,"
+        " although there was a wicket"
     ),
 }
+
+# These are counted only from the recorded balls. So they are wrong if the balls are wrong.
+OF_THE_BALLS = (
+    Measure.RUNS,
+    Measure.WICKETS,
+    Measure.BATTERS,
+    Measure.LEGAL_BALLS,
+    Measure.EXTRA_BALLS,
+    Measure.BALLS_WITHOUT_RUN,
+    Measure.FOURS_AND_SIXES,
+    Measure.SWAPS_WITHOUT_RUN,
+    Measure.STAYS_AFTER_WICKET,
+)
 
 CLUE_OF_A_CHANGE = (Measure.TOTAL,)
 CLUES_OF_BUGS = {
     Bug.MISSING_BALLS: (Measure.LEGAL_BALLS,),
     Bug.REPEATED_BALLS: (Measure.LEGAL_BALLS,),
     Bug.LOST_RUNS: (Measure.SWAPS_WITHOUT_RUN,),
-    Bug.REPEATED_WICKETS: (Measure.WICKETS, Measure.BATTERS),
+    Bug.REPEATED_WICKETS: (Measure.STAYS_AFTER_WICKET,),
 }
+
+
+def still_right(faulty_part: FaultyPart) -> tuple[Measure, ...]:
+    """The measures that do not need this part of the data.
+
+    The prediction needs everything. Only the official total does not need the recorded balls.
+    """
+    if faulty_part is FaultyPart.NONE:
+        return tuple(Measure)
+    if faulty_part in (FaultyPart.VENUES, FaultyPart.TEAMS):
+        prediction = (Measure.PREDICTED, Measure.PREDICTION_ERROR)
+        return tuple(measure for measure in Measure if measure not in prediction)
+    return (Measure.TOTAL,)
 
 
 def measure_matches(innings: pd.DataFrame, balls: pd.DataFrame) -> pd.DataFrame:
@@ -78,16 +109,25 @@ def measure_matches(innings: pd.DataFrame, balls: pd.DataFrame) -> pd.DataFrame:
             Measure.EXTRA_BALLS: state["balls_10"] - state["legal_balls_10"],
             Measure.BALLS_WITHOUT_RUN: balls["runs"].eq(0).groupby(balls["match"]).sum(),
             Measure.FOURS_AND_SIXES: balls["runs"].ge(4).groupby(balls["match"]).sum(),
-            Measure.SWAPS_WITHOUT_RUN: _swaps_without_run(balls),
+            **_impossible_batters(balls),
         }
     )
 
 
-def _swaps_without_run(balls: pd.DataFrame) -> pd.Series:
-    """How often another batter faces the next ball of an over, although nothing happened."""
+def _impossible_batters(balls: pd.DataFrame) -> dict[Measure, pd.Series]:
+    """How often the batter of the next ball in an over does not fit to the ball before.
+
+    With right data, both numbers are 0 or very small. A batter may stay after a wicket if the
+    partner was run out.
+    """
     ordered = balls.sort_values(BALL_KEY, ignore_index=True)
     following = ordered.shift(-1)
     same_over = ordered["match"].eq(following["match"]) & ordered["over"].eq(following["over"])
+    same_batter = ordered["batter"].eq(following["batter"])
     nothing_happened = ordered["runs"].eq(0) & ~ordered["wicket"]
-    swapped = same_over & nothing_happened & ordered["batter"].ne(following["batter"])
-    return swapped.groupby(ordered["match"]).sum()
+    swaps = same_over & nothing_happened & ~same_batter
+    stays = same_over & ordered["wicket"] & same_batter
+    return {
+        Measure.SWAPS_WITHOUT_RUN: swaps.groupby(ordered["match"]).sum(),
+        Measure.STAYS_AFTER_WICKET: stays.groupby(ordered["match"]).sum(),
+    }

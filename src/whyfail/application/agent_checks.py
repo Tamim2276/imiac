@@ -6,7 +6,8 @@ the agent must notice by itself that something is wrong.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
+from dataclasses import dataclass
 from typing import Any
 
 import numpy as np
@@ -15,7 +16,8 @@ import pandas as pd
 from whyfail.application.function_specs import parameters
 from whyfail.application.ports import FunctionSpec
 from whyfail.domain.cases import Case
-from whyfail.domain.measures import Measure, measure_matches
+from whyfail.domain.intervals import difference
+from whyfail.domain.measures import MEANINGS, OF_THE_BALLS, Measure, measure_matches
 
 MAX_ROWS = 30
 WORST_MATCHES = 10
@@ -25,44 +27,112 @@ GROUPS = {"team": "batting_team", "venue": "venue"}
 BALL_COLUMNS = ("ball", "runs", "extras", "legal", "wicket")
 INNINGS_COLUMNS = ("batting_team", "bowling_team", "venue")
 
-CHECKS = (
-    FunctionSpec(
-        "look_at_balls",
-        "Show every ball of two overs of one match.",
-        parameters(match="string", overs=OVERS),
+# The normal agent keeps the measures of Day 6 with their descriptions, without the newest one.
+MEANINGS_OF_DAY_6 = {
+    **MEANINGS,
+    Measure.LEGAL_BALLS: "balls in the first 10 overs, without wides and no-balls",
+    Measure.SWAPS_WITHOUT_RUN: (
+        "how often the batter changed from one ball to the next ball of the same over,"
+        " although there was no run and no wicket"
     ),
+}
+del MEANINGS_OF_DAY_6[Measure.STAYS_AFTER_WICKET]
+MEASURES_OF_DAY_6 = tuple(MEANINGS_OF_DAY_6)
+
+
+def _describe_checks(
+    compare_periods: FunctionSpec, measures: Sequence[Measure]
+) -> tuple[FunctionSpec, ...]:
+    return (
+        FunctionSpec(
+            "look_at_balls",
+            "Show every ball of two overs of one match.",
+            parameters(match="string", overs=OVERS),
+        ),
+        FunctionSpec(
+            "summarise_column",
+            "Show how often each value of one column occurs, in period A and in period B."
+            " `ball` is the number of the ball in its over.",
+            parameters(column=(*BALL_COLUMNS, *INNINGS_COLUMNS)),
+        ),
+        compare_periods,
+        FunctionSpec(
+            "compare_groups",
+            "Compare the average of one measure for every batting team or every venue, in period A"
+            " and in period B.",
+            parameters(group=tuple(GROUPS), measure=tuple(measures)),
+        ),
+        FunctionSpec(
+            "worst_matches",
+            f"List the {WORST_MATCHES} matches of one period with the largest prediction errors.",
+            parameters(period=PERIODS),
+        ),
+    )
+
+
+CHECKS = _describe_checks(
     FunctionSpec(
-        "summarise_column",
-        "Show how often each value of one column occurs, in period A and in period B."
-        " `ball` is the number of the ball in its over.",
-        parameters(column=(*BALL_COLUMNS, *INNINGS_COLUMNS)),
+        "compare_periods",
+        "Compare period A and period B: one line for each measure. Shows the averages of all"
+        " matches, the difference (B minus A), and its 95% range. The difference is clear if this"
+        " range does not include 0. Otherwise it can be just luck.",
+        parameters(),
     ),
+    tuple(Measure),
+)
+# Here, `compare_periods` shows only one measure at a time.
+CHECKS_OF_DAY_6 = _describe_checks(
     FunctionSpec(
         "compare_periods",
         "Compare one measure in period A and in period B."
         " Shows the average of all matches, the spread (standard deviation), the lowest and the"
         " highest value.",
-        parameters(measure=tuple(Measure)),
+        parameters(measure=MEASURES_OF_DAY_6),
     ),
-    FunctionSpec(
-        "compare_groups",
-        "Compare the average of one measure for every batting team or every venue, in period A"
-        " and in period B.",
-        parameters(group=tuple(GROUPS), measure=tuple(Measure)),
-    ),
-    FunctionSpec(
-        "worst_matches",
-        f"List the {WORST_MATCHES} matches of one period with the largest prediction errors.",
-        parameters(period=PERIODS),
-    ),
+    MEASURES_OF_DAY_6,
 )
-CHECK_NAMES = tuple(check.name for check in CHECKS)
+
+# The other checks show columns of the data, and no measures.
+_MEASURES_IN = {
+    "compare_periods": tuple(Measure),
+    "worst_matches": (
+        Measure.RUNS,
+        Measure.WICKETS,
+        Measure.PREDICTED,
+        Measure.TOTAL,
+        Measure.PREDICTION_ERROR,
+    ),
+}
+
+
+def measures_in(name: str, arguments: Mapping[str, Any]) -> set[Measure]:
+    """The measures that the result of a check shows."""
+    if measure := arguments.get("measure"):
+        return {Measure(measure)}
+    return set(_MEASURES_IN.get(name, ()))
+
+
+@dataclass(frozen=True)
+class Clue:
+    """A measure of the recorded balls that clearly differs, with its average in both periods."""
+
+    measure: Measure
+    in_a: str
+    in_b: str
+
+    def __str__(self) -> str:
+        return f"{self.measure}: {self.in_a} in A, {self.in_b} in B"
 
 
 class Checks:
-    """The checks for one case. A wrong name or argument raises a ValueError with advice."""
+    """The checks for one case. A wrong name or argument raises a ValueError with advice.
 
-    def __init__(self, case: Case) -> None:
+    `measures` are the ones that the comparisons may show.
+    """
+
+    def __init__(self, case: Case, measures: Sequence[Measure] = tuple(Measure)) -> None:
+        self.measures = tuple(measures)
+        self._case = case
         self._innings = case.innings.set_index("match")
         self._balls = case.balls
         self._measures = measure_matches(case.innings, case.balls)
@@ -74,10 +144,17 @@ class Checks:
             "worst_matches": self._worst_matches,
         }
 
-    def run(self, name: str, arguments: Mapping[str, Any]) -> str:
-        spec = next((check for check in CHECKS if check.name == name), None)
+    def only(self, measures: Sequence[Measure]) -> Checks:
+        """The same checks, but they show no other measures than these."""
+        return Checks(self._case, measures)
+
+    def run(
+        self, name: str, arguments: Mapping[str, Any], offered: Sequence[FunctionSpec] = CHECKS
+    ) -> str:
+        spec = next((check for check in offered if check.name == name), None)
         if spec is None:
-            raise ValueError(f"there is no function {name}. Use one of: {', '.join(CHECK_NAMES)}")
+            names = ", ".join(check.name for check in offered)
+            raise ValueError(f"there is no function {name}. Use one of: {names}")
         values = {
             parameter: _read(parameter, arguments.get(parameter), schema)
             for parameter, schema in spec.parameters["properties"].items()
@@ -106,12 +183,47 @@ class Checks:
             shown[f"share in {period}"] = [f"{value:.1f}%" for value in share]
         return _as_text(f"{column}, how often each value occurs", shown)
 
-    def _compare_periods(self, measure: str) -> str:
-        table = self._by_period(measure).agg(["size", "mean", "std", "min", "max"])
-        table.columns = ["matches", "average", "spread", "lowest", "highest"]
-        return _as_text(f"{measure}, one value for each match", table.reset_index())
+    def _compare_periods(self, measure: str | None = None) -> str:
+        """All measures at once, or only one with more numbers."""
+        if measure:
+            table = self._by_period(measure).agg(["size", "mean", "std", "min", "max"])
+            table.columns = ["matches", "average", "spread", "lowest", "highest"]
+            return _as_text(f"{measure}, one value for each match", table.reset_index())
+        rows = []
+        for one, in_a, in_b in self._values(self.measures):
+            moved = difference(in_a, in_b)
+            row = {
+                "measure": one.value,
+                "average in A": in_a.mean(),
+                "average in B": in_b.mean(),
+                "difference": moved.average,
+                "95% range": f"{_show(moved.low)} to {_show(moved.high)}",
+                "clear difference": moved.is_clear,
+            }
+            rows.append(row)
+        kind = "All measures" if len(rows) == len(Measure) else "The measures that are still right"
+        return _as_text(f"{kind}, one value for each match", pd.DataFrame(rows))
+
+    def clues(self) -> list[Clue]:
+        """The measures of the recorded balls that clearly moved. Nobody says yet if it is bad."""
+        return [
+            Clue(measure, _show(in_a.mean()), _show(in_b.mean()))
+            for measure, in_a, in_b in self._values(OF_THE_BALLS)
+            if difference(in_a, in_b).is_clear
+        ]
+
+    def _values(
+        self, measures: Iterable[Measure]
+    ) -> Iterator[tuple[Measure, pd.Series, pd.Series]]:
+        """The values of all matches in period A, and in period B."""
+        for measure in measures:
+            in_a, in_b = (self._by_period(measure).get_group((period,)) for period in PERIODS)
+            yield measure, in_a, in_b
 
     def _compare_groups(self, group: str, measure: str) -> str:
+        if measure not in self.measures:
+            names = ", ".join(self.measures)
+            raise ValueError(f"{measure} needs the wrong data. Use one of: {names}")
         names = self._innings[GROUPS[group]].rename(group)
         by_group = self._by_period(measure, names)
         size, average = (by_group.agg(kind).unstack("period") for kind in ("size", "mean"))

@@ -32,6 +32,9 @@ Connect = Callable[..., AbstractAsyncContextManager[Any]]
 
 # The longest wait for the last token count, when a session is closed.
 _COUNT_SECONDS = 15.0
+# Every step has its own time limit. This one is for the rest, for example a connection that does
+# not close: so many times the limit of a reply.
+_LAST_LIMIT = 3
 
 
 class GeminiLiveChat:
@@ -82,10 +85,12 @@ class GeminiLiveChat:
         return self._session
 
     def _run(self, work: Coroutine[Any, Any, T]) -> T:
+        seconds = self._settings.timeout_seconds
+        future = asyncio.run_coroutine_threadsafe(work, self._loop)
         try:
-            return asyncio.run_coroutine_threadsafe(work, self._loop).result()
+            return future.result(_LAST_LIMIT * seconds)
         except TimeoutError as error:
-            seconds = self._settings.timeout_seconds
+            future.cancel()
             raise ChatError(f"Gemini sent no reply in {seconds:.0f} seconds") from error
         except Exception as error:
             # The message must never contain the key, because errors are saved in the logs.

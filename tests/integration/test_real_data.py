@@ -1,6 +1,7 @@
 """Check the clean tables that were built from the real Cricsheet files."""
 
 from collections import Counter
+from itertools import combinations
 from pathlib import Path
 
 import pytest
@@ -10,6 +11,8 @@ from whyfail.adapters.settings import load_case_settings, load_data_settings
 from whyfail.application.baselines import broken_rules
 from whyfail.application.prepare_data import Names, prepare
 from whyfail.domain.innings import STATE_OVERS, Matches
+from whyfail.domain.intervals import difference
+from whyfail.domain.measures import Measure, measure_matches
 
 ROOT = Path(__file__).parents[2]
 SETTINGS = load_data_settings(ROOT / "configs/data.yaml")
@@ -79,3 +82,24 @@ def test_the_fixed_rules_are_quiet_in_every_clean_season(data):
     for season, innings in seasons:
         balls = early[early["match"].isin(innings["match"])]
         assert broken_rules(Matches(innings, balls), names, tolerance) == [], season
+
+
+def test_a_real_change_of_the_game_breaks_no_law_of_cricket(data):
+    """Compare every season with all later ones of the same league.
+
+    The runs often differ clearly, but never the legal balls, and never the end changes without a
+    run. A batter can stay after a wicket if the partner was run out. In some seasons this happens
+    more often, but it is always rare. With the bug, it is at least 0.3 times per match.
+    """
+    clear, pairs = Counter(), 0
+    early = data.balls[data.balls["over"] <= STATE_OVERS]
+    for _, innings in data.innings.groupby("league"):
+        balls = early[early["match"].isin(innings["match"])]
+        season = innings.set_index("match")["season"]
+        by_season = measure_matches(innings.assign(predicted=0), balls).groupby(season)
+        assert by_season[Measure.STAYS_AFTER_WICKET].mean().max() < 0.15
+        for before, after in combinations([matches for _, matches in by_season], 2):
+            pairs += 1
+            clear.update(one for one in Measure if difference(before[one], after[one]).is_clear)
+    assert (pairs, clear[Measure.RUNS]) == (237, 103)
+    assert (clear[Measure.LEGAL_BALLS], clear[Measure.SWAPS_WITHOUT_RUN]) == (0, 0)

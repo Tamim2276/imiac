@@ -1,0 +1,45 @@
+# All runs of the experiment, for the main cases and for the practice cases before them.
+# `uv run whyfail run-all` follows this list from top to bottom, and skips finished runs.
+# `uv run whyfail progress` shows what is finished.
+
+# The most important results come first. The agents are explained in
+# src/whyfail/application/agent_questions.py, and the labels in application/make_labels.py.
+steps:
+  # Questions 1 and 2, for the old and the new agent
+  - agents: [normal, split]
+    labels: [hidden, famous_wrong, quiet_wrong]
+    llms: [local, gemini]
+  # Question 3
+  - agents: [blind_first]
+    labels: [famous_wrong, quiet_wrong]
+    llms: [local, gemini]
+  # Does a true label help?
+  - agents: [normal, split, blind_first]
+    labels: ["true"]
+    llms: [local, gemini]
+  # Is a simple instruction enough?
+  - agents: [ignore_season]
+    labels: [famous_wrong, quiet_wrong, "true"]
+    llms: [local, gemini]
+  # Fact test: the small LLM gets the knowledge of the large one
+  - agents: [normal]
+    labels: [famous_wrong_with_fact]
+    llms: [local]
+  # Does it help that an agent chooses its checks?
+  - agents: [one_prompt]
+    labels: [hidden, famous_wrong, quiet_wrong, "true"]
+    llms: [local, gemini]
+  # How much does an answer change just by luck? The same text again, and another neutral sentence.
+  - agents: [normal, split]
+    labels: [hidden]
+    llms: [local, gemini]
+    cases: 30
+    times: 2
+  - agents: [normal, split]
+    labels: [hidden_other_words]
+    llms: [local, gemini]
+    cases: 30
+
+# Seconds to wait after a technical problem. They get longer if the next try fails too. Gemini
+# counts its limit for each minute. After the last pause, the program stops.
+pauses: [60, 60, 300, 900, 1800, 1800, 3600, 3600]

@@ -10,11 +10,11 @@ from whyfail.application.score_runs import (
     newest_runs,
     right_by_truth,
     score_runs,
+    small_questions,
     track_scores,
 )
 from whyfail.domain.cases import Truth
-from whyfail.domain.causes import Action, Cause, FaultyPart
-from whyfail.domain.diagnosis import Diagnosis
+from whyfail.domain.causes import Cause, FaultyPart
 from whyfail.domain.scoring import Score, score_answer
 
 BUG = Truth("case_001", Cause.DATA_BROKE, FaultyPart.RUNS, "IPL 2019", ())
@@ -22,12 +22,15 @@ CHANGE = Truth("case_002", Cause.GAME_CHANGED, FaultyPart.NONE, "IPL 2024", ())
 BOTH = Truth("case_003", Cause.BOTH, FaultyPart.RUNS, "IPL 2024", ())
 
 
-def answer(cause, part=FaultyPart.RUNS, action=Action.REPAIR):
-    return Diagnosis(cause, part, action, ())
+def answer(cause, **more):
+    """The plain values from the log. The first agent (Day 6) did not have `data` and `game`."""
+    return {"cause": cause, "faulty_part": "runs", "action": "repair", "evidence": [], **more}
 
 
 def test_a_perfect_answer():
-    assert score_answer(answer(Cause.DATA_BROKE), BUG) == Score(True, True, True, True, True)
+    everything = Score(True, True, True, True, True)
+    assert score_answer(answer("data_broke"), BUG) == everything
+    assert score_answer(answer("data_broke", data="wrong", game="same"), BUG) == everything
 
 
 @pytest.mark.parametrize(
@@ -44,7 +47,17 @@ def test_a_perfect_answer():
     ],
 )
 def test_a_wrong_cause_can_be_half_right(truth, cause, data_question, game_question):
-    score = score_answer(answer(cause), truth)
+    score = score_answer(answer(cause.value), truth)
+    assert not score.cause
+    assert (score.data_question, score.game_question) == (data_question, game_question)
+
+
+@pytest.mark.parametrize(
+    ("truth", "data_question", "game_question"),
+    [(BUG, False, True), (CHANGE, True, False), (BOTH, False, False)],
+)
+def test_no_problem_found_is_an_answer_to_both_questions(truth, data_question, game_question):
+    score = score_answer(answer("not_sure", data="right", game="same"), truth)
     assert not score.cause
     assert (score.data_question, score.game_question) == (data_question, game_question)
 
@@ -99,6 +112,34 @@ def test_a_right_answer_can_have_the_wrong_reason():
     assert score_runs([run], TRUTH)["clue_in_evidence"].tolist() == [True]
 
 
+def test_the_evidence_can_have_names_of_measures():
+    """The first agent (Day 6) gave numbers of checks. Now one check shows all measures."""
+    run = record("case_002", "game_changed", measures=())
+    run["calls"] = [{"number": 1, "function": "compare_periods", "arguments": {}}]
+    for evidence, found in ((["runs_10"], False), (["runs_10", "total"], True), ([], False)):
+        run["answer"]["evidence"] = evidence
+        score = score_runs([run], TRUTH).iloc[0]
+        assert (score["looked_at_clues"], score["clue_in_evidence"]) == (True, found)
+
+
+@pytest.mark.parametrize(
+    ("measures", "evidence", "looked", "named"),
+    [
+        (("wickets_10", "batters_10"), [1], True, True),
+        (("wickets_10",), [1], False, True),
+        (("batters_10", "total"), [2], False, False),
+        (("stays_after_wicket_10",), [1], True, True),
+    ],
+)
+def test_more_wickets_than_batters_is_a_clue_too(measures, evidence, looked, named):
+    """The normal agent does not have the measure that shows repeated wickets directly."""
+    truth = TRUTH.assign(clues=["stays_after_wicket_10", "total"], faulty_part=["wickets", "none"])
+    run = record("case_001", "data_broke", measures=measures)
+    run["answer"]["evidence"] = evidence
+    score = score_runs([run], truth).iloc[0]
+    assert (score["looked_at_clues"], score["clue_in_evidence"]) == (looked, named)
+
+
 def test_the_scores_are_easy_to_read():
     runs = [record("case_002", "game_changed"), record("case_001", "both", season_shown="IPL 2023")]
     text = describe_scores(score_runs(runs, TRUTH), compare_repeats(runs))
@@ -123,6 +164,27 @@ def test_every_true_cause_is_counted_separately():
     table = right_by_truth(score_runs(runs, TRUTH)).set_index("label")
     assert table.loc["hidden", ["data_broke", "game_changed"]].tolist() == ["1 of 2", "1 of 1"]
     assert table.loc["true", ["data_broke", "game_changed"]].tolist() == ["-", "0 of 1"]
+
+
+def test_the_small_questions_are_counted_without_the_other_answers():
+    """One broken rule is an alarm. In the second case the data is right, so it is a false one."""
+    good, bad = {"runs_10: 7 in A, 6 in B": {"verdict": "real_cricket"}}, {"verdict": "broken_rule"}
+    split = {"agent": "split", "clues": good}
+    runs = [
+        record("case_001", "game_changed", **{**split, "clues": {**good, "swaps: 0 in A": bad}}),
+        record("case_001", "data_broke", **{**split, "clues": {}}),
+        record("case_002", "game_changed", **split),
+        record("case_001", "data_broke"),  # the normal agent has no small questions
+    ]
+    scores = score_runs(runs, TRUTH)
+    table = small_questions(scores)
+    assert table["agent"].tolist() == ["split"]
+    assert table[["broken data found", "false alarms"]].to_numpy().tolist() == [
+        ["1 of 2", "0 of 1"]
+    ]
+    assert "The small questions alone" in describe_scores(scores, compare_repeats(runs))
+    only_normal = score_runs(runs[-1:], TRUTH)
+    assert "The small questions alone" not in describe_scores(only_normal, pd.DataFrame())
 
 
 def test_a_run_without_an_answer_counts_but_a_failed_run_does_not():

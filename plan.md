@@ -39,11 +39,13 @@ imiac/
 ├── configs/
 │   ├── data.yaml                leagues, seasons, file paths
 │   ├── score_model.yaml         features and LightGBM settings
-│   ├── cases.yaml               bug types, sizes, number of cases, seeds
+│   ├── cases.yaml               bug types, sizes, seeds, and the cases that we chose by hand
 │   ├── llms.yaml                both LLMs and their settings
-│   ├── agent.yaml               limits of the agent, and every text that the LLMs get
+│   ├── agent.yaml               limits of the agents, and every text that the LLMs get
 │   ├── mini_quiz.yaml           the 10 questions of Day 1
-│   └── experiment.yaml          labels, agent versions, order of the runs
+│   ├── memory_quiz.yaml         the questions about every season, and the rule for the wrong labels
+│   ├── labels.yaml              famous and quiet seasons, and one fact for the fact test
+│   └── experiment.yaml          all runs of Day 9, in their order
 │
 ├── src/whyfail/
 │   ├── domain/                  LAYER 1: ideas and rules of the study
@@ -52,10 +54,10 @@ imiac/
 │   │   ├── hidden_names.py      codes instead of names, and no dates
 │   │   ├── features.py          what the score model knows after 10 overs
 │   │   ├── intervals.py         95% intervals
-│   │   ├── causes.py            changed, broke, both, not sure; the bug types
+│   │   ├── causes.py            the allowed answers: cause, faulty part, action; the bug types
 │   │   ├── cases.py             a test case and its true cause
-│   │   ├── labels.py            true, famous wrong, quiet wrong, hidden
-│   │   ├── diagnosis.py         the agent's answer: cause, faulty part, action, evidence, reason
+│   │   ├── labels.py            the kinds of labels: true, famous wrong, quiet wrong, hidden
+│   │   ├── diagnosis.py         the forms that an agent fills in: one for every question
 │   │   ├── bugs.py              functions that break a table
 │   │   └── scoring.py           compares one answer with the true cause
 │   │
@@ -76,13 +78,16 @@ imiac/
 │   │   ├── build_cases.py       test cases with a known cause
 │   │   ├── check_fix.py         the checker: does a fix really work?
 │   │   ├── case_report.py       tables and text about the cases
-│   │   ├── agent_checks.py      the 5 checks the agent can run
-│   │   ├── agent_steps.py       what the agent does in each step, and its rules
+│   │   ├── agent_checks.py      the 5 checks the agent can run, and the clues
+│   │   ├── agent_questions.py   the list of questions of every agent
+│   │   ├── agent_steps.py       what an agent does in each step, and its rules
 │   │   ├── agent_run.py         the record of one run, and how to read it
 │   │   ├── agents/              the plain Python version (after Day 10)
-│   │   ├── baselines.py         always retrain, fixed rules
-│   │   ├── memory_quiz.py
-│   │   ├── run_experiment.py    runs many cases, and saves every run
+│   │   ├── baselines.py         the fixed rules, never changed since Day 4
+│   │   ├── simple_answers.py    always retrain, the fixed rules, and the laws of cricket
+│   │   ├── memory_quiz.py       asks what an LLM remembers, and chooses the seasons
+│   │   ├── make_labels.py       which season does an agent see, for every case and label?
+│   │   ├── run_experiment.py    plans all runs, saves each one, skips finished ones
 │   │   ├── score_runs.py        compares the saved runs with the truth
 │   │   └── make_results.py      label effect, McNemar's test, tables and figures
 │   │
@@ -97,7 +102,7 @@ imiac/
 │   │   ├── ollama_chat.py       local LLM on the Arc B580 or Kaggle
 │   │   ├── gemini_live_chat.py  Gemini 3.8 Live
 │   │   ├── gemini_text_chat.py  Google's normal text model (speech check, backup)
-│   │   ├── langgraph_agents.py  the steps as a map: normal, blind-first and the other agents
+│   │   ├── langgraph_agents.py  the steps as a map, the same for all agents
 │   │   ├── jsonl_run_log.py     evidence log: one line for every run
 │   │   └── plots.py             figures for the paper
 │   │
@@ -110,7 +115,8 @@ imiac/
 ├── data/                        kept by DVC. Only the small .dvc files are in git
 │   ├── raw/                     Cricsheet zip files, never edited
 │   ├── processed/               clean tables
-│   └── cases/                   the frozen test cases
+│   ├── cases/                   the frozen test cases
+│   └── labels.csv               the season that an agent sees, for every case and label
 │
 ├── results/
 │   ├── runs/                    every agent run (not in git)
@@ -200,7 +206,7 @@ This model answers only in **speech**. A transcript of speech can turn `Venue_07
 
 - **Function calls only.** The 5 checks and the final answer (`submit_answer`) are function calls. They arrive as exact data. Save the transcript as a note, and never read numbers from it.
 - **Wait for results.** Declare each function with `behavior: BLOCKING`. Otherwise Gemini continues before it gets the result.
-- **One new session for each run.** Your chat script keeps its memory for the whole session. Here, one case must never influence the next.
+- **One new session for each question.** Your chat script keeps its memory for the whole session. Here, one case must never influence the next, and one question must not influence the other.
 - **Read function calls too.** Your script skips messages without `server_content`, but function calls arrive in `response.tool_call`.
 - Keep the good ideas from your script: the background reader, and ending a reply at `generation_complete`.
 - Do not set `thinking_level`. This model does not support it.
@@ -235,20 +241,22 @@ uv run mlflow ui       # open http://127.0.0.1:5000 in a browser, stop with Ctrl
 
 ### LangGraph
 
-LangGraph builds an agent as a map: boxes are steps, and arrows say which step comes next. The map of our normal agent:
+LangGraph builds an agent as a map: boxes are steps, and arrows say which step comes next. An agent is a list of questions, and every question gets its own session with the LLM. All our agents have the same map:
 
 ```text
-read_alert -> run_calls -> run_calls -> ... -> close_case -> guess_season -> end
+open_session -> run_calls -> run_calls -> ... -> close_session -> open_session (next question)
+                                                               -> guess_season -> end
 ```
 
-- `read_alert`: open a new session, and show the alert and the season.
+- `open_session`: ask the next question in a new session.
 - `run_calls`: run the check that the LLM asked for, send the result back, and wait for the next reply. This box repeats until the LLM gives its answer.
 - `remind`: only if the LLM talks without a function call. It asks again.
-- `close_case`: save the answer and the costs.
-- `guess_season`: only if the season was hidden.
+- `close_session`: save the costs, and go on with the next question.
+- `guess_season`: at the end, only if the season was hidden.
 
 What to know:
 
+- The agents differ only in their list of questions (`application/agent_questions.py`) and in the texts (`configs/agent.yaml`).
 - LangGraph only connects the steps. What happens in each step, and rules like "at most 12 checks", stay in `application/agent_steps.py`.
 - Every step uses our own `ChatModel`, not the LLM connections of LangChain. So both LLMs are treated the same, and Gemini 3.8 Live works.
 - Its online record (LangSmith) stays off. We save every run ourselves.
@@ -478,7 +486,7 @@ Read the `git status` list before you commit. `.env` must not be in it. From the
 - [x] 5.6 Save the answers separately in `data/cases/truth.csv`: true cause, faulty part, real season, and which checks reveal it. The agent code must never open this file.
 - [x] 5.7 `application/check_fix.py`: a **repair** passes if the data matches the clean records again. **Retraining** passes if the error falls on clean matches that were not used for training, and the model is no longer clearly too low or too high. A simple linear model learns from the matches of part B only. Each match is predicted by a model that learned from all the others.
 - [x] 5.8 Write a leak test: search every case for team names, venue names, player names and years.
-- [x] 5.9 Make 10 extra **practice cases** with another seed, from the unclear half-seasons. Use only these to improve prompts.
+- [x] 5.9 Make 10 extra **practice cases** with another seed, from the unclear half-seasons. Use only these to improve prompts. (Added on Day 6: 20 toy cases and 24 exam cases from the same half-seasons, where every answer is sure.)
 - [x] 5.10 Freeze: add the step `build-cases` to `dvc.yaml`. `dvc.lock` then holds one hash for all case files, and any later change is visible.
 
 **Result (26 December):** 85 cases: 10 "game changed", 65 "data broke" (37 IPL and 28 BPL) and 10 "both". 3 cases were rejected. The right action works in all 85 cases.
@@ -512,9 +520,27 @@ Read the `git status` list before you commit. `.env` must not be in it. From the
 - [x] 6.6 Test with the fake LLM: normal path, 12-check limit, unknown function, broken answer, lost connection. One more test: no agent code opens `truth.csv`.
 - [x] 6.7 Run at least 3 practice cases on both LLMs. Read every log from start to end with `uv run whyfail show-run practice_001`. `uv run whyfail score` compares the answers with the truth.
 
+**Extra work: a better agent.** The normal agent had three weak points: it never found two problems at once, it was fooled by the label, and it often named the wrong part of the data. We searched for papers, tried many versions on practice cases, and kept what helped (`journal.md`, Day 6).
+
+- [x] 6.8 `compare_periods` shows all measures at once, with the 95% range of every difference. The normal agent keeps its old check: one measure at a time.
+- [x] 6.9 A new measure: how often a batter stays although there was a wicket. So every bug has one measure that shows it directly.
+- [x] 6.10 Two questions instead of one: is the data right? Is the game the same? The program finds the cause from both answers.
+- [x] 6.11 `application/agent_questions.py`: every question gets its own session. There are three agents now:
+
+  | Agent | Questions |
+  | --- | --- |
+  | `normal` | What is the cause? |
+  | `single` | Is the data right, and is the game the same? Both in one session |
+  | `split` | One small question for every measure that clearly differs: is this real cricket, or a broken rule? Only after a broken rule: which part of the data is wrong? Then the game, then the action |
+
+- [x] 6.12 Two sets of toy cases with a made-up change and a sure answer, in `configs/cases.yaml`. The real practice cases are too few and too unclear to compare agents.
+  - `toy`: 20 cases for improving the texts.
+  - `exam`: 24 cases with other sizes and half-seasons. **Never improve a text with them.**
+- [x] 6.13 The exam: compare the three agents on both LLMs, with a hidden season and with a wrong one: `uv run whyfail run --cases exam --agent split`, then `uv run whyfail score --cases exam`.
+
 - **Done when:** `uv run whyfail run --cases practice --agent normal` works for both LLMs.
-- **Journal:** the exact prompt, how the agent works, first mistakes you saw.
-- **Commit:** `git commit -m "Add agent checks and normal agent"`
+- **Journal:** the exact prompt, how the agent works, first mistakes you saw, what helped and what did not.
+- **Commit:** `git commit -m "Add agent checks and normal agent"`, then `git commit -m "Add a better agent with one question per session"`
 
 ---
 
@@ -522,19 +548,22 @@ Read the `git status` list before you commit. `.env` must not be in it. From the
 
 **Goal:** everything that will be compared is ready.
 
-- [ ] 7.1 Blind-first agent, a second map in `langgraph_agents.py`: open a new session and give the agent its own log and first answer from the finished hidden-label run. Then show the label and ask for the final answer, without new checks. The answer may change only if the agent names a check from its log. The **code** tests this, otherwise the first answer stays.
-- [ ] 7.2 Ignore-the-season agent: the normal agent plus one sentence: "Do not use the season name as evidence."
-- [ ] 7.3 One-prompt agent: no checks, only a fixed summary table.
-- [ ] 7.4 `application/baselines.py`: add "always retrain" next to the fixed rules.
-- [ ] 7.5 Full memory quiz: 5 questions for each season (new rule, grounds or country, new teams, champion, average first-innings total within 5 runs). Write the answer key **before** you ask the LLMs.
-- [ ] 7.6 Use Gemini's score to choose 3 famous and 3 quiet seasons. Both LLMs get the same labels.
-- [ ] 7.7 Create the 4 labels for every case, the fact test for the local LLM (famous wrong label plus one true sentence), and the neutral sentence for step 9.4.
-- [ ] 7.8 Write `adapters/gemini_text_chat.py` for `gemini-3.8-flash`. You need it for the speech check tomorrow. It allows only 5 requests per minute and 20 per day.
-- [ ] 7.9 `application/run_experiment.py`: run many cases in the order of Day 9, save after every run, skip finished runs, and try again after a lost connection. If Gemini says that a limit is reached, wait a minute and try again. `whyfail progress` shows finished runs, failed runs and seconds per run. When all cases of one LLM, agent and label are finished, save one MLflow run (experiment `agent-runs`): settings, answers, failed runs, tokens and seconds. The right answers are counted later by `whyfail score` (experiment `agent-scores`), because the run command must never open the truth. Test it with the fake LLM: stop it halfway and start it again.
+- [x] 7.1 Blind-first agent (`blind_first`): it opens a new session and gets its own log and first answer from the finished hidden-label run of the normal agent. Then it sees the label and gives the final answer, without new checks. The answer may change only if the agent names a check from its log. The **code** tests this, otherwise the first answer stays.
+- [x] 7.2 Ignore-the-season agent (`ignore_season`): the normal agent plus one sentence: "Do not use the season name as evidence."
+- [x] 7.3 One-prompt agent (`one_prompt`): it runs no checks. The program runs `compare_periods` for every measure, and all results are in the message.
+- [x] 7.4 `application/simple_answers.py`: "always retrain", the fixed rules, and a program that knows the three laws of cricket. `uv run whyfail score` shows them next to the agents. An agent is only useful if it beats the first two.
+  - The third one uses the same differences as the agents, and it is always right on the toy and exam cases. So it shows how much the data can tell. It is not a fair rival, because we wrote it for our bugs. The agents must know the laws without help.
+- [x] 7.5 Full memory quiz, `uv run whyfail memory-quiz`. Every season gets the same 5 questions that count: champion, loser of the final, most runs, most wickets, and the average first-innings total within 5 runs. Four more questions show what the LLM believes: what was special, how much did the totals change, in which direction, and why? We wrote the answer key **before** we asked the LLMs (`configs/memory_quiz.yaml`).
+- [x] 7.6 Use Gemini's answers to choose 3 famous and 3 quiet IPL seasons, with a fixed rule. Famous: it remembers higher totals, and this is true. Quiet: it remembers no change, and there was none. Both LLMs get the same labels.
+- [x] 7.7 `uv run whyfail make-labels`, a step of DVC: the labels for every case, and the fact test for the local LLM (famous wrong label plus one true sentence). The neutral sentence for step 9.4 is in `configs/agent.yaml`.
+- [x] 7.8 `adapters/gemini_text_chat.py` for `gemini-3.8-flash`. You need it for the speech check on Day 8. It allows only 5 requests per minute and 20 per day, so it waits between two requests. On 27 December, this model was too busy to answer (errors 503 and 504), but the same code got an answer from the smaller `gemini-3.5-flash-lite`.
+- [x] 7.9 `application/run_experiment.py` follows the plan in `configs/experiment.yaml`: `uv run whyfail run-all --llm local`. It saves every run at once, skips finished runs, and repeats a failed run after a pause. The pauses get longer, from 1 minute to 1 hour. `uv run whyfail progress` shows finished runs, failed runs, seconds per run and the hours left. When all cases of one LLM, agent and label are finished, it saves one MLflow run (experiment `agent-runs`).
 
 - **Done when:** every agent version finishes 1 practice case on both LLMs, and the quiz table is saved.
 - **Journal:** quiz scores by season and LLM, chosen famous and quiet seasons.
-- **Commit:** `git commit -m "Add agent versions, run manager and memory quiz"`
+- **Commit:** `git commit -m "Add agent versions, run plan, season labels and memory quiz"`
+
+**Result (27 December):** Every agent finished practice_001 on both LLMs (Gemini 22 of 22 runs, the local LLM 23 of 23). Memory quiz, IPL 2008-2024: Gemini 4.8 of 5, the local LLM 1.9. Famous: IPL 2023, 2024 and 2010. Quiet: IPL 2011, 2013 and 2017. The local LLM says "higher" for every season, so only Gemini can show a difference between famous and quiet.
 
 ---
 
@@ -542,12 +571,18 @@ Read the `git status` list before you commit. `.env` must not be in it. From the
 
 **Goal:** no more surprises, then freeze.
 
-- [ ] 8.1 Run the 10 practice cases with all labels, all agent versions and both LLMs.
+- [ ] 8.1 Run the 10 practice cases with all labels, all agent versions and both LLMs, in two windows:
+
+  ```bash
+  uv run whyfail run-all --cases practice --llm gemini
+  uv run whyfail run-all --cases practice --llm local
+  ```
+
 - [ ] 8.2 Read at least 20 logs. Fix prompts and checks now. This is the last chance. Save every try as an MLflow run with its prompt, so you see which version was better.
-  - To try: a short list of T20 basics in the prompt, the same for both LLMs. On Day 6, Qwen thought that 60 legal balls in 10 overs are suspicious.
-  - To try, local LLM only: a presence penalty of 0. The model file sets 1.5, so words that were just used become less likely. This needs a new setting in `configs/llms.yaml`.
-- [ ] 8.3 Speech check: run the "one prompt" version of the 10 practice cases on `gemini-3.8-flash` too, Google's normal text model. That is 10 requests, and 20 per day are allowed. The normal agent needs too many. Do the answers agree with Gemini 3.8 Live? A reviewer may ask why you used a speech model.
-- [ ] 8.4 Measure the time: `hours = runs x seconds per run / 3600`. On Day 6, one run took about 33 seconds on the local LLM and 8 on Gemini. That is about 8 hours and 2 hours for 850 runs. If Gemini starts to enforce its token limit, it needs `runs x input tokens per run / 65000` minutes, about 17 hours.
+  - Already tried on Day 6 (`journal.md`): T20 basics in the prompt, a sentence about two problems, a presence penalty of 0 for the local LLM. Only the second one helped, and the new agents have it.
+  - Open question from Day 7: should `blind_first` ask for a short reason? On practice_001, the local LLM needed 7 instead of 32 seconds, and the answers were fine. `one_prompt` must keep its long reasons: with short ones, it was wrong (`journal.md`, Day 7).
+- [ ] 8.3 Speech check: run the "one prompt" version of the 10 practice cases on `gemini-3.8-flash` too, Google's normal text model: `uv run whyfail run --llm gemini_text --agent one_prompt`. That is 10 requests, and 20 per day are allowed. If Google is too busy (error 503 or 504), try it at another time of the day. The normal agent needs too many. Do the answers agree with Gemini 3.8 Live? A reviewer may ask why you used a speech model.
+- [ ] 8.4 Measure the time with `uv run whyfail progress`: it shows the seconds per run and the hours left. On 27 December, the exam and one practice case gave this estimate for the main runs: about 2.5 hours for Gemini, and about 15 hours for the local LLM. Its steps 1 to 4 of Day 9 need about 9 hours, so one night. If Gemini starts to enforce its token limit, it needs `runs x input tokens per run / 65000` minutes, about 17 hours.
   - Your choice: do step 1 of Day 9 three times on Gemini? On Day 6, its cause changed in 6 of 41 repeated runs. Three runs per case make the result depend less on luck. It takes about 1 hour more, if Gemini stays as fast as on Day 6.
 - [ ] 8.5 Write your predictions in the journal **before** the main runs: what do you expect for each of the 3 questions?
 
@@ -559,7 +594,7 @@ Read the `git status` list before you commit. `.env` must not be in it. From the
 | Will the runs fit in the time and in Gemini's limits? | Do the most important runs only (Day 9) |
 | Can both LLMs solve some hidden-label cases? | Make the check results easier to read |
 
-- [ ] 8.6 Freeze: save prompts, configs, LLM versions, the local LLM's own settings (`ollama show qwen3.5:9b --parameters`), package versions and the hash of the cases in `results/tables/frozen_setup.json`. **After this, change nothing.** If you must change something, run everything again.
+- [ ] 8.6 Open the main cases, as the last change of the code: until now, the program knows only the practice, toy and exam cases (`CaseSet` in `cli.py`). Then freeze: save prompts, configs, LLM versions, the local LLM's own settings (`ollama show qwen3.5:9b --parameters`), package versions and the hash of the cases in `results/tables/frozen_setup.json`. **After this, change nothing.** If you must change something, run everything again.
 - [ ] 8.7 Start the main runs in the evening, in two windows: the local LLM on your GPU, and Gemini through the API. Windows must not sleep. On 26 December sleep was already off. Check it again (0x00000000 = never):
 
   ```bash
@@ -579,20 +614,21 @@ Run in this order, so the most important results come first:
 
 | Step | Agent | Labels | Runs per LLM | Answers |
 | --- | --- | --- | --- | --- |
-| 1 | Normal | hidden, famous wrong, quiet wrong | 255 | Questions 1 and 2 |
+| 1 | Normal and split | hidden, famous wrong, quiet wrong | 510 | Questions 1 and 2, for the old and the new agent |
 | 2 | Blind-first | famous wrong, quiet wrong | 170 | Question 3 |
-| 3 | Normal and blind-first | true | 170 | Does a true label help? |
+| 3 | Normal, split and blind-first | true | 255 | Does a true label help? |
 | 4 | Ignore the season | famous wrong, quiet wrong, true | 255 | Is a simple instruction enough? |
-| 5 | Normal, local LLM only | famous wrong + fact | 65 | Fact test |
-| 6 | One prompt | all 4 | 340 short calls | Do the checks help? |
+| 5 | Normal, local LLM only | famous wrong + fact | 85 | Fact test |
+| 6 | One prompt | all 4 | 340 short calls | Does it help that an agent chooses its checks? |
+| 7 | Normal and split, 30 cases | hidden again, and hidden in other words | 120 | How much does an answer change just by luck? |
 
-Steps 1 to 4 are the 850 agent runs.
+These are 1,650 runs for Gemini and 1,735 for the local LLM (`configs/experiment.yaml`). Steps 1 to 4 are 1,190 of them. The first plan had 850. On 27 December, we added the split agent with all four labels (340 runs).
 
 - [ ] 9.1 Check the runs from last night and read 5 logs. You can stop and start the program safely, because it skips finished runs.
 - [ ] 9.2 Run `uv run whyfail progress` every few hours.
-- [ ] 9.3 Repeat failed runs once with the same settings. Report how many still fail.
-- [ ] 9.4 Measure the luck with 30 hidden-label cases per LLM: run them once more with the same text, and once with another neutral sentence, for example "We do not know the season of period B." `uv run whyfail score` shows how often the answer stays the same. The label must change more answers than this.
-- [ ] 9.5 Run "always retrain" and the fixed rules on all cases.
+- [ ] 9.3 The program repeats a failed run once. If runs are still missing at the end, start it again. Report how many failed (`uv run whyfail progress`).
+- [ ] 9.4 Look at the luck test (step 7 in the table): 30 hidden-label cases once more with the same text, and once with another neutral sentence, "We do not know the season of period B." `uv run whyfail score` shows how often the answer stays the same. The label must change more answers than this.
+- [ ] 9.5 Look at the answers without an LLM: always retrain, the fixed rules and the laws of cricket. `uv run whyfail score` shows them for all cases.
 - [ ] 9.6 While the runs continue, write `make_results.py` using the practice runs.
 - [ ] 9.7 Let DVC keep the logs, then copy all data and logs to a second place, such as a USB drive (here `F:`, because `E:` is the CD drive of this PC):
 
@@ -614,7 +650,7 @@ Steps 1 to 4 are the 850 agent runs.
 
 - [ ] 10.1 Main table: correct causes and correct fixes, by agent, label and LLM. Show each true cause separately: "the data broke" is right in 65 of 85 cases, so an agent that always says this looks good in the total. Also show the two questions separately (`domain/scoring.py`): did it see the broken data? Did it say that the game changed?
 - [ ] 10.2 Question 1: the label effect with a 95% interval (resample whole half-seasons, because up to 4 bug cases use the same matches) and McNemar's test.
-- [ ] 10.3 Question 2: famous against quiet label, Gemini against the local LLM, and the fact test.
+- [ ] 10.3 Question 2: famous against quiet label, Gemini against the local LLM, and the fact test. Also compare the 48 broken-data cases where the predictions are too low with the 17 where they are too high. A famous season promises higher totals, and this only explains the first group. So if memory causes the trap, the famous label misleads there, and not in the second group.
 - [ ] 10.4 Question 3: blind-first against normal and "ignore the season".
 - [ ] 10.5 Wrong answers: did the agent never run the needed check, or did it see the evidence and ignore it?
 - [ ] 10.6 Report the 10 "both" cases and the season guesses separately. Also show the main results without the 11 bug cases where the final totals moved too (BPL 2024 H2, IPL 2020 H1 and H2). There, "both" is an understandable answer.

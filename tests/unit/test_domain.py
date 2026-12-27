@@ -2,39 +2,7 @@ import pytest
 
 from whyfail.domain.cases import Truth
 from whyfail.domain.causes import Action, Bug, Cause, FaultyPart
-from whyfail.domain.diagnosis import Diagnosis
 from whyfail.domain.labels import Label, LabelKind
-
-GOOD_ANSWER = {
-    "cause": "data_broke",
-    "faulty_part": "balls",
-    "action": "repair",
-    "evidence": [2, 5.0],
-}
-
-
-def test_answer_is_read_from_a_function_call():
-    assert Diagnosis.from_arguments(GOOD_ANSWER) == Diagnosis(
-        Cause.DATA_BROKE, FaultyPart.BALLS, Action.REPAIR, (2, 5)
-    )
-
-
-@pytest.mark.parametrize(
-    ("name", "value"),
-    [
-        ("cause", "bad luck"),
-        ("cause", None),
-        ("faulty_part", "Venue_07"),
-        ("action", "repair the data"),
-        ("evidence", "check 2"),
-        ("evidence", [1.5]),
-        ("evidence", [True]),
-        ("evidence", None),
-    ],
-)
-def test_wrong_answers_are_refused_with_a_clear_message(name, value):
-    with pytest.raises(ValueError, match=name):
-        Diagnosis.from_arguments({**GOOD_ANSWER, name: value})
 
 
 @pytest.mark.parametrize(
@@ -63,7 +31,14 @@ def test_impossible_truths_are_refused(cause, part):
 
 
 def test_every_bug_breaks_one_part():
-    assert [bug.faulty_part for bug in Bug] == ["balls", "balls", "runs", "wickets"]
+    parts = ["number_of_balls", "number_of_balls", "runs", "wickets"]
+    assert [bug.faulty_part for bug in Bug] == parts
+
+
+def test_the_old_name_of_a_faulty_part_can_still_be_read():
+    assert FaultyPart("balls") is FaultyPart.BALLS
+    with pytest.raises(ValueError):
+        FaultyPart("players")
 
 
 def test_labels():

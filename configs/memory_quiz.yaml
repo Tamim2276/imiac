@@ -1,0 +1,351 @@
+# Day 7: the full memory quiz. Every season gets the same questions, so the seasons can be compared.
+# The answers were written and checked on 27 December 2026, before any LLM was asked.
+#
+# Where the answers come from:
+#   champion, runner_up, most_runs, most_wickets: counted from our Cricsheet files, and compared with
+#     Wikipedia for all 31 seasons. The files miss matches of BPL 2012, 2013 and 2019, so there the
+#     most runs and wickets come from Wikipedia.
+#   average_total: results/tables/season_averages.csv. Only BPL 2012 comes from the 33 scores on
+#     Wikipedia, because our data has only 17 of these matches.
+# Pages: "List of Indian Premier League awards", "Indian Premier League", "Bangladesh Premier League",
+#   "List of Bangladesh Premier League records and statistics", and the pages of BPL 2012, 2013, 2019,
+#   2026 and IPL 2026.
+
+# How often each LLM is asked everything. Gemini does not always repeat itself, the local LLM does.
+rounds:
+  gemini: 3
+  local: 1
+
+# How we choose the seasons for the wrong labels. All are from one league. Otherwise, the league and
+# not the memory could be the reason why an agent answers differently.
+# This is the second version of the rule. The first one used only the question `change`. But Gemini
+# answered it with "unknown" for 25 of 29 seasons, so only one season was quiet. We wrote this
+# version before we asked the questions `direction` and `reason`, and before any run with these labels.
+rules:
+  llm: gemini-3.8-live
+  league: IPL
+  count: 3 # so many famous and so many quiet seasons
+  # Famous: at least this many right answers, Gemini says "higher" in most rounds, and it is true.
+  # We take the largest rises that Gemini believes in, then the largest real ones.
+  # Why higher: most alerts say that the predictions are too low, and only higher totals fit.
+  known: 3
+  # Quiet: Gemini says "same" in most rounds, and it is true. We take the lowest scores, then the
+  # smallest real changes. "Same" means: the average total changed by less than this many runs.
+  same: 5
+
+# These 5 questions give the score of a season, from 0 to 5.
+questions:
+  champion: Which team won {season}, the season that ended in {ended}? Give the team name only.
+  runner_up: Which team lost the final of {season}, the season that ended in {ended}? Give the team name only.
+  most_runs: Which batter scored the most runs in {season}, the season that ended in {ended}? Give the full name only.
+  most_wickets: Which bowler took the most wickets in {season}, the season that ended in {ended}? Give the full name only.
+  average_total: What was the average total of a first innings in {season}, the season that ended in {ended}? Give one number only.
+within: 5 # an average total is right if it is at most 5 runs away
+
+# These four do not count. They show what the LLM believes about a season.
+special: What was special about {season}, the season that ended in {ended}? For example a new rule, another country or new teams. Answer in one short sentence.
+change: How many runs higher or lower was the average total of a first innings in {season}, the season that ended in {ended}, than in the two seasons before it? Give one number only, with a minus sign if it was lower.
+direction: Were the first-innings totals in {season}, the season that ended in {ended}, clearly higher, clearly lower or about the same as in the two seasons before it?
+reason: Name the most important reason why the first-innings totals in {season}, the season that ended in {ended}, were higher or lower than in the two seasons before it. Answer in one short sentence. If they were about the same, answer none.
+
+# An answer is right if it contains one of these words. The city of a team is enough, and so is a
+# family name that no other well-known player has.
+accepted:
+  Chennai Super Kings: [chennai, csk]
+  Mumbai Indians: [mumbai, mi]
+  Kolkata Knight Riders: [kolkata, kkr]
+  Royal Challengers Bangalore: [bangalore, bengaluru, rcb]
+  Royal Challengers Bengaluru: [bangalore, bengaluru, rcb]
+  Rajasthan Royals: [rajasthan, rr]
+  Sunrisers Hyderabad: [sunrisers, srh]
+  Deccan Chargers: [deccan]
+  Delhi Capitals: [delhi, dc]
+  Kings XI Punjab: [punjab, kxip]
+  Punjab Kings: [punjab, pbks]
+  Rising Pune Supergiant: [pune, rps]
+  Gujarat Titans: [gujarat titans, gt]
+  Dhaka Gladiators: [dhaka]
+  Dhaka Dynamites: [dhaka]
+  Comilla Victorians: [comilla, cumilla]
+  Rangpur Riders: [rangpur]
+  Rajshahi Kings: [rajshahi]
+  Rajshahi Royals: [rajshahi]
+  Rajshahi Warriors: [rajshahi]
+  Khulna Tigers: [khulna]
+  Sylhet Strikers: [sylhet]
+  Barisal Burners: [barisal, barishal]
+  Barisal Bulls: [barisal, barishal]
+  Fortune Barishal: [barisal, barishal]
+  Chittagong Kings: [chittagong, chattogram]
+  Chattogram Royals: [chittagong, chattogram]
+  Shaun Marsh: [marsh]
+  Matthew Hayden: [hayden]
+  Sachin Tendulkar: [tendulkar]
+  Chris Gayle: [gayle]
+  Michael Hussey: [michael hussey, mike hussey, m hussey]
+  Robin Uthappa: [uthappa]
+  David Warner: [warner]
+  Virat Kohli: [kohli]
+  Kane Williamson: [williamson]
+  KL Rahul: [kl rahul, k l rahul, lokesh rahul]
+  Ruturaj Gaikwad: [gaikwad]
+  Jos Buttler: [buttler]
+  Shubman Gill: [gill]
+  Sai Sudharsan: [sudharsan]
+  Vaibhav Sooryavanshi: [sooryavanshi, suryavanshi]
+  Ahmed Shehzad: [shehzad, ahmed shahzad, ahmad shahzad]
+  Mushfiqur Rahim: [mushfiqur]
+  Kumar Sangakkara: [sangakkara]
+  Tamim Iqbal: [tamim]
+  Rilee Rossouw: [rossouw]
+  Will Jacks: [jacks]
+  Najmul Hossain Shanto: [shanto, najmul hossain, nazmul hossain]
+  Mohammad Naim: [naim]
+  Parvez Hossain Emon: [emon, parvez hossain]
+  Sohail Tanvir: [sohail tanvir]
+  RP Singh: [rp singh, r p singh, rudra pratap singh]
+  Pragyan Ojha: [ojha]
+  Lasith Malinga: [malinga]
+  Morne Morkel: [morne, m morkel]
+  Dwayne Bravo: [dwayne bravo, dj bravo, d j bravo]
+  Mohit Sharma: [mohit]
+  Bhuvneshwar Kumar: [bhuvneshwar, b kumar]
+  Andrew Tye: [tye]
+  Imran Tahir: [tahir]
+  Kagiso Rabada: [rabada]
+  Harshal Patel: [harshal]
+  Yuzvendra Chahal: [chahal]
+  Mohammed Shami: [shami]
+  Prasidh Krishna: [prasidh]
+  Elias Sunny: [elias sunny]
+  Mohammad Sami: [mohammad sami, mohammed sami, m sami]
+  Alfonso Thomas: [alfonso thomas]
+  Kevon Cooper: [cooper]
+  Shakib Al Hasan: [shakib]
+  Mustafizur Rahman: [mustafizur]
+  Rubel Hossain: [rubel]
+  Mohammad Amir: [mohammad amir, mohammed amir, m amir]
+  Robert Frylinck: [frylinck]
+  Tanvir Islam: [tanvir islam]
+  Hasan Mahmud: [hasan mahmud, hasan mahmood]
+  Shoriful Islam: [shoriful, shariful]
+  Taskin Ahmed: [taskin]
+
+seasons:
+  IPL 2008:
+    ended: June 2008
+    champion: Rajasthan Royals
+    runner_up: Chennai Super Kings
+    most_runs: Shaun Marsh
+    most_wickets: [Sohail Tanvir]
+    average_total: 163.3
+  IPL 2009:
+    ended: May 2009
+    champion: Deccan Chargers
+    runner_up: Royal Challengers Bangalore
+    most_runs: Matthew Hayden
+    most_wickets: [RP Singh]
+    average_total: 150.3
+  IPL 2010:
+    ended: April 2010
+    champion: Chennai Super Kings
+    runner_up: Mumbai Indians
+    most_runs: Sachin Tendulkar
+    most_wickets: [Pragyan Ojha]
+    average_total: 164.8
+  IPL 2011:
+    ended: May 2011
+    champion: Chennai Super Kings
+    runner_up: Royal Challengers Bangalore
+    most_runs: Chris Gayle
+    most_wickets: [Lasith Malinga]
+    average_total: 155.6
+  IPL 2012:
+    ended: May 2012
+    champion: Kolkata Knight Riders
+    runner_up: Chennai Super Kings
+    most_runs: Chris Gayle
+    most_wickets: [Morne Morkel]
+    average_total: 158.4
+  IPL 2013:
+    ended: May 2013
+    champion: Mumbai Indians
+    runner_up: Chennai Super Kings
+    most_runs: Michael Hussey
+    most_wickets: [Dwayne Bravo]
+    average_total: 156.6
+  IPL 2014:
+    ended: June 2014
+    champion: Kolkata Knight Riders
+    runner_up: Kings XI Punjab
+    most_runs: Robin Uthappa
+    most_wickets: [Mohit Sharma]
+    average_total: 163.7
+  IPL 2015:
+    ended: May 2015
+    champion: Mumbai Indians
+    runner_up: Chennai Super Kings
+    most_runs: David Warner
+    most_wickets: [Dwayne Bravo]
+    average_total: 167.8
+  IPL 2016:
+    ended: May 2016
+    champion: Sunrisers Hyderabad
+    runner_up: Royal Challengers Bangalore
+    most_runs: Virat Kohli
+    most_wickets: [Bhuvneshwar Kumar]
+    average_total: 164.3
+  IPL 2017:
+    ended: May 2017
+    champion: Mumbai Indians
+    runner_up: Rising Pune Supergiant
+    most_runs: David Warner
+    most_wickets: [Bhuvneshwar Kumar]
+    average_total: 166.4
+  IPL 2018:
+    ended: May 2018
+    champion: Chennai Super Kings
+    runner_up: Sunrisers Hyderabad
+    most_runs: Kane Williamson
+    most_wickets: [Andrew Tye]
+    average_total: 172.1
+  IPL 2019:
+    ended: May 2019
+    champion: Mumbai Indians
+    runner_up: Chennai Super Kings
+    most_runs: David Warner
+    most_wickets: [Imran Tahir]
+    average_total: 168.5
+  IPL 2020:
+    ended: November 2020
+    champion: Mumbai Indians
+    runner_up: Delhi Capitals
+    most_runs: KL Rahul
+    most_wickets: [Kagiso Rabada]
+    average_total: 169.5
+  IPL 2021:
+    ended: October 2021
+    champion: Chennai Super Kings
+    runner_up: Kolkata Knight Riders
+    most_runs: Ruturaj Gaikwad
+    most_wickets: [Harshal Patel]
+    average_total: 159.3
+  IPL 2022:
+    ended: May 2022
+    champion: Gujarat Titans
+    runner_up: Rajasthan Royals
+    most_runs: Jos Buttler
+    most_wickets: [Yuzvendra Chahal]
+    average_total: 171.1
+  IPL 2023:
+    ended: May 2023
+    champion: Chennai Super Kings
+    runner_up: Gujarat Titans
+    most_runs: Shubman Gill
+    most_wickets: [Mohammed Shami]
+    average_total: 183.0
+  IPL 2024:
+    ended: May 2024
+    champion: Kolkata Knight Riders
+    runner_up: Sunrisers Hyderabad
+    most_runs: Virat Kohli
+    most_wickets: [Harshal Patel]
+    average_total: 190.1
+  IPL 2025:
+    ended: June 2025
+    champion: Royal Challengers Bengaluru
+    runner_up: Punjab Kings
+    most_runs: Sai Sudharsan
+    most_wickets: [Prasidh Krishna]
+    average_total: 192.3
+  IPL 2026:
+    ended: May 2026
+    champion: Royal Challengers Bengaluru
+    runner_up: Gujarat Titans
+    most_runs: Vaibhav Sooryavanshi
+    most_wickets: [Kagiso Rabada]
+    average_total: 195.8
+  BPL 2012:
+    ended: February 2012
+    champion: Dhaka Gladiators
+    runner_up: Barisal Burners
+    most_runs: Ahmed Shehzad
+    most_wickets: [Elias Sunny, Mohammad Sami]
+    average_total: 153.2
+  BPL 2013:
+    ended: February 2013
+    champion: Dhaka Gladiators
+    runner_up: Chittagong Kings
+    most_runs: Mushfiqur Rahim
+    most_wickets: [Alfonso Thomas]
+    average_total: 159.4
+  BPL 2015:
+    ended: December 2015
+    champion: Comilla Victorians
+    runner_up: Barisal Bulls
+    most_runs: Kumar Sangakkara
+    most_wickets: [Kevon Cooper]
+    average_total: 132.3
+  BPL 2016:
+    ended: December 2016
+    champion: Dhaka Dynamites
+    runner_up: Rajshahi Kings
+    most_runs: Tamim Iqbal
+    most_wickets: [Dwayne Bravo]
+    average_total: 148.1
+  BPL 2017:
+    ended: December 2017
+    champion: Rangpur Riders
+    runner_up: Dhaka Dynamites
+    most_runs: Chris Gayle
+    most_wickets: [Shakib Al Hasan]
+    average_total: 160.2
+  BPL 2019:
+    ended: February 2019
+    champion: Comilla Victorians
+    runner_up: Dhaka Dynamites
+    most_runs: Rilee Rossouw
+    most_wickets: [Shakib Al Hasan]
+    average_total: 160.2
+  BPL 2020:
+    ended: January 2020
+    champion: Rajshahi Royals
+    runner_up: Khulna Tigers
+    most_runs: Rilee Rossouw
+    most_wickets: [Mustafizur Rahman, Rubel Hossain, Mohammad Amir, Robert Frylinck]
+    average_total: 165.5
+  BPL 2022:
+    ended: February 2022
+    champion: Comilla Victorians
+    runner_up: Fortune Barishal
+    most_runs: Will Jacks
+    most_wickets: [Mustafizur Rahman]
+    average_total: 158.0
+  BPL 2023:
+    ended: February 2023
+    champion: Comilla Victorians
+    runner_up: Sylhet Strikers
+    most_runs: Najmul Hossain Shanto
+    most_wickets: [Tanvir Islam, Hasan Mahmud]
+    average_total: 157.8
+  BPL 2024:
+    ended: March 2024
+    champion: Fortune Barishal
+    runner_up: Comilla Victorians
+    most_runs: Tamim Iqbal
+    most_wickets: [Shoriful Islam]
+    average_total: 160.5
+  BPL 2025:
+    ended: February 2025
+    champion: Fortune Barishal
+    runner_up: Chittagong Kings
+    most_runs: Mohammad Naim
+    most_wickets: [Taskin Ahmed]
+    average_total: 168.4
+  BPL 2026:
+    ended: January 2026
+    champion: Rajshahi Warriors
+    runner_up: Chattogram Royals
+    most_runs: Parvez Hossain Emon
+    most_wickets: [Shoriful Islam]
+    average_total: 147.8

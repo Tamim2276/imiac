@@ -33,12 +33,14 @@ Notes for writing the paper. Add to it after every finished piece of work.
 | Fixed rules (no LLM) on the pairs | Solve 3 of 5. An over must have 6 legal balls, and this finds missing and repeated balls. No rule finds lost runs or repeated wickets. No rule breaks on a real change | `results/tables/pairs.csv` |
 | Fixed rules on clean data | Quiet in all 31 clean seasons (first 10 overs, limit 1%) | `uv run pytest tests/integration/test_real_data.py` |
 | Half-seasons | 34 half-seasons that the old models did not learn from. The old model is clearly too low or too high in 10 (9 IPL, 1 BPL), normal in 19 (11 IPL, 8 BPL), and 5 are unclear | `results/tables/half_seasons.csv` |
-| Test cases | 85: 10 "the game changed", 65 "the data broke" (37 IPL and 28 BPL), 10 "both". Plus 10 practice cases. 3 cases were rejected | `uv run dvc repro`, `results/tables/cases.csv` and `rejected_cases.csv` |
+| Test cases | 85: 10 "the game changed", 65 "the data broke" (37 IPL and 28 BPL), 10 "both". 3 cases were rejected | `uv run dvc repro`, `results/tables/cases.csv` and `rejected_cases.csv` |
+| Practice cases | 54, from the 5 unclear half-seasons, which no main case uses. 10 are real. 44 are **toy data**: the change of the game is made up, so every answer is sure. We improved the texts of the agents with 20 of them. The other 24 are the exam, 8 for each cause | `configs/cases.yaml`, `uv run pytest tests/integration/test_cases.py` |
 | The alerts of both causes look the same | "The game changed": direction between -20.2 and 11.3 runs, average error 22.2. "The data broke": direction between -21.0 and 11.6, average error 20.0 to 23.0 for the 4 bugs | `results/tables/cases.csv` |
 | The right fix works | In all 85 cases. In the 10 changed half-seasons, retraining on clean data lowers the average error from 22.2 to 16.9 runs | `results/tables/cases.csv` |
 | Cost of the wrong fix, real matches | The data is broken, but we retrain. The average error on clean matches rises from 16.6 to 25.2 runs (missing balls), 23.1 (lost runs) and 21.1 (repeated balls), and from 16.8 to 18.6 (repeated wickets) | `results/tables/cases.csv` |
 | Two problems hide each other, real matches | Second half of IPL 2021, played in the UAE: the old model is 10.1 runs too high, average error 18.7. With 21% lost runs on top, the direction is -1.0 and the average error 14.9, so everything looks normal. After the right repair, the error **rises** to 18.7. Only repair and retraining together help (14.3) | `data/cases/truth.csv` (built by `uv run dvc repro`) |
-| Clue of every bug | Every bug breaks a law of cricket. Example: batters change ends only after a run. In clean data, they do it without a run less than 0.03 times per match (average of a case). With lost runs, it is more than 10 times as often | `uv run pytest tests/integration/test_cases.py` |
+| Clue of every bug | Every bug breaks a law of cricket, and one measure shows it directly. The limits in all 139 cases, averages of a match: legal balls 59.9 to 60.1 in clean data, below 58 with missing balls, above 62 with repeated balls. End changes without a run: below 0.03 in clean data, above 0.3 with lost runs. The same batter after a wicket: at most 0.13 in clean data, above 0.3 with repeated wickets | `uv run pytest tests/integration/test_cases.py` |
+| A real change breaks no law of cricket | We compared every season with all later ones of the same league, 237 pairs. The runs after 10 overs clearly differ in 103 pairs. The legal balls and the end changes without a run differ in none. A batter who stays after a wicket is rare but legal, because the partner can be run out. The average of a season is always below 0.15 per match | `uv run pytest tests/integration/test_real_data.py` |
 | Final totals of the normal half-seasons | In 3 of the 17 that we use, the totals moved clearly too, although the old model was still right: BPL 2024 H2 (+15.6 runs), IPL 2020 H1 (+12.0) and IPL 2020 H2 (-16.1). They belong to 11 of the 65 bug cases. In 3 of the 10 changed half-seasons, the totals did not move clearly | `uv run pytest tests/integration/test_cases.py` |
 | Nothing shows the season | No team, ground, player, league or date in the case files. All names are random codes, and every case gets new ones | `uv run pytest tests/integration/test_cases.py tests/unit/test_build_cases.py` |
 | Matching a bug to a change | Toy data: faster scoring gave an error of 19.3 runs, direction -17.5. Missing balls tuned to match: 19.3 runs, direction -17.4 | `proposal_v2/toy_simulation.py match` |
@@ -51,16 +53,31 @@ Notes for writing the paper. Add to it after every finished piece of work.
 | Local LLM of the study | `qwen3.5:9b`: 9.0 billion parameters, Q4_K_M (compressed to about 4 bits), Ollama ID 56671c2ab938, Ollama 0.40.25. It keeps its own presence penalty of 1.5: a word that was just used becomes less likely, also at temperature 0 | `ollama show`, `ollama list`, 26 Dec 2026 |
 | Cricket memory, short quiz | Gemini 3.8 Live: 10 of 10. Qwen 3.5 9B: 4 of 10. Same questions, no data shown | `uv run whyfail check-llm`, `results/tables/llm_check.csv` |
 | Memory mistakes of Qwen 3.5 9B | Said IPL 2009 and IPL 2020 were played in India. Called the new rule of 2023 "Super Sub" | `results/runs/llm_check/qwen3.5_9b.json` |
+| Cricket memory, full quiz | 5 questions about each of 31 seasons, no data shown. Gemini (3 rounds): 4.8 of 5 right for IPL 2008 to 2024, 3.7 for BPL 2012 to 2024, and 0 for the four seasons of 2025 and 2026, which are too new for its memory. Local LLM (1 round): 1.9 and 0.7 | `uv run whyfail memory-quiz`, `results/tables/memory_quiz.csv` |
+| What the LLMs believe about the totals | Gemini names the right direction (higher, lower or the same as in the two seasons before) in 12 of 18 IPL seasons, and in 5 of 11 BPL seasons. For BPL since 2016, it always says "higher". For IPL 2023 and 2024, it gives the Impact Player rule as the reason. The local LLM says "higher" for all 29 seasons, and never names the rule | `results/tables/memory_quiz.csv`, questions `direction` and `reason` |
+| Seasons for the wrong labels | Famous: IPL 2023, 2024 and 2010. Gemini says "higher", and it is true (+17.8, +13.0 and +8.0 runs). Quiet: IPL 2011, 2013 and 2017. It says "the same", and it is true (-2.0, -0.4 and +0.3). It knows all six well: 4 or 5 of 5 questions right | `configs/labels.yaml`, `uv run pytest tests/unit/test_settings_and_files.py` |
+| Exam of the agents, **toy data** | Right causes in 24 unseen cases, hidden season. New agent: Gemini 24, local LLM 22. Old agent: 13 and 9. Without an LLM: always retrain 8, the fixed rules 12, a program that knows the three laws of cricket 24 | `uv run whyfail score --cases exam` |
 | Function calls | Both LLMs: 20 of 20 tests right. Half of the tests copy a match code, a venue, a score and an error from a table | `results/tables/llm_check.csv` |
 | Same result twice | A second run of the LLM test gave the same scores for both LLMs. Qwen 3.5 9B even wrote the same number of tokens (1,984) | MLflow, experiment `llm-check`, 26 Dec 2026 |
-| How often an answer repeats | Practice cases, same text and settings. Gemini: the same cause in 35 of 41 repeated runs, the same action in 28, and never the same checks. Qwen repeats a run exactly after a fresh start of the model. Without it, Ollama reuses its work from earlier sessions, and tiny rounding differences can change the checks or the answer | `uv run whyfail score --every-run`, `uv run pytest -m real_llm`, Ollama's log |
+| How often an answer repeats | Practice cases, the normal agent, same text and settings. Gemini: the same cause in 35 of 41 repeated runs, the same action in 28, and never the same checks. Qwen repeats a run exactly after a fresh start of the model. Without it, Ollama reuses its work from earlier sessions, and tiny rounding differences can change the checks or the answer | `uv run whyfail score --every-run`, `uv run pytest -m real_llm`, Ollama's log |
 | Speed in short sessions | Gemini 0.6 seconds per reply, Qwen 3.5 9B 1.3 to 1.4 seconds (two runs). Real runs will be slower, because they are longer | `results/tables/llm_check.csv` (second run) |
 | Gemini limits, free tier | Gemini 3.8 Live: no limit on sessions per minute or per day, 65,000 input tokens per minute. Our busiest minute: 29 sessions and 20,210 tokens. Gemini 3.8 Flash: only 5 requests per minute and 20 per day | aistudio.google.com/rate-limit, 26 Dec 2026 |
-| The agent | LangGraph 1.3.6 connects 5 steps: read the alert, run checks, remind, close the case, guess the season. The LLM has 5 checks (at most 12 calls) and one function for the answer. Both LLMs get the same texts | `configs/agent.yaml`, `src/whyfail/application/agent_steps.py`, `uv.lock` |
+| The agents | LangGraph 1.3.6 connects 5 steps: ask a question in a new session, run checks, remind, close the session, guess the season. The LLM has 5 checks (at most 12 calls in one session) and one function for the answer. The agents differ only in their questions. `normal`: what is the cause? `single`: is the data right, and is the game the same? `split`: every question in its own session. Both LLMs get the same texts | `configs/agent.yaml`, `src/whyfail/application/agent_questions.py`, `uv.lock` |
 | Tools for repeatable work | DVC 3.68.0 keeps the version of the data and of every step. MLflow 3.19.0 records settings, scores and files of every run | `uv.lock`, `dvc.yaml` |
 | Local GPU, new model | `qwen3.5:9b` with 16,384 tokens of context runs 100% on the Arc B580 | `ollama ps`, 26 Dec 2026 |
 
 **Closest papers:** see Table 1 in `proposal_v2/proposal_v2.pdf`. Some were read only in part, so read them fully before citing them. Search again for new papers around 9 January.
+
+**Papers behind the new agent (Day 6).** We read only the abstracts on arXiv (27 Dec), so read the papers before citing them.
+
+| Paper | What the abstract says | What we did with it |
+| --- | --- | --- |
+| [Question Decomposition, 2307.11768](https://arxiv.org/abs/2307.11768) | Simpler sub-questions in separate contexts make the reasoning more faithful | One session for every question |
+| [Chain-of-Verification, 2309.11495](https://arxiv.org/abs/2309.11495) | Check questions are answered independently, so other answers cannot bias them | A small question sees only its own numbers |
+| [Take a Step Back, 2310.06117](https://arxiv.org/abs/2310.06117) | General concepts and principles first, then the details | The small question first asks for the rule of cricket |
+| [EviRCA, 2609.19825](https://arxiv.org/abs/2609.19825) | A fixed program extracts the evidence, and the LLM reasons over it: 41% to 44% right, against up to 15% before | The program finds the measures that differ, and the LLM judges them |
+| [OpenRCA 2.0, 2606.27154](https://arxiv.org/abs/2606.27154) | 11 strong LLMs find the exact set of causes in 20.7% of the cases on average | Two problems at once are hard, so we ask for each one |
+| [Free to Look, Free to Reason, 2610.35767](https://arxiv.org/abs/2610.35767) | **Against our idea:** simple agents without fixed steps are better than hand-made ones (65% to 77%, against 16% to 53%) | We keep `single` as a comparison: the same checks and the same texts about data, game and action, but in one session and without the small questions |
 
 ## 2. Decisions
 
@@ -116,6 +133,28 @@ Notes for writing the paper. Add to it after every finished piece of work.
 | 26 Dec | No fresh start of the local LLM before every run | It would make every single run repeatable, but 10 to 15 seconds more per run are about 3 hours for 850 runs. The comparison would not get better, because another label changes the text anyway |
 | 26 Dec | The prompt says that the model learned from matches before period A, and asks for the smallest action that solves the whole problem | Without this, "repair, then retrain" could be right for broken data too |
 | 26 Dec | The prompt explains every choice for the faulty part | Missing balls also lower the runs. So both "balls" and "runs" sounded right |
+| 26 Dec | Two questions instead of one: is the data right, and is the game the same? The program finds the cause from both answers | Asked for one cause, Gemini never answered "both" in 52 runs where it was right |
+| 26 Dec | The new agent (`split`) asks every question in its own session | The first problem cannot hide the second one any more. This helps the local LLM most |
+| 26 Dec | First, one small question for every measure that clearly differs. It names the numbers, but not the alert and not the season | An LLM that knows the season explains a broken rule away. Here it cannot use its memory |
+| 26 Dec | The small question has the choices "real cricket" and "broken rule", not "possible" and "impossible" | With "possible?", an LLM finds an excuse for almost every number, for example a run-out or rain |
+| 26 Dec | Only if a small question finds a broken rule, the agent looks for the wrong part of the data | Asked "which part is wrong?", the local LLM finds one in right data too |
+| 26 Dec | After wrong data, the agent sees only the final totals, and a sentence says that the alert means nothing now | All other numbers need the recorded balls. The local LLM used them anyway |
+| 26 Dec | The question about the game looks at the prediction error first, and then at the totals | The prediction knows the first 10 overs, so its error shows a change earlier. In 3 changed half-seasons, the totals did not move clearly |
+| 26 Dec | A new measure: the same batter faces the next ball after a wicket | Now every bug has one measure that shows it. Before, the agent had to compare wickets and batters |
+| 26 Dec | "Clearly differs" is a t-test with the spread of both periods together | With the spread of each period alone, a rare event that by luck never happens in period B was a clear difference |
+| 26 Dec | The evidence has names of measures, not numbers of checks | So we can see if the right clue is named. The normal agent keeps its numbers |
+| 26 Dec | The normal agent stays exactly as it was, and we compare it with the new one | It was built before we knew what helps. It shows the problem, and the new agent is our solution. It must not look worse or better because of our later ideas |
+| 26 Dec | 20 toy cases for improving the texts, and 24 other toy cases as an exam | The 10 real practice cases are too few, and some have no sure answer. We fixed the exam before any LLM saw it, and changed no text after it |
+| 27 Dec | The main runs compare the normal and the split agent, each with all four labels. `single` runs only in the exam | The old agent shows the problem, and the new one shows our solution. This adds 340 runs per LLM, and no main case was seen before this decision |
+| 27 Dec | The memory quiz asks the same 5 questions about every season. The plan wanted to ask about new rules, the country and new teams | For most seasons, the answer to these would be "none" or "India". So every quiet season would get easy points |
+| 27 Dec | Famous means: Gemini remembers higher totals, and it is true. Quiet means: it remembers no change, and there was none. The plan wanted to use only the score of the quiz | Gemini knows every IPL season until 2024 (4 or 5 of 5). So the score cannot separate them. Now both groups are known equally well, and differ only in the remembered change. A quiet label shows what any wrong label does, and a famous one adds the memory |
+| 27 Dec | This is the second version of the rule. We wrote it after the first quiz, but before the questions that it uses (`direction` and `reason`), and before any run with these labels | The first version asked for a number of runs. Gemini said "unknown" for 25 of 29 seasons, so only one season was quiet |
+| 27 Dec | All wrong labels are IPL seasons, also for the BPL cases | Otherwise, the league and not the memory could be the reason why an answer changes |
+| 27 Dec | The agents `ignore_season`, `blind_first` and `one_prompt` have the words and checks of the normal agent | So only one thing changes each time, and we know what makes the difference |
+| 27 Dec | The fact test uses all 85 cases, not only the 65 with broken data. The luck test uses the split agent, too | The program that runs the agents must not know which cases have broken data. And both main agents need to know how much luck there is |
+| 27 Dec | Compare the famous label in two groups of broken-data cases: 48 where the predictions are too low, and 17 where they are too high | Higher totals explain only the first group. So the second group is a control: there, the famous label should mislead no more than the quiet one. We decided this before any main run. A test counts the two groups (`tests/integration/test_cases.py`) |
+| 27 Dec | The words of `blind_first` and `one_prompt` do not ask for a short reason, and the limit for one reply of the local LLM stays at 1,024 tokens | The local LLM thinks in its reason. With a short one, `one_prompt` was fast but wrong. With more room, it went in circles. After a cut-off, it simply starts again |
+| 27 Dec | A program that knows the three laws of cricket is in the comparison, but not as a rival | It shows how much the data can tell. We wrote it for our bugs, so it would not find a new kind of fault |
 | 26 Dec | A session that is too long for the local LLM is an error | Ollama would silently cut off the beginning, and the answer would look normal |
 
 ## 3. Limits to mention in the paper
@@ -131,12 +170,20 @@ Notes for writing the paper. Add to it after every finished piece of work.
 - Codes hide the names, but not the number of teams, grounds and matches. A clever LLM may still guess the league. We ask it for its guess at the end.
 - In 3 normal half-seasons, the final totals moved too (Section 1). For their 11 bug cases, "both" is an understandable answer. We show the results with and without them.
 - An answer can change just by luck. On Gemini, 6 of 41 repeated practice runs gave another cause, and 13 gave another action. So one case proves nothing. Only many cases count, and the label must change more answers than luck does.
+- We improved the texts of the new agent on the practice and toy cases. So only the exam and the main cases show how good it is.
+- The split agent is more than an LLM. The program finds the measures that differ, asks the questions, and joins the answers. The LLM decides what the numbers mean.
+- We chose the measures for these 4 bugs. A program that knows which three measures are laws of cricket solves all toy and exam cases without an LLM (`tests/integration/test_cases.py`). The agents are not told this, they must know the laws. A new kind of fault may need another measure.
+- The split agent looks for wrong grounds or teams only if a rule of cricket is broken.
+- With broken data, only the final totals can show that the game changed, too. If they do not move clearly, no agent can find the second problem.
 - Gemini thinks a little before it replies, and we cannot switch this off. The local LLM does not think. So the two LLMs differ in this too.
 - LightGBM is not better than a linear model with 3 inputs (16.06 against 16.04 runs on old seasons).
 - The Impact Player rule started in 2023, but our data cannot prove that the rule caused the higher totals.
 - The toy simulation uses invented matches. It shows what can happen, not how often.
 - Two LLMs. They differ in size, training and memory, so a difference between them does not prove the reason.
-- The short quiz has only 10 questions. The full quiz on Day 7 gives better numbers.
+- We chose the famous and quiet seasons from Gemini's answers. The local LLM says "higher" for every season, so for it, both groups are the same. Only Gemini can show a difference between the two labels.
+- Two of the three famous seasons have the same reason (the Impact Player rule), so they are not independent examples.
+- `single` and `split` ask for a reason in one or two short sentences, and the normal agent does not. The local LLM thinks in its reason, so this can change its answers, too.
+- Gemini knows nothing about the seasons 2025 and 2026. For cases from these seasons, a true label can only bring a guess, not a memory.
 - Gemini 3.8 Live is a speech model, and Google may change it.
 
 ## 4. AI help to report
@@ -152,10 +199,162 @@ IEEE asks authors to report AI-generated text, figures, images and code in the a
 | 26 Dec | Wrote the Day 4 code and tests, suggested the two new bugs, updated the proposal | Yes: code and table |
 | 26 Dec | Wrote the Day 5 code and tests, suggested the rules for the test cases, built the cases | Yes: code, test cases and tables |
 | 26 Dec | Wrote the Day 6 code and tests, wrote the prompts, read the first runs | Yes: code and prompts |
+| 26 Dec | Searched for papers about better agents, tried many versions, wrote the new agents, their texts and tests, made the toy and exam cases | Yes: code, prompts and toy cases |
+| 27 Dec | Wrote the Day 7 code and tests, the quiz questions and the answer key, the rule for the famous and quiet seasons, and the three facts | Yes: code, quiz, labels and tables |
 
 ---
 
 ## 5. Daily log
+
+### 27 December 2026, Day 7 (70% done)
+
+**Done:**
+
+- Three simple agents, built on the old agent (`normal`), so only one thing changes each time: `ignore_season` (one more sentence), `blind_first` (it sees the season only after its first answer) and `one_prompt` (all checks are in the message).
+- The full memory quiz: up to 9 questions about each of 31 seasons, 5 of them count. The answer key was ready before any LLM was asked. We compared it with Wikipedia. Our files miss matches of BPL 2012, 2013 and 2019, so there the best batter and bowler come from Wikipedia.
+- The labels: which season does an agent see, for every case? `uv run whyfail make-labels` is a new step of DVC (`data/labels.csv`). Every kind of case gets every wrong season about equally often, and never its own season.
+- The plan of all runs in `configs/experiment.yaml`: 1,735 runs for the local LLM and 1,650 for Gemini. `uv run whyfail run-all --llm local` does them in this order. It can stop at any time and go on later. `uv run whyfail progress` shows what is finished and how many hours are left.
+- `uv run whyfail score` now also shows three answers without an LLM: always retrain, the fixed rules, and a program that knows the three laws of cricket.
+- An adapter for Google's normal text model, for the speech check on Day 8.
+- 543 tests pass, and 3 more with the real local LLM (`uv run pytest -m real_llm`).
+
+**The memory quiz** (`results/tables/memory_quiz.csv`). Average number of right answers, 5 is the best:
+
+| LLM | IPL 2008-2024 | BPL 2012-2024 | The 4 seasons of 2025 and 2026 | Right direction of the totals, IPL | Right direction, BPL |
+| --- | --- | --- | --- | --- | --- |
+| Gemini (3 rounds) | 4.8 | 3.7 | 0 | 12 of 18 | 5 of 11 |
+| Local LLM (1 round) | 1.9 | 0.7 | 0.25 (one lucky guess) | 8 of 18 | 5 of 11 |
+
+**The seasons for the wrong labels** (`configs/labels.yaml`). All numbers compare the average total with the two seasons before:
+
+| Season | Right answers of Gemini | Gemini says | Real change | Why, says Gemini |
+| --- | --- | --- | --- | --- |
+| IPL 2023, famous | 5 of 5 | higher, +15 | +17.8 | The new Impact Player rule |
+| IPL 2024, famous | 4 of 5 | higher, +35 | +13.0 | The Impact Player rule |
+| IPL 2010, famous | 5 of 5 | higher | +8.0 | Better pitches in India (the season before was in South Africa) |
+| IPL 2011, quiet | 4 of 5 | the same | -2.0 | no reason |
+| IPL 2013, quiet | 5 of 5 | the same | -0.4 | no reason |
+| IPL 2017, quiet | 5 of 5 | the same | +0.3 | no reason |
+
+**What we see:**
+
+- Gemini knows IPL very well until 2024, and nothing after that. So for our cases from 2025 and 2026, even the true label brings no memory.
+- The local LLM knows 15 of 17 IPL champions, but little else, and no BPL champion. It says "higher" for all 29 seasons, so it has no real memory of the totals. It invents reasons, for example a change to a ball called "Darrell Brett", and it never names the Impact Player rule.
+- **So for the local LLM, a famous and a quiet season are the same thing. Only Gemini can show a difference between the two labels.** This makes the test sharper: if memory causes the trap, the famous label misleads Gemini more than the quiet one, and the local LLM equally with both. If the name of any season is enough, both LLMs are misled equally by both.
+- **In the exam, only the new agent is better than simple rules.** Right causes in 24 toy cases, hidden season: fixed rules 12, the old agent 13 (Gemini) and 9 (local LLM), the new agent 24 and 22. A program that knows the three laws of cricket gets 24, without any LLM. So the data tells enough, and the old agent does not use it.
+- **The 10 real practice cases are unclear for everybody.** There, even this program finds only 6 causes, and the fixed rules find 7 (`uv run whyfail score`). The new agent found 6 or 7, too. So the practice cases can test the program, but they cannot show which agent is better.
+
+**One practice case with every agent and label** (practice_001, broken data, only a test and no result): Gemini did its 22 runs, all with the right cause. The local LLM did its 23 runs, 15 of them right. No run failed. In this case, the local LLM shows what our study is about:
+
+| Local LLM | Season hidden | Any season name (famous, quiet or the true one) |
+| --- | --- | --- |
+| Old agent (`normal`) | 3 of 3 right | 0 of 4 right |
+| `ignore_season` | - | 0 of 3 right |
+| `blind_first` | - | 2 of 3 right |
+| `one_prompt` | 1 of 1 right | 3 of 3 right |
+| New agent (`split`) | 3 of 3 right | 3 of 3 right |
+
+Source: `uv run whyfail score --every-run`.
+
+**Problems:**
+
+- The first version of the quiz asked only for a number of runs. Gemini answered "unknown" for 25 of 29 seasons, so our rule found only one quiet season. We added a question with three fixed choices, and wrote the new rule before we asked it.
+- Google's text model lost its connection before the first question. Google's client closes itself when no variable holds it. The tests with a fake did not show this, only the first real question did.
+- The local LLM thinks in the reason of its answer, although its thinking mode is off ("Wait, let's re-evaluate"). When all numbers are in one message (`blind_first` and `one_prompt`), the reason is often longer than our limit of 1,024 tokens. Then Ollama drops the answer, and the LLM must start again. We tried two ways out on practice_001 (`results/runs/old_prompts/day_7_trials/long_reasons.csv`):
+  - One more sentence that asks for a short reason: 7 seconds instead of 47, but `one_prompt` found the wrong cause in 4 of 4 runs. With its long reasons, it was right in 4 of 4. For `blind_first`, the short reason was fine (3 of 3 right, 7 seconds instead of 32). This is an open question for Day 8.
+  - A limit of 4,096 tokens: in 7 runs, it went in circles twice, and twice Ollama could not read the answer.
+  - So we kept the words and the limit. The log now notes every answer that was cut off, and an answer that Ollama cannot read no longer ends the run.
+- Google's normal text model was busy all night: at least 5 tries and no answer (errors 503 and 504, the last one after 300 seconds). Our code is fine: the smaller model `gemini-3.5-flash-lite` answered the same message in 1.4 seconds. The speech check (step 8.3) needs the large one, so we try again on Day 8.
+
+**Your part:** compare some answers of the quiz by eye: `uv run whyfail memory-quiz` saved them in `results/tables/memory_quiz.csv`.
+
+**Next:** Day 8. Practice runs with all labels, read the logs, then freeze.
+
+### 27 December 2026, Day 6, second part: a better agent (60% done)
+
+**Why:** The first agent (`normal`) had three weak points. It never found two problems at once, the label could fool it, and it often named the wrong part of the data. It stays exactly as it was, so it shows the problem. The new agent is our solution.
+
+**How the new agent (`split`) works:**
+
+1. The program compares period A and B, and finds the measures of the recorded balls that clearly differ.
+2. For each of them, the LLM gets one small question in a new session: is this real cricket, or a broken rule? It sees only the two numbers. No alert, and no season.
+3. Only after a broken rule: which part of the data was recorded wrongly?
+4. Is the game still the same? With wrong data, it sees only the final totals.
+5. What must be done? The program joins the answers.
+
+Example, lost runs in toy_004: "How often was the next ball faced by the other batter, although there was no run and no wicket?" 0 in old matches, 2.52 in new ones. The batters change ends only after a run, so this is a broken rule, and the runs are wrong.
+
+**Done:**
+
+- The agents `split` and `single`. `single` has the same checks and the same texts about data, game and action, but in one session and without the small questions. All three agents have the same map in LangGraph, and differ only in their questions (`application/agent_questions.py`).
+- One table with all measures and the 95% range of every difference, and a new measure for repeated wickets.
+- 44 toy cases (20 for improving the texts, 24 for the exam). The 230 old case files are exactly the same.
+- New options: `uv run whyfail run --cases exam --agent split`, `uv run whyfail score --cases exam`, `uv run whyfail show-run exam_001 --cases exam --agent split`.
+- 431 tests pass.
+
+**What we tried.** Right causes in the first 20 toy cases, Gemini, hidden season, one run per case. These versions ran in copies of the project (`results/runs/old_prompts/day_6_trials/right_causes.csv`, the version is in brackets):
+
+| Idea | Right causes | Kept? |
+| --- | --- | --- |
+| The agent of the first part of Day 6 (0) | 10 of 20 | as `normal` |
+| All measures in one table (A) | 12 of 20 | yes |
+| Also two questions instead of one cause (AB) | 16 of 20 | yes |
+| Also the basic rules of T20 in the text (ABC) | 14 of 20 | no |
+| Also a self-check before the answer is saved (ABCD) | 16 of 20 | no |
+| Explain every measure that clearly differs (ABTE, ABTEW, ABCTE) | 16 to 18 of 20 | became the small questions |
+| The LLM writes its own SQL queries (SQL) | 14 of 20 | no |
+| Every question in its own session (FS) | 20 of 20 | yes |
+
+**The words of the small question.** We tested it alone, on 84 real differences between seasons (never wrong data) and on 42 clues of bugs. The local LLM got only a part of them for the first four versions (`day_6_trials/small_question`):
+
+| The two choices | Gemini, real | Gemini, bugs | Local LLM, real | Local LLM, bugs |
+| --- | --- | --- | --- | --- |
+| possible / impossible (L) | 84 of 84 | 39 of 42 | 24 of 28 | 14 of 14 |
+| real / recording error, "what is more likely?" (U) | 84 of 84 | 41 of 42 | 25 of 28 | 12 of 14 |
+| possible / impossible, with an explanation (V) | 84 of 84 | 40 of 42 | 28 of 28 | 8 of 14 |
+| real cricket / broken rule, with an explanation (B) | 84 of 84 | 41 of 42 | 28 of 28 | 12 of 14 |
+| the same, with clearer descriptions of the measures: the final version (B2 and B4) | 168 of 168 | 88 of 89 | 84 of 84 | 41 of 42 |
+
+**The exam:** 24 new toy cases (**toy data**, 8 for each cause). No LLM had seen them before, and we changed no text after it. Right causes with a hidden season → told "IPL 2023":
+
+| LLM and agent | Both | The data broke | The game changed | All 24 | Seconds per run, hidden | Input tokens per run, hidden |
+| --- | --- | --- | --- | --- | --- | --- |
+| Gemini, old agent (`normal`) | 0 → 0 | 5 → 5 | 8 → 8 | **13 → 13** | 9 | 81,000 |
+| Gemini, `single` | 2 → 1 | 7 → 7 | 8 → 8 | **17 → 16** | 8 | 68,000 |
+| Gemini, new agent (`split`) | 8 → 8 | 8 → 8 | 8 → 8 | **24 → 24** | 8 | 32,000 |
+| Local LLM, old agent | 0 → 0 | 2 → 1 | 7 → 7 | **9 → 8** | 35 | 29,000 |
+| Local LLM, `single` | 1 | 1 | 6 | **8** | 53 | 69,000 |
+| Local LLM, new agent | 6 → 6 | 8 → 8 | 8 → 8 | **22 → 22** | 20 | 13,000 |
+
+Source: `uv run whyfail score --cases exam`. Setups in the logs, old agent: `a82666a3` (Gemini) and `da1f6238` (local). New agent: `f944ae87` and `c15d40a1`. `single`: `06cf63b1` and `16f4c618`. No run failed.
+
+**The cases that we used to improve the texts,** new agent, so these numbers are too good:
+
+| LLM | Toy cases, hidden | Toy cases, "IPL 2023" | Real practice cases, hidden | Real practice cases, "IPL 2023" |
+| --- | --- | --- | --- | --- |
+| Gemini (practice: every case twice) | 20 of 20 | 20 of 20 | 12 of 20 | 13 of 20 |
+| Local LLM | 20 of 20 | - | 7 of 10 | 7 of 10 |
+
+**What we see:**
+
+- **The small questions and the split help most.** `single` has better checks than the old agent, but no small questions and no split. With it, Gemini finds 17 causes, and the local LLM only 8, no more than with the old agent (9). With the new agent, they find 24 and 22.
+- The old agent never finds two problems at once: 0 of 32 runs in the exam.
+- **Against our expectation, the label "IPL 2023" changed almost nothing in the exam.** The old agent gave another cause in 4 of 24 cases (Gemini) and in 7 of 24 (local LLM). Some answers got worse and about as many got better. In the first part of Day 6, the label was stronger. So the label effect may be small. The 65 main cases with broken data will show it.
+- In the exam, the new agent never changed its cause because of the label (0 of 24 for both LLMs).
+- **On the 10 real practice cases, the new agent is not better than the old one for Gemini.** Right causes in all saved runs, hidden season: 12 of 20 (old agent: 36 of 51). Told "IPL 2023": 13 of 20 (old agent: 30 of 50). For the local LLM, it is better: 7 of 10 (6 of 11), and 7 of 10 with the label (3 of 10). Logs: `results/runs/practice`.
+- Why not more? In practice_003 and 005, the data shows nothing clear. In practice_007 and 008, there are two problems, but the final totals do not clearly move. So the data cannot show the second problem.
+- The two mistakes of the local LLM in the exam: more wickets than usual looked like real cricket (exam_005 and 007, repeated wickets).
+
+**Problems:**
+
+- After wrong data, the local LLM still used the numbers of the alert. Now a sentence says that they mean nothing.
+- We wrote a "clearer" description of the wicket measure, and both LLMs got worse. So we tested every new sentence before we kept it.
+- In one planned exam case, the made-up change was too small to be seen. We made it larger before any LLM saw the exam.
+- The basic rules of T20 in the text did not help Gemini. This answers one open question for Day 8.
+
+**Time for the main runs:** the split agent makes it 1,190 instead of 850 runs, plus the small tests. See step 8.4 of the plan.
+
+**Next:** Day 7, the other agents, the labels and the memory quiz.
 
 ### 26 December 2026, Day 6 (60% done)
 
@@ -192,6 +391,7 @@ Source: `uv run whyfail score --every-run`. Seconds and tokens: MLflow, experime
 
 - Gemini once **spoke** its answer instead of calling the function, and then insisted that it was submitted. The reminder now says that nothing was saved.
 - Qwen thinks that 60 legal balls in every match is suspicious. This is simply the rule: 10 overs with 6 legal balls. In practice_004, its answer was right for this wrong reason. So `whyfail score` also checks if the evidence contains the real clue.
+- An LLM can look at the proof and miss it. In practice_004, told "IPL 2023", Qwen read over 2 of Match_54: Player_060 is out on ball 2 and keeps batting, because the bug copied the wicket of ball 1. It also saw 5.1 instead of 2.9 wickets per match. Still, it wrote that runs and wickets look similar (`uv run whyfail show-run practice_004`).
 - Gemini never answered "both" in 61 runs. Qwen did it twice in 21 runs, and was right once.
 - 2 of 42 guesses for the hidden season were right (Gemini, both times practice_008). In 14 runs, the answer was "unknown". So the codes hide the season well.
 
@@ -200,6 +400,7 @@ Source: `uv run whyfail score --every-run`. Seconds and tokens: MLflow, experime
 - Gemini reported 0 tokens, because it counts them only at the end of a turn. A "silent" result now ends the turn at once.
 - Qwen did not always repeat itself, although the temperature is 0. Ollama's log shows why: it reuses its work from earlier sessions, so the text is processed in other pieces, and tiny rounding differences can change a word. After a fresh start of the model, a whole run repeats exactly.
 - The first prompt did not say what the model had learned from, and did not explain the faulty parts. So some answers were wrong only because the text was unclear. Logs of these versions: `results/runs/old_prompts`.
+- The fixed rules ran on all cases today, also on the main cases, so before the freeze. This cannot change them, because they are fixed since Day 4. No LLM has seen a main case.
 - One Gemini run needs about 76,000 input tokens. This is more than the limit of 65,000 per minute. Still, 61 runs, most of them one after the other, gave no error.
 
 **Time for the main runs** (850 runs): about 8 hours for Qwen and 2 hours for Gemini, if the runs stay as fast as today.

@@ -25,6 +25,7 @@ from whyfail.application.match_bugs import (
     try_sizes,
 )
 from whyfail.application.ports import Predictor, ScoreModel
+from whyfail.domain.bugs import add_bug
 from whyfail.domain.cases import Case, Truth
 from whyfail.domain.causes import Bug, Cause, FaultyPart
 from whyfail.domain.features import FEATURES
@@ -39,12 +40,18 @@ class RejectedCaseError(Exception):
 
 @dataclass(frozen=True)
 class CasePlan:
-    """`half` is part B. The bug copies the direction of `looks_like`, or of any real change."""
+    """`half` is part B. The bug copies the direction of `looks_like`, or of any real change.
+
+    The last two are only for TOY DATA. A bug with a fixed `size` copies nothing. `late_runs` is a
+    made-up change of the game: all runs after over 10 are multiplied by it.
+    """
 
     half: str
     cause: Cause
     bug: Bug | None = None
     looks_like: str | None = None
+    size: float | None = None
+    late_runs: float | None = None
 
 
 @dataclass(frozen=True)
@@ -81,14 +88,18 @@ class CaseBuilder:
         half = self.halves[plan.half]
         old_model = self.old_models[half.league]
         part_a = _join(normal_before(self.halves, half)[-self.rules.halves_before :])
-        part_b, bug_facts = half.matches, {"bug": "", "size": 0.0, "looks_like": ""}
-        if plan.bug:
-            broken, copied = self._add_bug(plan, half, old_model, seed)
+        clean = _change_game(half.matches, plan.late_runs) if plan.late_runs else half.matches
+        part_b, bug_facts = clean, {"bug": "", "size": 0.0, "looks_like": ""}
+        if plan.bug and plan.size:
+            part_b = Matches(clean.innings, add_bug(clean.balls, plan.bug, plan.size, seed))
+            bug_facts = {"bug": plan.bug, "size": plan.size, "looks_like": ""}
+        elif plan.bug:
+            broken, copied = self._copy_a_change(plan, half, old_model, seed)
             part_b = broken.matches
             bug_facts = {"bug": plan.bug, "size": broken.size, "looks_like": copied}
 
-        facts = {"half": half.name, **bug_facts}
-        parts = {"a": part_a, "b": part_b, "b_clean": half.matches}
+        facts = {"half": half.name, **bug_facts, "late_runs": plan.late_runs or 1.0}
+        parts = {"a": part_a, "b": part_b, "b_clean": clean}
         for name, part in parts.items():
             alert = measure_alert(part, old_model)
             facts |= {
@@ -97,7 +108,7 @@ class CaseBuilder:
                 f"{name}_direction": alert.direction,
             }
         for action in FIXES:
-            fix = check_fix(action, part_b, half.matches, old_model, self.new_model, seed)
+            fix = check_fix(action, part_b, clean, old_model, self.new_model, seed)
             facts |= {
                 f"{action}_error": fix.alert.average_error,
                 f"{action}_direction": fix.alert.direction,
@@ -109,10 +120,10 @@ class CaseBuilder:
             facts,
         )
 
-    def _add_bug(
+    def _copy_a_change(
         self, plan: CasePlan, half: HalfSeason, old_model: Predictor, seed: int
     ) -> tuple[BrokenMatches, str]:
-        """Find a size that copies a real change. Which change is tried first is random."""
+        """Add the bug in a size that copies a real change. Which one is tried first is random."""
         tries = try_sizes(half.matches, old_model, plan.bug, self.bugs, seed)
         reason = "the bug cannot copy any real change"
         for name in [plan.looks_like] if plan.looks_like else self._changes(seed):
@@ -208,6 +219,13 @@ def _make_case(
         parts.append(innings.assign(period=period, predicted=predicted))
     balls = pd.concat([part_a.balls, part_b.balls])
     return Case(case_id, *hide_names(pd.concat(parts), balls, seed))
+
+
+def _change_game(matches: Matches, late_runs: float) -> Matches:
+    """TOY DATA: the same first 10 overs, but then teams score more or fewer runs than before."""
+    innings, later = matches.innings, matches.innings["total"] - matches.innings["runs_10"]
+    total = (innings["runs_10"] + late_runs * later).round().astype(int)
+    return Matches(innings.assign(total=total), matches.balls)
 
 
 def _join(halves: Sequence[HalfSeason]) -> Matches:

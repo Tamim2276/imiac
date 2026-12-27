@@ -1,6 +1,7 @@
 import csv
 import json
 import re
+from collections import Counter
 from dataclasses import asdict
 from pathlib import Path
 
@@ -16,13 +17,21 @@ from whyfail.adapters.settings import (
     MissingKeyError,
     load_agent_settings,
     load_case_settings,
+    load_experiment_settings,
+    load_label_settings,
     load_llm_settings,
+    load_memory_quiz,
     load_quiz,
     load_score_model_settings,
     read_gemini_key,
 )
-from whyfail.application.agent_steps import FUNCTIONS
+from whyfail.application.agent_questions import AgentKind, Question, questions_for
+from whyfail.application.memory_quiz import choose_seasons, season_scores
+from whyfail.application.run_experiment import plan_runs
+from whyfail.cli import CaseSet
 from whyfail.domain.causes import Bug, Cause
+from whyfail.domain.diagnosis import ClueReport
+from whyfail.domain.labels import Label, LabelKind
 from whyfail.domain.measures import MEANINGS
 
 ROOT = Path(__file__).parents[2]
@@ -41,13 +50,27 @@ def test_the_real_configs_are_valid():
 def test_the_texts_for_the_llms_give_no_hint():
     """Only the label may name a season. How to recognise a bug is the work of the agent."""
     texts = asdict(load_agent_settings(ROOT / "configs/agent.yaml").texts)
-    functions = [asdict(function) for function in FUNCTIONS]
+    texts = {**texts.pop("parts"), **texts.pop("sessions"), **texts}
+    questions = [
+        Question("clue", ClueReport, checks=()),
+        *(question for kind in AgentKind for question in questions_for(kind, [])),
+    ]
+    functions = [asdict(function) for question in questions for function in question.functions]
     everything = " ".join([*texts.values(), str(functions), *MEANINGS.values()])
     assert "T20 cricket" in everything
     names = r"\b(19|20)\d\d\b|\b(IPL|BPL|india\w*|bangladesh\w*|impact|substitute|covid)\b"
     assert not re.search(names, everything, re.IGNORECASE)
     clues = r"\blegal|\bswap|\bsix\b|\b6\b|\b60\b|change ends|new batter|laws?\b"
     assert not re.search(clues, " ".join([*texts.values(), *MEANINGS.values()]), re.IGNORECASE)
+
+
+def test_every_question_has_its_instructions_and_its_limit():
+    settings = load_agent_settings(ROOT / "configs/agent.yaml")
+    questions = [question for kind in AgentKind for question in questions_for(kind, [])]
+    names = {question.name for question in questions}
+    assert set(settings.texts.sessions) == {*names, "clue"}
+    assert set(settings.max_checks) == {one.name for one in questions if one.checks}
+    assert settings.max_replies > max(settings.max_checks.values())
 
 
 def test_the_model_is_chosen_without_the_seasons_of_the_drift_test():
@@ -73,14 +96,36 @@ def test_the_cases_that_we_chose_by_hand():
     assert {plan.cause for plan in settings.both} == {Cause.BOTH}
     assert {plan.bug for plan in settings.both} == set(Bug)
     assert len({plan.half for plan in settings.both}) == len(settings.both) == 10
-    assert len(settings.practice) == 10
-    assert {plan.bug for plan in settings.practice} == {None, *Bug}
-    assert not {plan.half for plan in settings.practice} & {plan.half for plan in settings.both}
+    main_halves = {plan.half for plan in settings.both}
+    for one in settings.practice_sets.values():
+        assert {plan.bug for plan in one.plans} == {None, *Bug}
+        assert not {plan.half for plan in one.plans} & main_halves
 
 
-def test_practice_cases_have_their_own_seed():
+def test_every_set_of_practice_cases_can_be_chosen_and_has_its_own_seed():
     settings = load_case_settings(ROOT / "configs/cases.yaml")
-    assert settings.cases.practice_seed != settings.seed
+    sets = settings.cases.practice_sets
+    assert list(sets) == [case_set.value for case_set in CaseSet]
+    assert len({settings.seed, *(one.seed for one in sets.values())}) == len(sets) + 1
+
+
+def test_only_the_toy_and_exam_cases_have_a_made_up_change():
+    sets = load_case_settings(ROOT / "configs/cases.yaml").cases.practice_sets
+    assert not any(plan.size or plan.late_runs for plan in sets["practice"].plans)
+    toy, exam = sets["toy"].plans, sets["exam"].plans
+    assert (len(toy), len(exam)) == (20, 24)
+    assert len({*toy, *exam}) == 44  # no exam case is a copy of a toy case
+    for plan in (*toy, *exam):
+        assert bool(plan.size) == (plan.cause is not Cause.GAME_CHANGED)
+        assert bool(plan.late_runs) == (plan.cause is not Cause.DATA_BROKE)
+
+
+def test_the_exam_has_as_many_cases_for_every_cause_and_every_bug():
+    exam = load_case_settings(ROOT / "configs/cases.yaml").cases.practice_sets["exam"].plans
+    assert Counter(plan.cause for plan in exam) == dict.fromkeys(
+        (Cause.GAME_CHANGED, Cause.DATA_BROKE, Cause.BOTH), 8
+    )
+    assert Counter(plan.bug for plan in exam if plan.bug) == dict.fromkeys(Bug, 4)
 
 
 def test_a_misspelled_setting_is_an_error(tmp_path):
@@ -140,3 +185,72 @@ def test_files_are_the_same_on_every_computer(tmp_path):
 def test_a_missing_table_says_what_to_do(tmp_path):
     with pytest.raises(FileNotFoundError, match="uv run dvc repro"):
         ParquetStore(tmp_path).load("innings")
+
+
+def test_the_plan_has_all_runs_of_the_main_experiment():
+    """The numbers are also in `plan.md`. If this test fails, change them there too."""
+
+    def find_label(case, kind):
+        if kind in (LabelKind.HIDDEN, LabelKind.HIDDEN_OTHER_WORDS):
+            return Label(kind)
+        return Label(kind, "IPL 2023", "A fact." if "fact" in kind else None)
+
+    settings = load_experiment_settings(ROOT / "configs/experiment.yaml")
+    cases = [f"case_{number:03}" for number in range(1, 86)]
+    plans = {llm: plan_runs(settings.steps, llm, cases, find_label) for llm in ("local", "gemini")}
+    assert {llm: len(plan) for llm, plan in plans.items()} == {"local": 1735, "gemini": 1650}
+    # The question of the study comes first: the old and the new agent, with and without a season.
+    first = {(run.agent, run.label.kind) for run in plans["gemini"][:510]}
+    assert first == {
+        (agent, LabelKind(kind))
+        for agent in (AgentKind.NORMAL, AgentKind.SPLIT)
+        for kind in ("hidden", "famous_wrong", "quiet_wrong")
+    }
+    main = {(run.agent, run.label.kind) for run in plans["gemini"]}
+    for agent in (AgentKind.NORMAL, AgentKind.SPLIT):
+        assert {kind for one, kind in main if one is agent} >= {
+            LabelKind.TRUE,
+            LabelKind.FAMOUS_WRONG,
+            LabelKind.QUIET_WRONG,
+            LabelKind.HIDDEN,
+        }
+    assert AgentKind.SINGLE not in {agent for agent, _ in main}
+
+
+def test_every_season_gets_the_same_quiz():
+    quiz = load_memory_quiz(ROOT / "configs/memory_quiz.yaml")
+    questions = quiz.make_questions()
+    counted = Counter(question.season for question in questions if question.counts)
+    assert counted == dict.fromkeys(quiz.seasons, 5)
+    assert len(quiz.seasons) == 31
+    for question in questions:
+        assert question.season in question.question
+        assert "{" not in question.question
+        assert question.accepted or question.number or not question.counts
+    # The first season of a league cannot be compared with an earlier one.
+    compared = {
+        question.season: question.number for question in questions if question.name == "change"
+    }
+    assert set(quiz.seasons) - set(compared) == {"IPL 2008", "BPL 2012"}
+    assert compared["IPL 2023"] == pytest.approx(183.0 - (171.1 + 159.3) / 2, abs=0.06)
+
+
+def test_the_right_averages_come_from_our_data():
+    """Our data has only 17 of the 33 matches of BPL 2012, so its average comes from Wikipedia."""
+    quiz = load_memory_quiz(ROOT / "configs/memory_quiz.yaml")
+    table = pd.read_csv(ROOT / "results/tables/season_averages.csv")
+    ours = {f"{row.league} {row.season}": row.average_total for row in table.itertuples()}
+    assert set(ours) == set(quiz.seasons)
+    different = {name for name, one in quiz.seasons.items() if one.average_total != ours[name]}
+    assert different == {"BPL 2012"}
+
+
+def test_the_wrong_labels_follow_our_rule():
+    """Nobody chose these seasons by hand. The rule was fixed before the last questions."""
+    rules = load_memory_quiz(ROOT / "configs/memory_quiz.yaml").rules
+    answers = pd.read_csv(ROOT / "results/tables/memory_quiz.csv")
+    famous, quiet = choose_seasons(season_scores(answers), rules)
+    labels = load_label_settings(ROOT / "configs/labels.yaml")
+    assert set(labels.famous) == set(famous)
+    assert set(labels.quiet) == set(quiet)
+    assert all(season in fact for season, fact in labels.facts.items())

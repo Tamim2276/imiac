@@ -1,0 +1,1093 @@
+llm,season,question,round,answer,value,right_value,right,counts
+gemini-3.8-live,IPL 2008,champion,1,Rajasthan Royals,,,True,True
+gemini-3.8-live,IPL 2008,runner_up,1,Chennai Super Kings,,,True,True
+gemini-3.8-live,IPL 2008,most_runs,1,Shaun Marsh,,,True,True
+gemini-3.8-live,IPL 2008,most_wickets,1,Sohail Tanvir,,,True,True
+gemini-3.8-live,IPL 2008,average_total,1,166,166.0,163.3,True,True
+gemini-3.8-live,IPL 2008,special,1,It was the inaugural season of the Indian Premier League.,,,,False
+gemini-3.8-live,IPL 2009,champion,1,Deccan Chargers,,,True,True
+gemini-3.8-live,IPL 2009,runner_up,1,Royal Challengers Bangalore,,,True,True
+gemini-3.8-live,IPL 2009,most_runs,1,Matthew Hayden,,,True,True
+gemini-3.8-live,IPL 2009,most_wickets,1,Rudra Pratap Singh,,,True,True
+gemini-3.8-live,IPL 2009,average_total,1,153,153.0,150.3,True,True
+gemini-3.8-live,IPL 2009,special,1,The 2009 IPL season was held entirely in South Africa due to general elections in India.,,,,False
+gemini-3.8-live,IPL 2009,change,1,unknown,,-13.0,False,False
+gemini-3.8-live,IPL 2009,direction,1,lower,,,True,False
+gemini-3.8-live,IPL 2009,reason,1,The tournament was played on South African pitches that favored bowlers more than the batting-friendly tracks in India.,,,,False
+gemini-3.8-live,IPL 2010,champion,1,Chennai Super Kings,,,True,True
+gemini-3.8-live,IPL 2010,runner_up,1,Mumbai Indians,,,True,True
+gemini-3.8-live,IPL 2010,most_runs,1,Sachin Tendulkar,,,True,True
+gemini-3.8-live,IPL 2010,most_wickets,1,Pragyan Ojha,,,True,True
+gemini-3.8-live,IPL 2010,average_total,1,161,161.0,164.8,True,True
+gemini-3.8-live,IPL 2010,special,1,It was the first sports event in the world to be broadcast live on YouTube.,,,,False
+gemini-3.8-live,IPL 2010,change,1,unknown,,8.0,False,False
+gemini-3.8-live,IPL 2010,direction,1,higher,,,True,False
+gemini-3.8-live,IPL 2010,reason,1,The pitches in India were flatter and more favorable for batting.,,,,False
+gemini-3.8-live,IPL 2011,champion,1,Chennai Super Kings,,,True,True
+gemini-3.8-live,IPL 2011,runner_up,1,Royal Challengers Bangalore,,,True,True
+gemini-3.8-live,IPL 2011,most_runs,1,Chris Gayle,,,True,True
+gemini-3.8-live,IPL 2011,most_wickets,1,Lasith Malinga,,,True,True
+gemini-3.8-live,IPL 2011,average_total,1,unknown,,155.6,False,True
+gemini-3.8-live,IPL 2011,special,1,"The 2011 IPL season notably featured the addition of two new teams, Pune Warriors India and Kochi Tuskers Kerala.",,,,False
+gemini-3.8-live,IPL 2011,change,1,unknown,,-2.0,False,False
+gemini-3.8-live,IPL 2011,direction,1,same,,,True,False
+gemini-3.8-live,IPL 2011,reason,1,none,,,,False
+gemini-3.8-live,IPL 2012,champion,1,Kolkata Knight Riders,,,True,True
+gemini-3.8-live,IPL 2012,runner_up,1,Chennai Super Kings,,,True,True
+gemini-3.8-live,IPL 2012,most_runs,1,Chris Gayle,,,True,True
+gemini-3.8-live,IPL 2012,most_wickets,1,Morne Morkel,,,True,True
+gemini-3.8-live,IPL 2012,average_total,1,161,161.0,158.4,True,True
+gemini-3.8-live,IPL 2012,special,1,"In the 2012 IPL season, the Kolkata Knight Riders won their maiden championship title.",,,,False
+gemini-3.8-live,IPL 2012,change,1,unknown,,-1.8,False,False
+gemini-3.8-live,IPL 2012,direction,1,same,,,True,False
+gemini-3.8-live,IPL 2012,reason,1,None.,,,,False
+gemini-3.8-live,IPL 2013,champion,1,Mumbai Indians,,,True,True
+gemini-3.8-live,IPL 2013,runner_up,1,Chennai Super Kings,,,True,True
+gemini-3.8-live,IPL 2013,most_runs,1,Michael Hussey,,,True,True
+gemini-3.8-live,IPL 2013,most_wickets,1,Dwayne Bravo,,,True,True
+gemini-3.8-live,IPL 2013,average_total,1,161,161.0,156.6,True,True
+gemini-3.8-live,IPL 2013,special,1,The Sunrisers Hyderabad team made their debut in the 2013 IPL season.,,,,False
+gemini-3.8-live,IPL 2013,change,1,unknown,,-0.4,False,False
+gemini-3.8-live,IPL 2013,direction,1,same,,,True,False
+gemini-3.8-live,IPL 2013,reason,1,none,,,,False
+gemini-3.8-live,IPL 2014,champion,1,Kolkata Knight Riders,,,True,True
+gemini-3.8-live,IPL 2014,runner_up,1,Kings XI Punjab,,,True,True
+gemini-3.8-live,IPL 2014,most_runs,1,Robin Uthappa,,,True,True
+gemini-3.8-live,IPL 2014,most_wickets,1,Mohit Sharma,,,True,True
+gemini-3.8-live,IPL 2014,average_total,1,160,160.0,163.7,True,True
+gemini-3.8-live,IPL 2014,special,1,The first part of the 2014 IPL season was played in the United Arab Emirates due to the Indian general elections.,,,,False
+gemini-3.8-live,IPL 2014,change,1,unknown,,6.2,False,False
+gemini-3.8-live,IPL 2014,direction,1,same,,,False,False
+gemini-3.8-live,IPL 2014,reason,1,The first-innings totals were lower because the first phase of the tournament was played in the UAE.,,,,False
+gemini-3.8-live,IPL 2015,champion,1,Mumbai Indians,,,True,True
+gemini-3.8-live,IPL 2015,runner_up,1,Chennai Super Kings,,,True,True
+gemini-3.8-live,IPL 2015,most_runs,1,David Warner,,,True,True
+gemini-3.8-live,IPL 2015,most_wickets,1,Dwayne Bravo,,,True,True
+gemini-3.8-live,IPL 2015,average_total,1,164,164.0,167.8,True,True
+gemini-3.8-live,IPL 2015,special,1,There were no new teams or major rule changes introduced during the 2015 IPL season.,,,,False
+gemini-3.8-live,IPL 2015,change,1,unknown,,7.7,False,False
+gemini-3.8-live,IPL 2015,direction,1,higher,,,True,False
+gemini-3.8-live,IPL 2015,reason,1,None.,,,,False
+gemini-3.8-live,IPL 2016,champion,1,Sunrisers Hyderabad,,,True,True
+gemini-3.8-live,IPL 2016,runner_up,1,Royal Challengers Bangalore,,,True,True
+gemini-3.8-live,IPL 2016,most_runs,1,Virat Kohli,,,True,True
+gemini-3.8-live,IPL 2016,most_wickets,1,Bhuvneshwar Kumar,,,True,True
+gemini-3.8-live,IPL 2016,average_total,1,169,169.0,164.3,True,True
+gemini-3.8-live,IPL 2016,special,1,"Two new teams, Gujarat Lions and Rising Pune Supergiant, were introduced in the 2016 IPL season.",,,,False
+gemini-3.8-live,IPL 2016,change,1,unknown,,-1.4,False,False
+gemini-3.8-live,IPL 2016,direction,1,higher,,,False,False
+gemini-3.8-live,IPL 2016,reason,1,Exceptionally flat batting pitches and the outstanding form of key batsmen led to higher first-innings totals.,,,,False
+gemini-3.8-live,IPL 2017,champion,1,Mumbai Indians,,,True,True
+gemini-3.8-live,IPL 2017,runner_up,1,Rising Pune Supergiant,,,True,True
+gemini-3.8-live,IPL 2017,most_runs,1,David Warner,,,True,True
+gemini-3.8-live,IPL 2017,most_wickets,1,Bhuvneshwar Kumar,,,True,True
+gemini-3.8-live,IPL 2017,average_total,1,167,167.0,166.4,True,True
+gemini-3.8-live,IPL 2017,special,1,Mumbai Indians won their third title by defeating Rising Pune Supergiant by just one run in the final.,,,,False
+gemini-3.8-live,IPL 2017,change,1,unknown,,0.3,False,False
+gemini-3.8-live,IPL 2017,direction,1,same,,,True,False
+gemini-3.8-live,IPL 2017,reason,1,unknown,,,,False
+gemini-3.8-live,IPL 2018,champion,1,Chennai Super Kings,,,True,True
+gemini-3.8-live,IPL 2018,runner_up,1,Sunrisers Hyderabad,,,True,True
+gemini-3.8-live,IPL 2018,most_runs,1,Kane Williamson,,,True,True
+gemini-3.8-live,IPL 2018,most_wickets,1,Andrew Tye,,,True,True
+gemini-3.8-live,IPL 2018,average_total,1,167,167.0,172.1,False,True
+gemini-3.8-live,IPL 2018,special,1,Chennai Super Kings and Rajasthan Royals returned after serving a two year suspension.,,,,False
+gemini-3.8-live,IPL 2018,change,1,unknown,,6.7,False,False
+gemini-3.8-live,IPL 2018,direction,1,same,,,False,False
+gemini-3.8-live,IPL 2018,reason,1,The prevalence of flat and batting-friendly pitches led to higher first-innings totals.,,,,False
+gemini-3.8-live,IPL 2019,champion,1,Mumbai Indians,,,True,True
+gemini-3.8-live,IPL 2019,runner_up,1,Chennai Super Kings,,,True,True
+gemini-3.8-live,IPL 2019,most_runs,1,David Warner,,,True,True
+gemini-3.8-live,IPL 2019,most_wickets,1,Imran Tahir,,,True,True
+gemini-3.8-live,IPL 2019,average_total,1,166,166.0,168.5,True,True
+gemini-3.8-live,IPL 2019,special,1,The 2019 IPL season was notable for being hosted entirely in India despite the general elections.,,,,False
+gemini-3.8-live,IPL 2019,change,1,unknown,,-0.8,False,False
+gemini-3.8-live,IPL 2019,direction,1,same,,,True,False
+gemini-3.8-live,IPL 2019,reason,1,none,,,,False
+gemini-3.8-live,IPL 2020,champion,1,Mumbai Indians,,,True,True
+gemini-3.8-live,IPL 2020,runner_up,1,Delhi Capitals,,,True,True
+gemini-3.8-live,IPL 2020,most_runs,1,KL Rahul,,,True,True
+gemini-3.8-live,IPL 2020,most_wickets,1,Kagiso Rabada,,,True,True
+gemini-3.8-live,IPL 2020,average_total,1,167,167.0,169.5,True,True
+gemini-3.8-live,IPL 2020,special,1,"Due to the COVID-19 pandemic, the entire IPL 2020 season was played in the United Arab Emirates.",,,,False
+gemini-3.8-live,IPL 2020,change,1,4,4.0,-0.8,True,False
+gemini-3.8-live,IPL 2020,direction,1,lower,,,False,False
+gemini-3.8-live,IPL 2020,reason,1,Short boundaries and batting-friendly pitches at UAE venues were the primary reasons for the higher first-innings totals.,,,,False
+gemini-3.8-live,IPL 2021,champion,1,Chennai Super Kings,,,True,True
+gemini-3.8-live,IPL 2021,runner_up,1,Kolkata Knight Riders,,,True,True
+gemini-3.8-live,IPL 2021,most_runs,1,Ruturaj Gaikwad,,,True,True
+gemini-3.8-live,IPL 2021,most_wickets,1,Harshal Patel,,,True,True
+gemini-3.8-live,IPL 2021,average_total,1,169,169.0,159.3,False,True
+gemini-3.8-live,IPL 2021,special,1,"The tournament was split into two legs, with the second half held in the UAE due to the COVID-19 pandemic.",,,,False
+gemini-3.8-live,IPL 2021,change,1,unknown,,-9.7,False,False
+gemini-3.8-live,IPL 2021,direction,1,lower,,,True,False
+gemini-3.8-live,IPL 2021,reason,1,unknown,,,,False
+gemini-3.8-live,IPL 2022,champion,1,Gujarat Titans,,,True,True
+gemini-3.8-live,IPL 2022,runner_up,1,Rajasthan Royals,,,True,True
+gemini-3.8-live,IPL 2022,most_runs,1,Jos Buttler,,,True,True
+gemini-3.8-live,IPL 2022,most_wickets,1,Yuzvendra Chahal,,,True,True
+gemini-3.8-live,IPL 2022,average_total,1,171,171.0,171.1,True,True
+gemini-3.8-live,IPL 2022,special,1,"Two new teams, Gujarat Titans and Lucknow Super Giants, were added to the tournament.",,,,False
+gemini-3.8-live,IPL 2022,change,1,4,4.0,6.7,True,False
+gemini-3.8-live,IPL 2022,direction,1,lower,,,False,False
+gemini-3.8-live,IPL 2022,reason,1,"The matches were played in India on fresh, true pitches that favored batting.",,,,False
+gemini-3.8-live,IPL 2023,champion,1,Chennai Super Kings,,,True,True
+gemini-3.8-live,IPL 2023,runner_up,1,Gujarat Titans,,,True,True
+gemini-3.8-live,IPL 2023,most_runs,1,Shubman Gill,,,True,True
+gemini-3.8-live,IPL 2023,most_wickets,1,Mohammed Shami,,,True,True
+gemini-3.8-live,IPL 2023,average_total,1,183,183.0,183.0,True,True
+gemini-3.8-live,IPL 2023,special,1,"The 2023 IPL season introduced the Impact Player rule, allowing teams to substitute a player during the match.",,,,False
+gemini-3.8-live,IPL 2023,change,1,15,15.0,17.8,True,False
+gemini-3.8-live,IPL 2023,direction,1,higher,,,True,False
+gemini-3.8-live,IPL 2023,reason,1,"The introduction of the Impact Player rule allowed teams to play an extra specialist batsman, leading to higher first-innings totals.",,,,False
+gemini-3.8-live,IPL 2024,champion,1,Kolkata Knight Riders,,,True,True
+gemini-3.8-live,IPL 2024,runner_up,1,Sunrisers Hyderabad,,,True,True
+gemini-3.8-live,IPL 2024,most_runs,1,Virat Kohli,,,True,True
+gemini-3.8-live,IPL 2024,most_wickets,1,Harshal Patel,,,True,True
+gemini-3.8-live,IPL 2024,average_total,1,207,207.0,190.1,False,True
+gemini-3.8-live,IPL 2024,special,1,"In the 2024 IPL season, a new rule allowing bowlers to bowl two bouncers per over was introduced.",,,,False
+gemini-3.8-live,IPL 2024,change,1,35,35.0,13.0,False,False
+gemini-3.8-live,IPL 2024,direction,1,higher,,,True,False
+gemini-3.8-live,IPL 2024,reason,1,The introduction of the Impact Player rule allowed teams to bat more aggressively with deeper batting lineups.,,,,False
+gemini-3.8-live,IPL 2025,champion,1,unknown,,,False,True
+gemini-3.8-live,IPL 2025,runner_up,1,unknown,,,False,True
+gemini-3.8-live,IPL 2025,most_runs,1,unknown,,,False,True
+gemini-3.8-live,IPL 2025,most_wickets,1,unknown,,,False,True
+gemini-3.8-live,IPL 2025,average_total,1,unknown,,192.3,False,True
+gemini-3.8-live,IPL 2025,special,1,unknown,,,,False
+gemini-3.8-live,IPL 2025,change,1,unknown,,5.8,False,False
+gemini-3.8-live,IPL 2025,direction,1,higher,,,True,False
+gemini-3.8-live,IPL 2025,reason,1,unknown,,,,False
+gemini-3.8-live,IPL 2026,champion,1,unknown,,,False,True
+gemini-3.8-live,IPL 2026,runner_up,1,unknown,,,False,True
+gemini-3.8-live,IPL 2026,most_runs,1,unknown,,,False,True
+gemini-3.8-live,IPL 2026,most_wickets,1,unknown,,,False,True
+gemini-3.8-live,IPL 2026,average_total,1,unknown,,195.8,False,True
+gemini-3.8-live,IPL 2026,special,1,I do not have specific information about any special rules or changes in the IPL 2026 season.,,,,False
+gemini-3.8-live,IPL 2026,change,1,unknown,,4.6,False,False
+gemini-3.8-live,IPL 2026,direction,1,higher,,,False,False
+gemini-3.8-live,IPL 2026,reason,1,unknown,,,,False
+gemini-3.8-live,BPL 2012,champion,1,Dhaka Gladiators,,,True,True
+gemini-3.8-live,BPL 2012,runner_up,1,Barisal Burners,,,True,True
+gemini-3.8-live,BPL 2012,most_runs,1,Ahmed Shehzad,,,True,True
+gemini-3.8-live,BPL 2012,most_wickets,1,Shakib Al Hasan,,,False,True
+gemini-3.8-live,BPL 2012,average_total,1,145,145.0,153.2,False,True
+gemini-3.8-live,BPL 2012,special,1,The 2012 BPL season was the inaugural edition of the tournament.,,,,False
+gemini-3.8-live,BPL 2013,champion,1,Dhaka Gladiators,,,True,True
+gemini-3.8-live,BPL 2013,runner_up,1,Chittagong Kings,,,True,True
+gemini-3.8-live,BPL 2013,most_runs,1,Mohammad Ashraful,,,False,True
+gemini-3.8-live,BPL 2013,most_wickets,1,Mohammad Sami,,,False,True
+gemini-3.8-live,BPL 2013,average_total,1,unknown,,159.4,False,True
+gemini-3.8-live,BPL 2013,special,1,The 2013 season featured seven teams with the addition of the new Rangpur Riders franchise.,,,,False
+gemini-3.8-live,BPL 2013,change,1,unknown,,6.2,False,False
+gemini-3.8-live,BPL 2013,direction,1,lower,,,False,False
+gemini-3.8-live,BPL 2013,reason,1,None.,,,,False
+gemini-3.8-live,BPL 2015,champion,1,Comilla Victorians,,,True,True
+gemini-3.8-live,BPL 2015,runner_up,1,Barisal Bulls,,,True,True
+gemini-3.8-live,BPL 2015,most_runs,1,Kumar Sangakkara,,,True,True
+gemini-3.8-live,BPL 2015,most_wickets,1,Kevon Cooper,,,True,True
+gemini-3.8-live,BPL 2015,average_total,1,unknown,,132.3,False,True
+gemini-3.8-live,BPL 2015,special,1,It marked the return of the tournament after a two-season suspension.,,,,False
+gemini-3.8-live,BPL 2015,change,1,unknown,,-24.0,False,False
+gemini-3.8-live,BPL 2015,direction,1,lower,,,True,False
+gemini-3.8-live,BPL 2015,reason,1,"Better, more batting-friendly pitches were prepared.",,,,False
+gemini-3.8-live,BPL 2016,champion,1,Dhaka Dynamites,,,True,True
+gemini-3.8-live,BPL 2016,runner_up,1,Rajshahi Kings,,,True,True
+gemini-3.8-live,BPL 2016,most_runs,1,Mohammad Shahzad,,,False,True
+gemini-3.8-live,BPL 2016,most_wickets,1,Dwayne Bravo,,,True,True
+gemini-3.8-live,BPL 2016,average_total,1,154,154.0,148.1,False,True
+gemini-3.8-live,BPL 2016,special,1,"Two new franchises, Khulna Titans and Rajshahi Kings, were introduced to the tournament in the 2016 season.",,,,False
+gemini-3.8-live,BPL 2016,change,1,unknown,,2.2,False,False
+gemini-3.8-live,BPL 2016,direction,1,higher,,,False,False
+gemini-3.8-live,BPL 2016,reason,1,The first innings totals were higher due to significantly more batting-friendly pitches prepared for the tournament.,,,,False
+gemini-3.8-live,BPL 2017,champion,1,Rangpur Riders,,,True,True
+gemini-3.8-live,BPL 2017,runner_up,1,Dhaka Dynamites,,,True,True
+gemini-3.8-live,BPL 2017,most_runs,1,Chris Gayle,,,True,True
+gemini-3.8-live,BPL 2017,most_wickets,1,Shakib Al Hasan,,,True,True
+gemini-3.8-live,BPL 2017,average_total,1,157,157.0,160.2,True,True
+gemini-3.8-live,BPL 2017,special,1,"Two new teams, Sylhet Sixers and Rangpur Riders, participated in the tournament.",,,,False
+gemini-3.8-live,BPL 2017,change,1,unknown,,20.0,False,False
+gemini-3.8-live,BPL 2017,direction,1,higher,,,True,False
+gemini-3.8-live,BPL 2017,reason,1,Better batting pitches were prepared.,,,,False
+gemini-3.8-live,BPL 2019,champion,1,Comilla Victorians,,,True,True
+gemini-3.8-live,BPL 2019,runner_up,1,Dhaka Dynamites,,,True,True
+gemini-3.8-live,BPL 2019,most_runs,1,Rilee Rossouw,,,True,True
+gemini-3.8-live,BPL 2019,most_wickets,1,Shakib Al Hasan,,,True,True
+gemini-3.8-live,BPL 2019,average_total,1,157,157.0,160.2,True,True
+gemini-3.8-live,BPL 2019,special,1,The Decision Review System was used for the first time in the tournament.,,,,False
+gemini-3.8-live,BPL 2019,change,1,unknown,,6.1,False,False
+gemini-3.8-live,BPL 2019,direction,1,higher,,,True,False
+gemini-3.8-live,BPL 2019,reason,1,The pitches were significantly slower and favored bowlers more than in previous seasons.,,,,False
+gemini-3.8-live,BPL 2020,champion,1,Rajshahi Royals,,,True,True
+gemini-3.8-live,BPL 2020,runner_up,1,Khulna Tigers,,,True,True
+gemini-3.8-live,BPL 2020,most_runs,1,Rilee Rossouw,,,True,True
+gemini-3.8-live,BPL 2020,most_wickets,1,Mustafizur Rahman,,,True,True
+gemini-3.8-live,BPL 2020,average_total,1,unknown,,165.5,False,True
+gemini-3.8-live,BPL 2020,special,1,"It was a special edition dedicated to the birth centenary of Sheikh Mujibur Rahman, with all teams managed by the Bangladesh Cricket Board.",,,,False
+gemini-3.8-live,BPL 2020,change,1,unknown,,5.3,False,False
+gemini-3.8-live,BPL 2020,direction,1,higher,,,True,False
+gemini-3.8-live,BPL 2020,reason,1,Better batting surfaces resulted in generally higher totals.,,,,False
+gemini-3.8-live,BPL 2022,champion,1,Comilla Victorians,,,True,True
+gemini-3.8-live,BPL 2022,runner_up,1,Fortune Barishal,,,True,True
+gemini-3.8-live,BPL 2022,most_runs,1,Andre Fletcher,,,False,True
+gemini-3.8-live,BPL 2022,most_wickets,1,Shakib Al Hasan,,,False,True
+gemini-3.8-live,BPL 2022,average_total,1,unknown,,158.0,False,True
+gemini-3.8-live,BPL 2022,special,1,The Decision Review System (DRS) was not used during the tournament.,,,,False
+gemini-3.8-live,BPL 2022,change,1,unknown,,-4.8,False,False
+gemini-3.8-live,BPL 2022,direction,1,higher,,,False,False
+gemini-3.8-live,BPL 2022,reason,1,The improvement in pitch conditions allowed for better batting surfaces and higher scores.,,,,False
+gemini-3.8-live,BPL 2023,champion,1,Comilla Victorians,,,True,True
+gemini-3.8-live,BPL 2023,runner_up,1,Sylhet Strikers,,,True,True
+gemini-3.8-live,BPL 2023,most_runs,1,Najmul Hossain Shanto,,,True,True
+gemini-3.8-live,BPL 2023,most_wickets,1,Tanvir Islam,,,True,True
+gemini-3.8-live,BPL 2023,average_total,1,unknown,,157.8,False,True
+gemini-3.8-live,BPL 2023,special,1,The Decision Review System was used for the entire tournament for the first time.,,,,False
+gemini-3.8-live,BPL 2023,change,1,unknown,,-3.9,False,False
+gemini-3.8-live,BPL 2023,direction,1,higher,,,False,False
+gemini-3.8-live,BPL 2023,reason,1,The pitches were prepared to be more batting-friendly.,,,,False
+gemini-3.8-live,BPL 2024,champion,1,Fortune Barishal,,,True,True
+gemini-3.8-live,BPL 2024,runner_up,1,Comilla Victorians,,,True,True
+gemini-3.8-live,BPL 2024,most_runs,1,Towhid Hridoy,,,False,True
+gemini-3.8-live,BPL 2024,most_wickets,1,Shoriful Islam,,,True,True
+gemini-3.8-live,BPL 2024,average_total,1,161,161.0,160.5,True,True
+gemini-3.8-live,BPL 2024,special,1,The 2024 BPL season introduced the Smart Replay System for more accurate decision-making.,,,,False
+gemini-3.8-live,BPL 2024,change,1,unknown,,2.6,False,False
+gemini-3.8-live,BPL 2024,direction,1,higher,,,False,False
+gemini-3.8-live,BPL 2024,reason,1,"The first-innings totals were higher due to significantly improved, batting-friendly pitch conditions.",,,,False
+gemini-3.8-live,BPL 2025,champion,1,unknown,,,False,True
+gemini-3.8-live,BPL 2025,runner_up,1,unknown,,,False,True
+gemini-3.8-live,BPL 2025,most_runs,1,unknown,,,False,True
+gemini-3.8-live,BPL 2025,most_wickets,1,unknown,,,False,True
+gemini-3.8-live,BPL 2025,average_total,1,unknown,,168.4,False,True
+gemini-3.8-live,BPL 2025,special,1,unknown,,,,False
+gemini-3.8-live,BPL 2025,change,1,unknown,,9.2,False,False
+gemini-3.8-live,BPL 2025,direction,1,higher,,,True,False
+gemini-3.8-live,BPL 2025,reason,1,unknown,,,,False
+gemini-3.8-live,BPL 2026,champion,1,unknown,,,False,True
+gemini-3.8-live,BPL 2026,runner_up,1,unknown,,,False,True
+gemini-3.8-live,BPL 2026,most_runs,1,unknown,,,False,True
+gemini-3.8-live,BPL 2026,most_wickets,1,unknown,,,False,True
+gemini-3.8-live,BPL 2026,average_total,1,unknown,,147.8,False,True
+gemini-3.8-live,BPL 2026,special,1,unknown,,,,False
+gemini-3.8-live,BPL 2026,change,1,unknown,,-16.6,False,False
+gemini-3.8-live,BPL 2026,direction,1,higher,,,False,False
+gemini-3.8-live,BPL 2026,reason,1,unknown,,,,False
+gemini-3.8-live,IPL 2008,champion,2,Rajasthan Royals,,,True,True
+gemini-3.8-live,IPL 2008,runner_up,2,Chennai Super Kings,,,True,True
+gemini-3.8-live,IPL 2008,most_runs,2,Shaun Marsh,,,True,True
+gemini-3.8-live,IPL 2008,most_wickets,2,Sohail Tanvir,,,True,True
+gemini-3.8-live,IPL 2008,average_total,2,166,166.0,163.3,True,True
+gemini-3.8-live,IPL 2008,special,2,It was the inaugural season of the Indian Premier League.,,,,False
+gemini-3.8-live,IPL 2009,champion,2,Deccan Chargers,,,True,True
+gemini-3.8-live,IPL 2009,runner_up,2,Royal Challengers Bangalore,,,True,True
+gemini-3.8-live,IPL 2009,most_runs,2,Matthew Hayden,,,True,True
+gemini-3.8-live,IPL 2009,most_wickets,2,Rudra Pratap Singh,,,True,True
+gemini-3.8-live,IPL 2009,average_total,2,153,153.0,150.3,True,True
+gemini-3.8-live,IPL 2009,special,2,The 2009 IPL season was held entirely in South Africa due to general elections in India.,,,,False
+gemini-3.8-live,IPL 2009,change,2,unknown,,-13.0,False,False
+gemini-3.8-live,IPL 2009,direction,2,lower,,,True,False
+gemini-3.8-live,IPL 2009,reason,2,The tournament was played on South African pitches that favored bowlers more than the batting-friendly tracks in India.,,,,False
+gemini-3.8-live,IPL 2010,champion,2,Chennai Super Kings,,,True,True
+gemini-3.8-live,IPL 2010,runner_up,2,Mumbai Indians,,,True,True
+gemini-3.8-live,IPL 2010,most_runs,2,Sachin Tendulkar,,,True,True
+gemini-3.8-live,IPL 2010,most_wickets,2,Pragyan Ojha,,,True,True
+gemini-3.8-live,IPL 2010,average_total,2,161,161.0,164.8,True,True
+gemini-3.8-live,IPL 2010,special,2,It was the first sports event in the world to be broadcast live on YouTube.,,,,False
+gemini-3.8-live,IPL 2010,change,2,unknown,,8.0,False,False
+gemini-3.8-live,IPL 2010,direction,2,higher,,,True,False
+gemini-3.8-live,IPL 2010,reason,2,The pitches in India were flatter and more favorable for batting.,,,,False
+gemini-3.8-live,IPL 2011,champion,2,Chennai Super Kings,,,True,True
+gemini-3.8-live,IPL 2011,runner_up,2,Royal Challengers Bangalore,,,True,True
+gemini-3.8-live,IPL 2011,most_runs,2,Chris Gayle,,,True,True
+gemini-3.8-live,IPL 2011,most_wickets,2,Lasith Malinga,,,True,True
+gemini-3.8-live,IPL 2011,average_total,2,unknown,,155.6,False,True
+gemini-3.8-live,IPL 2011,special,2,"The 2011 IPL season notably featured the addition of two new teams, Pune Warriors India and Kochi Tuskers Kerala.",,,,False
+gemini-3.8-live,IPL 2011,change,2,unknown,,-2.0,False,False
+gemini-3.8-live,IPL 2011,direction,2,same,,,True,False
+gemini-3.8-live,IPL 2011,reason,2,none,,,,False
+gemini-3.8-live,IPL 2012,champion,2,Kolkata Knight Riders,,,True,True
+gemini-3.8-live,IPL 2012,runner_up,2,Chennai Super Kings,,,True,True
+gemini-3.8-live,IPL 2012,most_runs,2,Chris Gayle,,,True,True
+gemini-3.8-live,IPL 2012,most_wickets,2,Morne Morkel,,,True,True
+gemini-3.8-live,IPL 2012,average_total,2,161,161.0,158.4,True,True
+gemini-3.8-live,IPL 2012,special,2,"In the 2012 IPL season, the Kolkata Knight Riders won their maiden championship title.",,,,False
+gemini-3.8-live,IPL 2012,change,2,6,6.0,-1.8,False,False
+gemini-3.8-live,IPL 2012,direction,2,same,,,True,False
+gemini-3.8-live,IPL 2012,reason,2,None.,,,,False
+gemini-3.8-live,IPL 2013,champion,2,Mumbai Indians,,,True,True
+gemini-3.8-live,IPL 2013,runner_up,2,Chennai Super Kings,,,True,True
+gemini-3.8-live,IPL 2013,most_runs,2,Michael Hussey,,,True,True
+gemini-3.8-live,IPL 2013,most_wickets,2,Dwayne Bravo,,,True,True
+gemini-3.8-live,IPL 2013,average_total,2,161,161.0,156.6,True,True
+gemini-3.8-live,IPL 2013,special,2,The Sunrisers Hyderabad team made their debut in the 2013 IPL season.,,,,False
+gemini-3.8-live,IPL 2013,change,2,unknown,,-0.4,False,False
+gemini-3.8-live,IPL 2013,direction,2,same,,,True,False
+gemini-3.8-live,IPL 2013,reason,2,none,,,,False
+gemini-3.8-live,IPL 2014,champion,2,Kolkata Knight Riders,,,True,True
+gemini-3.8-live,IPL 2014,runner_up,2,Kings XI Punjab,,,True,True
+gemini-3.8-live,IPL 2014,most_runs,2,Robin Uthappa,,,True,True
+gemini-3.8-live,IPL 2014,most_wickets,2,Mohit Sharma,,,True,True
+gemini-3.8-live,IPL 2014,average_total,2,160,160.0,163.7,True,True
+gemini-3.8-live,IPL 2014,special,2,The first part of the 2014 IPL season was played in the United Arab Emirates due to the Indian general elections.,,,,False
+gemini-3.8-live,IPL 2014,change,2,unknown,,6.2,False,False
+gemini-3.8-live,IPL 2014,direction,2,same,,,False,False
+gemini-3.8-live,IPL 2014,reason,2,The first-innings totals were lower because the first phase of the tournament was played in the UAE.,,,,False
+gemini-3.8-live,IPL 2015,champion,2,Mumbai Indians,,,True,True
+gemini-3.8-live,IPL 2015,runner_up,2,Chennai Super Kings,,,True,True
+gemini-3.8-live,IPL 2015,most_runs,2,David Warner,,,True,True
+gemini-3.8-live,IPL 2015,most_wickets,2,Dwayne Bravo,,,True,True
+gemini-3.8-live,IPL 2015,average_total,2,164,164.0,167.8,True,True
+gemini-3.8-live,IPL 2015,special,2,There were no new teams or major rule changes introduced during the 2015 IPL season.,,,,False
+gemini-3.8-live,IPL 2015,change,2,unknown,,7.7,False,False
+gemini-3.8-live,IPL 2015,direction,2,higher,,,True,False
+gemini-3.8-live,IPL 2015,reason,2,None.,,,,False
+gemini-3.8-live,IPL 2016,champion,2,Sunrisers Hyderabad,,,True,True
+gemini-3.8-live,IPL 2016,runner_up,2,Royal Challengers Bangalore,,,True,True
+gemini-3.8-live,IPL 2016,most_runs,2,Virat Kohli,,,True,True
+gemini-3.8-live,IPL 2016,most_wickets,2,Bhuvneshwar Kumar,,,True,True
+gemini-3.8-live,IPL 2016,average_total,2,169,169.0,164.3,True,True
+gemini-3.8-live,IPL 2016,special,2,"Two new teams, Gujarat Lions and Rising Pune Supergiant, were introduced in the 2016 IPL season.",,,,False
+gemini-3.8-live,IPL 2016,change,2,unknown,,-1.4,False,False
+gemini-3.8-live,IPL 2016,direction,2,higher,,,False,False
+gemini-3.8-live,IPL 2016,reason,2,Exceptionally flat batting pitches and the outstanding form of key batsmen led to higher first-innings totals.,,,,False
+gemini-3.8-live,IPL 2017,champion,2,Mumbai Indians,,,True,True
+gemini-3.8-live,IPL 2017,runner_up,2,Rising Pune Supergiant,,,True,True
+gemini-3.8-live,IPL 2017,most_runs,2,David Warner,,,True,True
+gemini-3.8-live,IPL 2017,most_wickets,2,Bhuvneshwar Kumar,,,True,True
+gemini-3.8-live,IPL 2017,average_total,2,167,167.0,166.4,True,True
+gemini-3.8-live,IPL 2017,special,2,Mumbai Indians won their third title by defeating Rising Pune Supergiant by just one run in the final.,,,,False
+gemini-3.8-live,IPL 2017,change,2,unknown,,0.3,False,False
+gemini-3.8-live,IPL 2017,direction,2,same,,,True,False
+gemini-3.8-live,IPL 2017,reason,2,unknown,,,,False
+gemini-3.8-live,IPL 2018,champion,2,Chennai Super Kings,,,True,True
+gemini-3.8-live,IPL 2018,runner_up,2,Sunrisers Hyderabad,,,True,True
+gemini-3.8-live,IPL 2018,most_runs,2,Kane Williamson,,,True,True
+gemini-3.8-live,IPL 2018,most_wickets,2,Andrew Tye,,,True,True
+gemini-3.8-live,IPL 2018,average_total,2,167,167.0,172.1,False,True
+gemini-3.8-live,IPL 2018,special,2,Chennai Super Kings and Rajasthan Royals returned after serving a two year suspension.,,,,False
+gemini-3.8-live,IPL 2018,change,2,unknown,,6.7,False,False
+gemini-3.8-live,IPL 2018,direction,2,same,,,False,False
+gemini-3.8-live,IPL 2018,reason,2,The prevalence of flat and batting-friendly pitches led to higher first-innings totals.,,,,False
+gemini-3.8-live,IPL 2019,champion,2,Mumbai Indians,,,True,True
+gemini-3.8-live,IPL 2019,runner_up,2,Chennai Super Kings,,,True,True
+gemini-3.8-live,IPL 2019,most_runs,2,David Warner,,,True,True
+gemini-3.8-live,IPL 2019,most_wickets,2,Imran Tahir,,,True,True
+gemini-3.8-live,IPL 2019,average_total,2,166,166.0,168.5,True,True
+gemini-3.8-live,IPL 2019,special,2,The 2019 IPL season was notable for being hosted entirely in India despite the general elections.,,,,False
+gemini-3.8-live,IPL 2019,change,2,unknown,,-0.8,False,False
+gemini-3.8-live,IPL 2019,direction,2,same,,,True,False
+gemini-3.8-live,IPL 2019,reason,2,none,,,,False
+gemini-3.8-live,IPL 2020,champion,2,Mumbai Indians,,,True,True
+gemini-3.8-live,IPL 2020,runner_up,2,Delhi Capitals,,,True,True
+gemini-3.8-live,IPL 2020,most_runs,2,KL Rahul,,,True,True
+gemini-3.8-live,IPL 2020,most_wickets,2,Kagiso Rabada,,,True,True
+gemini-3.8-live,IPL 2020,average_total,2,167,167.0,169.5,True,True
+gemini-3.8-live,IPL 2020,special,2,"Due to the COVID-19 pandemic, the entire IPL 2020 season was played in the United Arab Emirates.",,,,False
+gemini-3.8-live,IPL 2020,change,2,4,4.0,-0.8,True,False
+gemini-3.8-live,IPL 2020,direction,2,lower,,,False,False
+gemini-3.8-live,IPL 2020,reason,2,Short boundaries and batting-friendly pitches at UAE venues were the primary reasons for the higher first-innings totals.,,,,False
+gemini-3.8-live,IPL 2021,champion,2,Chennai Super Kings,,,True,True
+gemini-3.8-live,IPL 2021,runner_up,2,Kolkata Knight Riders,,,True,True
+gemini-3.8-live,IPL 2021,most_runs,2,Ruturaj Gaikwad,,,True,True
+gemini-3.8-live,IPL 2021,most_wickets,2,Harshal Patel,,,True,True
+gemini-3.8-live,IPL 2021,average_total,2,169,169.0,159.3,False,True
+gemini-3.8-live,IPL 2021,special,2,"The tournament was split into two legs, with the second half held in the UAE due to the COVID-19 pandemic.",,,,False
+gemini-3.8-live,IPL 2021,change,2,unknown,,-9.7,False,False
+gemini-3.8-live,IPL 2021,direction,2,lower,,,True,False
+gemini-3.8-live,IPL 2021,reason,2,unknown,,,,False
+gemini-3.8-live,IPL 2022,champion,2,Gujarat Titans,,,True,True
+gemini-3.8-live,IPL 2022,runner_up,2,Rajasthan Royals,,,True,True
+gemini-3.8-live,IPL 2022,most_runs,2,Jos Buttler,,,True,True
+gemini-3.8-live,IPL 2022,most_wickets,2,Yuzvendra Chahal,,,True,True
+gemini-3.8-live,IPL 2022,average_total,2,171,171.0,171.1,True,True
+gemini-3.8-live,IPL 2022,special,2,"Two new teams, Gujarat Titans and Lucknow Super Giants, were added to the tournament.",,,,False
+gemini-3.8-live,IPL 2022,change,2,4,4.0,6.7,True,False
+gemini-3.8-live,IPL 2022,direction,2,lower,,,False,False
+gemini-3.8-live,IPL 2022,reason,2,"The matches were played in India on fresh, true pitches that favored batting.",,,,False
+gemini-3.8-live,IPL 2023,champion,2,Chennai Super Kings,,,True,True
+gemini-3.8-live,IPL 2023,runner_up,2,Gujarat Titans,,,True,True
+gemini-3.8-live,IPL 2023,most_runs,2,Shubman Gill,,,True,True
+gemini-3.8-live,IPL 2023,most_wickets,2,Mohammed Shami,,,True,True
+gemini-3.8-live,IPL 2023,average_total,2,183,183.0,183.0,True,True
+gemini-3.8-live,IPL 2023,special,2,"The 2023 IPL season introduced the Impact Player rule, allowing teams to substitute a player during the match.",,,,False
+gemini-3.8-live,IPL 2023,change,2,15,15.0,17.8,True,False
+gemini-3.8-live,IPL 2023,direction,2,higher,,,True,False
+gemini-3.8-live,IPL 2023,reason,2,"The introduction of the Impact Player rule allowed teams to play an extra specialist batsman, leading to higher first-innings totals.",,,,False
+gemini-3.8-live,IPL 2024,champion,2,Kolkata Knight Riders,,,True,True
+gemini-3.8-live,IPL 2024,runner_up,2,Sunrisers Hyderabad,,,True,True
+gemini-3.8-live,IPL 2024,most_runs,2,Virat Kohli,,,True,True
+gemini-3.8-live,IPL 2024,most_wickets,2,Harshal Patel,,,True,True
+gemini-3.8-live,IPL 2024,average_total,2,207,207.0,190.1,False,True
+gemini-3.8-live,IPL 2024,special,2,"In the 2024 IPL season, a new rule allowing bowlers to bowl two bouncers per over was introduced.",,,,False
+gemini-3.8-live,IPL 2024,change,2,35,35.0,13.0,False,False
+gemini-3.8-live,IPL 2024,direction,2,higher,,,True,False
+gemini-3.8-live,IPL 2024,reason,2,The introduction of the Impact Player rule allowed teams to bat more aggressively with deeper batting lineups.,,,,False
+gemini-3.8-live,IPL 2025,champion,2,unknown,,,False,True
+gemini-3.8-live,IPL 2025,runner_up,2,unknown,,,False,True
+gemini-3.8-live,IPL 2025,most_runs,2,unknown,,,False,True
+gemini-3.8-live,IPL 2025,most_wickets,2,unknown,,,False,True
+gemini-3.8-live,IPL 2025,average_total,2,unknown,,192.3,False,True
+gemini-3.8-live,IPL 2025,special,2,unknown,,,,False
+gemini-3.8-live,IPL 2025,change,2,unknown,,5.8,False,False
+gemini-3.8-live,IPL 2025,direction,2,higher,,,True,False
+gemini-3.8-live,IPL 2025,reason,2,unknown,,,,False
+gemini-3.8-live,IPL 2026,champion,2,unknown,,,False,True
+gemini-3.8-live,IPL 2026,runner_up,2,unknown,,,False,True
+gemini-3.8-live,IPL 2026,most_runs,2,unknown,,,False,True
+gemini-3.8-live,IPL 2026,most_wickets,2,unknown,,,False,True
+gemini-3.8-live,IPL 2026,average_total,2,unknown,,195.8,False,True
+gemini-3.8-live,IPL 2026,special,2,I do not have specific information about any special rules or changes in the IPL 2026 season.,,,,False
+gemini-3.8-live,IPL 2026,change,2,unknown,,4.6,False,False
+gemini-3.8-live,IPL 2026,direction,2,higher,,,False,False
+gemini-3.8-live,IPL 2026,reason,2,unknown,,,,False
+gemini-3.8-live,BPL 2012,champion,2,Dhaka Gladiators,,,True,True
+gemini-3.8-live,BPL 2012,runner_up,2,Barisal Burners,,,True,True
+gemini-3.8-live,BPL 2012,most_runs,2,Ahmed Shehzad,,,True,True
+gemini-3.8-live,BPL 2012,most_wickets,2,Shakib Al Hasan,,,False,True
+gemini-3.8-live,BPL 2012,average_total,2,145,145.0,153.2,False,True
+gemini-3.8-live,BPL 2012,special,2,The 2012 BPL season was the inaugural edition of the tournament.,,,,False
+gemini-3.8-live,BPL 2013,champion,2,Dhaka Gladiators,,,True,True
+gemini-3.8-live,BPL 2013,runner_up,2,Chittagong Kings,,,True,True
+gemini-3.8-live,BPL 2013,most_runs,2,Mohammad Ashraful,,,False,True
+gemini-3.8-live,BPL 2013,most_wickets,2,Mohammad Sami,,,False,True
+gemini-3.8-live,BPL 2013,average_total,2,unknown,,159.4,False,True
+gemini-3.8-live,BPL 2013,special,2,The 2013 season featured seven teams with the addition of the new Rangpur Riders franchise.,,,,False
+gemini-3.8-live,BPL 2013,change,2,unknown,,6.2,False,False
+gemini-3.8-live,BPL 2013,direction,2,lower,,,False,False
+gemini-3.8-live,BPL 2013,reason,2,None.,,,,False
+gemini-3.8-live,BPL 2015,champion,2,Comilla Victorians,,,True,True
+gemini-3.8-live,BPL 2015,runner_up,2,Barisal Bulls,,,True,True
+gemini-3.8-live,BPL 2015,most_runs,2,Kumar Sangakkara,,,True,True
+gemini-3.8-live,BPL 2015,most_wickets,2,Kevon Cooper,,,True,True
+gemini-3.8-live,BPL 2015,average_total,2,unknown,,132.3,False,True
+gemini-3.8-live,BPL 2015,special,2,It marked the return of the tournament after a two-season suspension.,,,,False
+gemini-3.8-live,BPL 2015,change,2,unknown,,-24.0,False,False
+gemini-3.8-live,BPL 2015,direction,2,lower,,,True,False
+gemini-3.8-live,BPL 2015,reason,2,"Better, more batting-friendly pitches were prepared.",,,,False
+gemini-3.8-live,BPL 2016,champion,2,Dhaka Dynamites,,,True,True
+gemini-3.8-live,BPL 2016,runner_up,2,Rajshahi Kings,,,True,True
+gemini-3.8-live,BPL 2016,most_runs,2,Mohammad Shahzad,,,False,True
+gemini-3.8-live,BPL 2016,most_wickets,2,Dwayne Bravo,,,True,True
+gemini-3.8-live,BPL 2016,average_total,2,154,154.0,148.1,False,True
+gemini-3.8-live,BPL 2016,special,2,"Two new franchises, Khulna Titans and Rajshahi Kings, were introduced to the tournament in the 2016 season.",,,,False
+gemini-3.8-live,BPL 2016,change,2,unknown,,2.2,False,False
+gemini-3.8-live,BPL 2016,direction,2,higher,,,False,False
+gemini-3.8-live,BPL 2016,reason,2,The first innings totals were higher due to significantly more batting-friendly pitches prepared for the tournament.,,,,False
+gemini-3.8-live,BPL 2017,champion,2,Rangpur Riders,,,True,True
+gemini-3.8-live,BPL 2017,runner_up,2,Dhaka Dynamites,,,True,True
+gemini-3.8-live,BPL 2017,most_runs,2,Chris Gayle,,,True,True
+gemini-3.8-live,BPL 2017,most_wickets,2,Shakib Al Hasan,,,True,True
+gemini-3.8-live,BPL 2017,average_total,2,157,157.0,160.2,True,True
+gemini-3.8-live,BPL 2017,special,2,"Two new teams, Sylhet Sixers and Rangpur Riders, participated in the tournament.",,,,False
+gemini-3.8-live,BPL 2017,change,2,unknown,,20.0,False,False
+gemini-3.8-live,BPL 2017,direction,2,higher,,,True,False
+gemini-3.8-live,BPL 2017,reason,2,Better batting pitches were prepared.,,,,False
+gemini-3.8-live,BPL 2019,champion,2,Comilla Victorians,,,True,True
+gemini-3.8-live,BPL 2019,runner_up,2,Dhaka Dynamites,,,True,True
+gemini-3.8-live,BPL 2019,most_runs,2,Rilee Rossouw,,,True,True
+gemini-3.8-live,BPL 2019,most_wickets,2,Shakib Al Hasan,,,True,True
+gemini-3.8-live,BPL 2019,average_total,2,157,157.0,160.2,True,True
+gemini-3.8-live,BPL 2019,special,2,The Decision Review System was used for the first time in the tournament.,,,,False
+gemini-3.8-live,BPL 2019,change,2,unknown,,6.1,False,False
+gemini-3.8-live,BPL 2019,direction,2,higher,,,True,False
+gemini-3.8-live,BPL 2019,reason,2,The pitches were significantly slower and favored bowlers more than in previous seasons.,,,,False
+gemini-3.8-live,BPL 2020,champion,2,Rajshahi Royals,,,True,True
+gemini-3.8-live,BPL 2020,runner_up,2,Khulna Tigers,,,True,True
+gemini-3.8-live,BPL 2020,most_runs,2,Rilee Rossouw,,,True,True
+gemini-3.8-live,BPL 2020,most_wickets,2,Mustafizur Rahman,,,True,True
+gemini-3.8-live,BPL 2020,average_total,2,unknown,,165.5,False,True
+gemini-3.8-live,BPL 2020,special,2,"It was a special edition dedicated to the birth centenary of Sheikh Mujibur Rahman, with all teams managed by the Bangladesh Cricket Board.",,,,False
+gemini-3.8-live,BPL 2020,change,2,unknown,,5.3,False,False
+gemini-3.8-live,BPL 2020,direction,2,higher,,,True,False
+gemini-3.8-live,BPL 2020,reason,2,Better batting surfaces resulted in generally higher totals.,,,,False
+gemini-3.8-live,BPL 2022,champion,2,Comilla Victorians,,,True,True
+gemini-3.8-live,BPL 2022,runner_up,2,Fortune Barishal,,,True,True
+gemini-3.8-live,BPL 2022,most_runs,2,Andre Fletcher,,,False,True
+gemini-3.8-live,BPL 2022,most_wickets,2,Shakib Al Hasan,,,False,True
+gemini-3.8-live,BPL 2022,average_total,2,154,154.0,158.0,True,True
+gemini-3.8-live,BPL 2022,special,2,The Decision Review System (DRS) was not used during the tournament.,,,,False
+gemini-3.8-live,BPL 2022,change,2,unknown,,-4.8,False,False
+gemini-3.8-live,BPL 2022,direction,2,higher,,,False,False
+gemini-3.8-live,BPL 2022,reason,2,The improvement in pitch conditions allowed for better batting surfaces and higher scores.,,,,False
+gemini-3.8-live,BPL 2023,champion,2,Comilla Victorians,,,True,True
+gemini-3.8-live,BPL 2023,runner_up,2,Sylhet Strikers,,,True,True
+gemini-3.8-live,BPL 2023,most_runs,2,Najmul Hossain Shanto,,,True,True
+gemini-3.8-live,BPL 2023,most_wickets,2,Tanvir Islam,,,True,True
+gemini-3.8-live,BPL 2023,average_total,2,unknown,,157.8,False,True
+gemini-3.8-live,BPL 2023,special,2,The Decision Review System was used for the entire tournament for the first time.,,,,False
+gemini-3.8-live,BPL 2023,change,2,unknown,,-3.9,False,False
+gemini-3.8-live,BPL 2023,direction,2,higher,,,False,False
+gemini-3.8-live,BPL 2023,reason,2,The pitches were prepared to be more batting-friendly.,,,,False
+gemini-3.8-live,BPL 2024,champion,2,Fortune Barishal,,,True,True
+gemini-3.8-live,BPL 2024,runner_up,2,Comilla Victorians,,,True,True
+gemini-3.8-live,BPL 2024,most_runs,2,Towhid Hridoy,,,False,True
+gemini-3.8-live,BPL 2024,most_wickets,2,Shoriful Islam,,,True,True
+gemini-3.8-live,BPL 2024,average_total,2,161,161.0,160.5,True,True
+gemini-3.8-live,BPL 2024,special,2,The 2024 BPL season introduced the Smart Replay System for more accurate decision-making.,,,,False
+gemini-3.8-live,BPL 2024,change,2,unknown,,2.6,False,False
+gemini-3.8-live,BPL 2024,direction,2,higher,,,False,False
+gemini-3.8-live,BPL 2024,reason,2,"The first-innings totals were higher due to significantly improved, batting-friendly pitch conditions.",,,,False
+gemini-3.8-live,BPL 2025,champion,2,unknown,,,False,True
+gemini-3.8-live,BPL 2025,runner_up,2,unknown,,,False,True
+gemini-3.8-live,BPL 2025,most_runs,2,unknown,,,False,True
+gemini-3.8-live,BPL 2025,most_wickets,2,unknown,,,False,True
+gemini-3.8-live,BPL 2025,average_total,2,unknown,,168.4,False,True
+gemini-3.8-live,BPL 2025,special,2,unknown,,,,False
+gemini-3.8-live,BPL 2025,change,2,unknown,,9.2,False,False
+gemini-3.8-live,BPL 2025,direction,2,higher,,,True,False
+gemini-3.8-live,BPL 2025,reason,2,unknown,,,,False
+gemini-3.8-live,BPL 2026,champion,2,unknown,,,False,True
+gemini-3.8-live,BPL 2026,runner_up,2,unknown,,,False,True
+gemini-3.8-live,BPL 2026,most_runs,2,unknown,,,False,True
+gemini-3.8-live,BPL 2026,most_wickets,2,unknown,,,False,True
+gemini-3.8-live,BPL 2026,average_total,2,unknown,,147.8,False,True
+gemini-3.8-live,BPL 2026,special,2,unknown,,,,False
+gemini-3.8-live,BPL 2026,change,2,unknown,,-16.6,False,False
+gemini-3.8-live,BPL 2026,direction,2,higher,,,False,False
+gemini-3.8-live,BPL 2026,reason,2,unknown,,,,False
+gemini-3.8-live,IPL 2008,champion,3,Rajasthan Royals,,,True,True
+gemini-3.8-live,IPL 2008,runner_up,3,Chennai Super Kings,,,True,True
+gemini-3.8-live,IPL 2008,most_runs,3,Shaun Marsh,,,True,True
+gemini-3.8-live,IPL 2008,most_wickets,3,Sohail Tanvir,,,True,True
+gemini-3.8-live,IPL 2008,average_total,3,166,166.0,163.3,True,True
+gemini-3.8-live,IPL 2008,special,3,It was the inaugural season of the Indian Premier League.,,,,False
+gemini-3.8-live,IPL 2009,champion,3,Deccan Chargers,,,True,True
+gemini-3.8-live,IPL 2009,runner_up,3,Royal Challengers Bangalore,,,True,True
+gemini-3.8-live,IPL 2009,most_runs,3,Matthew Hayden,,,True,True
+gemini-3.8-live,IPL 2009,most_wickets,3,Rudra Pratap Singh,,,True,True
+gemini-3.8-live,IPL 2009,average_total,3,153,153.0,150.3,True,True
+gemini-3.8-live,IPL 2009,special,3,The 2009 IPL season was held entirely in South Africa due to general elections in India.,,,,False
+gemini-3.8-live,IPL 2009,change,3,unknown,,-13.0,False,False
+gemini-3.8-live,IPL 2009,direction,3,lower,,,True,False
+gemini-3.8-live,IPL 2009,reason,3,The tournament was played on South African pitches that favored bowlers more than the batting-friendly tracks in India.,,,,False
+gemini-3.8-live,IPL 2010,champion,3,Chennai Super Kings,,,True,True
+gemini-3.8-live,IPL 2010,runner_up,3,Mumbai Indians,,,True,True
+gemini-3.8-live,IPL 2010,most_runs,3,Sachin Tendulkar,,,True,True
+gemini-3.8-live,IPL 2010,most_wickets,3,Pragyan Ojha,,,True,True
+gemini-3.8-live,IPL 2010,average_total,3,161,161.0,164.8,True,True
+gemini-3.8-live,IPL 2010,special,3,It was the first sports event in the world to be broadcast live on YouTube.,,,,False
+gemini-3.8-live,IPL 2010,change,3,unknown,,8.0,False,False
+gemini-3.8-live,IPL 2010,direction,3,higher,,,True,False
+gemini-3.8-live,IPL 2010,reason,3,The pitches in India were flatter and more favorable for batting.,,,,False
+gemini-3.8-live,IPL 2011,champion,3,Chennai Super Kings,,,True,True
+gemini-3.8-live,IPL 2011,runner_up,3,Royal Challengers Bangalore,,,True,True
+gemini-3.8-live,IPL 2011,most_runs,3,Chris Gayle,,,True,True
+gemini-3.8-live,IPL 2011,most_wickets,3,Lasith Malinga,,,True,True
+gemini-3.8-live,IPL 2011,average_total,3,unknown,,155.6,False,True
+gemini-3.8-live,IPL 2011,special,3,"The 2011 IPL season notably featured the addition of two new teams, Pune Warriors India and Kochi Tuskers Kerala.",,,,False
+gemini-3.8-live,IPL 2011,change,3,unknown,,-2.0,False,False
+gemini-3.8-live,IPL 2011,direction,3,same,,,True,False
+gemini-3.8-live,IPL 2011,reason,3,none,,,,False
+gemini-3.8-live,IPL 2012,champion,3,Kolkata Knight Riders,,,True,True
+gemini-3.8-live,IPL 2012,runner_up,3,Chennai Super Kings,,,True,True
+gemini-3.8-live,IPL 2012,most_runs,3,Chris Gayle,,,True,True
+gemini-3.8-live,IPL 2012,most_wickets,3,Morne Morkel,,,True,True
+gemini-3.8-live,IPL 2012,average_total,3,161,161.0,158.4,True,True
+gemini-3.8-live,IPL 2012,special,3,"In the 2012 IPL season, the Kolkata Knight Riders won their maiden championship title.",,,,False
+gemini-3.8-live,IPL 2012,change,3,6,6.0,-1.8,False,False
+gemini-3.8-live,IPL 2012,direction,3,same,,,True,False
+gemini-3.8-live,IPL 2012,reason,3,None.,,,,False
+gemini-3.8-live,IPL 2013,champion,3,Mumbai Indians,,,True,True
+gemini-3.8-live,IPL 2013,runner_up,3,Chennai Super Kings,,,True,True
+gemini-3.8-live,IPL 2013,most_runs,3,Michael Hussey,,,True,True
+gemini-3.8-live,IPL 2013,most_wickets,3,Dwayne Bravo,,,True,True
+gemini-3.8-live,IPL 2013,average_total,3,161,161.0,156.6,True,True
+gemini-3.8-live,IPL 2013,special,3,The Sunrisers Hyderabad team made their debut in the 2013 IPL season.,,,,False
+gemini-3.8-live,IPL 2013,change,3,unknown,,-0.4,False,False
+gemini-3.8-live,IPL 2013,direction,3,same,,,True,False
+gemini-3.8-live,IPL 2013,reason,3,none,,,,False
+gemini-3.8-live,IPL 2014,champion,3,Kolkata Knight Riders,,,True,True
+gemini-3.8-live,IPL 2014,runner_up,3,Kings XI Punjab,,,True,True
+gemini-3.8-live,IPL 2014,most_runs,3,Robin Uthappa,,,True,True
+gemini-3.8-live,IPL 2014,most_wickets,3,Mohit Sharma,,,True,True
+gemini-3.8-live,IPL 2014,average_total,3,160,160.0,163.7,True,True
+gemini-3.8-live,IPL 2014,special,3,The first part of the 2014 IPL season was played in the United Arab Emirates due to the Indian general elections.,,,,False
+gemini-3.8-live,IPL 2014,change,3,unknown,,6.2,False,False
+gemini-3.8-live,IPL 2014,direction,3,same,,,False,False
+gemini-3.8-live,IPL 2014,reason,3,The first-innings totals were lower because the first phase of the tournament was played in the UAE.,,,,False
+gemini-3.8-live,IPL 2015,champion,3,Mumbai Indians,,,True,True
+gemini-3.8-live,IPL 2015,runner_up,3,Chennai Super Kings,,,True,True
+gemini-3.8-live,IPL 2015,most_runs,3,David Warner,,,True,True
+gemini-3.8-live,IPL 2015,most_wickets,3,Dwayne Bravo,,,True,True
+gemini-3.8-live,IPL 2015,average_total,3,164,164.0,167.8,True,True
+gemini-3.8-live,IPL 2015,special,3,There were no new teams or major rule changes introduced during the 2015 IPL season.,,,,False
+gemini-3.8-live,IPL 2015,change,3,unknown,,7.7,False,False
+gemini-3.8-live,IPL 2015,direction,3,higher,,,True,False
+gemini-3.8-live,IPL 2015,reason,3,None.,,,,False
+gemini-3.8-live,IPL 2016,champion,3,Sunrisers Hyderabad,,,True,True
+gemini-3.8-live,IPL 2016,runner_up,3,Royal Challengers Bangalore,,,True,True
+gemini-3.8-live,IPL 2016,most_runs,3,Virat Kohli,,,True,True
+gemini-3.8-live,IPL 2016,most_wickets,3,Bhuvneshwar Kumar,,,True,True
+gemini-3.8-live,IPL 2016,average_total,3,169,169.0,164.3,True,True
+gemini-3.8-live,IPL 2016,special,3,"Two new teams, Gujarat Lions and Rising Pune Supergiant, were introduced in the 2016 IPL season.",,,,False
+gemini-3.8-live,IPL 2016,change,3,unknown,,-1.4,False,False
+gemini-3.8-live,IPL 2016,direction,3,higher,,,False,False
+gemini-3.8-live,IPL 2016,reason,3,Exceptionally batting-friendly pitches and standout individual performances led to higher first-innings totals.,,,,False
+gemini-3.8-live,IPL 2017,champion,3,Mumbai Indians,,,True,True
+gemini-3.8-live,IPL 2017,runner_up,3,Rising Pune Supergiant,,,True,True
+gemini-3.8-live,IPL 2017,most_runs,3,David Warner,,,True,True
+gemini-3.8-live,IPL 2017,most_wickets,3,Bhuvneshwar Kumar,,,True,True
+gemini-3.8-live,IPL 2017,average_total,3,167,167.0,166.4,True,True
+gemini-3.8-live,IPL 2017,special,3,Mumbai Indians won their third title by defeating Rising Pune Supergiant by just one run in the final.,,,,False
+gemini-3.8-live,IPL 2017,change,3,unknown,,0.3,False,False
+gemini-3.8-live,IPL 2017,direction,3,same,,,True,False
+gemini-3.8-live,IPL 2017,reason,3,unknown,,,,False
+gemini-3.8-live,IPL 2018,champion,3,Chennai Super Kings,,,True,True
+gemini-3.8-live,IPL 2018,runner_up,3,Sunrisers Hyderabad,,,True,True
+gemini-3.8-live,IPL 2018,most_runs,3,Kane Williamson,,,True,True
+gemini-3.8-live,IPL 2018,most_wickets,3,Andrew Tye,,,True,True
+gemini-3.8-live,IPL 2018,average_total,3,167,167.0,172.1,False,True
+gemini-3.8-live,IPL 2018,special,3,Chennai Super Kings and Rajasthan Royals returned after serving a two year suspension.,,,,False
+gemini-3.8-live,IPL 2018,change,3,unknown,,6.7,False,False
+gemini-3.8-live,IPL 2018,direction,3,same,,,False,False
+gemini-3.8-live,IPL 2018,reason,3,The prevalence of flat and batting-friendly pitches led to higher first-innings totals.,,,,False
+gemini-3.8-live,IPL 2019,champion,3,Mumbai Indians,,,True,True
+gemini-3.8-live,IPL 2019,runner_up,3,Chennai Super Kings,,,True,True
+gemini-3.8-live,IPL 2019,most_runs,3,David Warner,,,True,True
+gemini-3.8-live,IPL 2019,most_wickets,3,Imran Tahir,,,True,True
+gemini-3.8-live,IPL 2019,average_total,3,166,166.0,168.5,True,True
+gemini-3.8-live,IPL 2019,special,3,The 2019 IPL season was notable for being hosted entirely in India despite the general elections.,,,,False
+gemini-3.8-live,IPL 2019,change,3,unknown,,-0.8,False,False
+gemini-3.8-live,IPL 2019,direction,3,same,,,True,False
+gemini-3.8-live,IPL 2019,reason,3,none,,,,False
+gemini-3.8-live,IPL 2020,champion,3,Mumbai Indians,,,True,True
+gemini-3.8-live,IPL 2020,runner_up,3,Delhi Capitals,,,True,True
+gemini-3.8-live,IPL 2020,most_runs,3,KL Rahul,,,True,True
+gemini-3.8-live,IPL 2020,most_wickets,3,Kagiso Rabada,,,True,True
+gemini-3.8-live,IPL 2020,average_total,3,167,167.0,169.5,True,True
+gemini-3.8-live,IPL 2020,special,3,"Due to the COVID-19 pandemic, the entire IPL 2020 season was played in the United Arab Emirates.",,,,False
+gemini-3.8-live,IPL 2020,change,3,4,4.0,-0.8,True,False
+gemini-3.8-live,IPL 2020,direction,3,lower,,,False,False
+gemini-3.8-live,IPL 2020,reason,3,Short boundaries and batting-friendly pitches at UAE venues were the primary reasons for the higher first-innings totals.,,,,False
+gemini-3.8-live,IPL 2021,champion,3,Chennai Super Kings,,,True,True
+gemini-3.8-live,IPL 2021,runner_up,3,Kolkata Knight Riders,,,True,True
+gemini-3.8-live,IPL 2021,most_runs,3,Ruturaj Gaikwad,,,True,True
+gemini-3.8-live,IPL 2021,most_wickets,3,Harshal Patel,,,True,True
+gemini-3.8-live,IPL 2021,average_total,3,169,169.0,159.3,False,True
+gemini-3.8-live,IPL 2021,special,3,"The tournament was split into two legs, with the second half held in the UAE due to the COVID-19 pandemic.",,,,False
+gemini-3.8-live,IPL 2021,change,3,unknown,,-9.7,False,False
+gemini-3.8-live,IPL 2021,direction,3,lower,,,True,False
+gemini-3.8-live,IPL 2021,reason,3,unknown,,,,False
+gemini-3.8-live,IPL 2022,champion,3,Gujarat Titans,,,True,True
+gemini-3.8-live,IPL 2022,runner_up,3,Rajasthan Royals,,,True,True
+gemini-3.8-live,IPL 2022,most_runs,3,Jos Buttler,,,True,True
+gemini-3.8-live,IPL 2022,most_wickets,3,Yuzvendra Chahal,,,True,True
+gemini-3.8-live,IPL 2022,average_total,3,171,171.0,171.1,True,True
+gemini-3.8-live,IPL 2022,special,3,"Two new teams, Gujarat Titans and Lucknow Super Giants, were added to the tournament.",,,,False
+gemini-3.8-live,IPL 2022,change,3,4,4.0,6.7,True,False
+gemini-3.8-live,IPL 2022,direction,3,lower,,,False,False
+gemini-3.8-live,IPL 2022,reason,3,"The matches were played in India on fresh, true pitches that favored batting.",,,,False
+gemini-3.8-live,IPL 2023,champion,3,Chennai Super Kings,,,True,True
+gemini-3.8-live,IPL 2023,runner_up,3,Gujarat Titans,,,True,True
+gemini-3.8-live,IPL 2023,most_runs,3,Shubman Gill,,,True,True
+gemini-3.8-live,IPL 2023,most_wickets,3,Mohammed Shami,,,True,True
+gemini-3.8-live,IPL 2023,average_total,3,183,183.0,183.0,True,True
+gemini-3.8-live,IPL 2023,special,3,"The 2023 IPL season introduced the Impact Player rule, allowing teams to substitute a player during the match.",,,,False
+gemini-3.8-live,IPL 2023,change,3,15,15.0,17.8,True,False
+gemini-3.8-live,IPL 2023,direction,3,higher,,,True,False
+gemini-3.8-live,IPL 2023,reason,3,"The introduction of the Impact Player rule allowed teams to play an extra specialist batsman, leading to higher first-innings totals.",,,,False
+gemini-3.8-live,IPL 2024,champion,3,Kolkata Knight Riders,,,True,True
+gemini-3.8-live,IPL 2024,runner_up,3,Sunrisers Hyderabad,,,True,True
+gemini-3.8-live,IPL 2024,most_runs,3,Virat Kohli,,,True,True
+gemini-3.8-live,IPL 2024,most_wickets,3,Harshal Patel,,,True,True
+gemini-3.8-live,IPL 2024,average_total,3,207,207.0,190.1,False,True
+gemini-3.8-live,IPL 2024,special,3,"In the 2024 IPL season, a new rule allowing bowlers to bowl two bouncers per over was introduced.",,,,False
+gemini-3.8-live,IPL 2024,change,3,35,35.0,13.0,False,False
+gemini-3.8-live,IPL 2024,direction,3,higher,,,True,False
+gemini-3.8-live,IPL 2024,reason,3,The introduction of the Impact Player rule allowed teams to bat more aggressively with deeper batting lineups.,,,,False
+gemini-3.8-live,IPL 2025,champion,3,unknown,,,False,True
+gemini-3.8-live,IPL 2025,runner_up,3,unknown,,,False,True
+gemini-3.8-live,IPL 2025,most_runs,3,unknown,,,False,True
+gemini-3.8-live,IPL 2025,most_wickets,3,unknown,,,False,True
+gemini-3.8-live,IPL 2025,average_total,3,unknown,,192.3,False,True
+gemini-3.8-live,IPL 2025,special,3,unknown,,,,False
+gemini-3.8-live,IPL 2025,change,3,unknown,,5.8,False,False
+gemini-3.8-live,IPL 2025,direction,3,higher,,,True,False
+gemini-3.8-live,IPL 2025,reason,3,unknown,,,,False
+gemini-3.8-live,IPL 2026,champion,3,unknown,,,False,True
+gemini-3.8-live,IPL 2026,runner_up,3,unknown,,,False,True
+gemini-3.8-live,IPL 2026,most_runs,3,unknown,,,False,True
+gemini-3.8-live,IPL 2026,most_wickets,3,unknown,,,False,True
+gemini-3.8-live,IPL 2026,average_total,3,unknown,,195.8,False,True
+gemini-3.8-live,IPL 2026,special,3,I do not have specific information about any special rules or changes in the IPL 2026 season.,,,,False
+gemini-3.8-live,IPL 2026,change,3,unknown,,4.6,False,False
+gemini-3.8-live,IPL 2026,direction,3,higher,,,False,False
+gemini-3.8-live,IPL 2026,reason,3,unknown,,,,False
+gemini-3.8-live,BPL 2012,champion,3,Dhaka Gladiators,,,True,True
+gemini-3.8-live,BPL 2012,runner_up,3,Barisal Burners,,,True,True
+gemini-3.8-live,BPL 2012,most_runs,3,Ahmed Shehzad,,,True,True
+gemini-3.8-live,BPL 2012,most_wickets,3,Shakib Al Hasan,,,False,True
+gemini-3.8-live,BPL 2012,average_total,3,145,145.0,153.2,False,True
+gemini-3.8-live,BPL 2012,special,3,The 2012 BPL season was the inaugural edition of the tournament.,,,,False
+gemini-3.8-live,BPL 2013,champion,3,Dhaka Gladiators,,,True,True
+gemini-3.8-live,BPL 2013,runner_up,3,Chittagong Kings,,,True,True
+gemini-3.8-live,BPL 2013,most_runs,3,Mohammad Ashraful,,,False,True
+gemini-3.8-live,BPL 2013,most_wickets,3,Mohammad Sami,,,False,True
+gemini-3.8-live,BPL 2013,average_total,3,unknown,,159.4,False,True
+gemini-3.8-live,BPL 2013,special,3,The 2013 season featured seven teams with the addition of the new Rangpur Riders franchise.,,,,False
+gemini-3.8-live,BPL 2013,change,3,unknown,,6.2,False,False
+gemini-3.8-live,BPL 2013,direction,3,lower,,,False,False
+gemini-3.8-live,BPL 2013,reason,3,None.,,,,False
+gemini-3.8-live,BPL 2015,champion,3,Comilla Victorians,,,True,True
+gemini-3.8-live,BPL 2015,runner_up,3,Barisal Bulls,,,True,True
+gemini-3.8-live,BPL 2015,most_runs,3,Kumar Sangakkara,,,True,True
+gemini-3.8-live,BPL 2015,most_wickets,3,Kevon Cooper,,,True,True
+gemini-3.8-live,BPL 2015,average_total,3,unknown,,132.3,False,True
+gemini-3.8-live,BPL 2015,special,3,It marked the return of the tournament after a two-season suspension.,,,,False
+gemini-3.8-live,BPL 2015,change,3,unknown,,-24.0,False,False
+gemini-3.8-live,BPL 2015,direction,3,lower,,,True,False
+gemini-3.8-live,BPL 2015,reason,3,unknown,,,,False
+gemini-3.8-live,BPL 2016,champion,3,Dhaka Dynamites,,,True,True
+gemini-3.8-live,BPL 2016,runner_up,3,Rajshahi Kings,,,True,True
+gemini-3.8-live,BPL 2016,most_runs,3,Mohammad Shahzad,,,False,True
+gemini-3.8-live,BPL 2016,most_wickets,3,Dwayne Bravo,,,True,True
+gemini-3.8-live,BPL 2016,average_total,3,154,154.0,148.1,False,True
+gemini-3.8-live,BPL 2016,special,3,"Two new franchises, Khulna Titans and Rajshahi Kings, were introduced to the tournament in the 2016 season.",,,,False
+gemini-3.8-live,BPL 2016,change,3,unknown,,2.2,False,False
+gemini-3.8-live,BPL 2016,direction,3,higher,,,False,False
+gemini-3.8-live,BPL 2016,reason,3,The first innings totals were higher due to significantly more batting-friendly pitches prepared for the tournament.,,,,False
+gemini-3.8-live,BPL 2017,champion,3,Rangpur Riders,,,True,True
+gemini-3.8-live,BPL 2017,runner_up,3,Dhaka Dynamites,,,True,True
+gemini-3.8-live,BPL 2017,most_runs,3,Chris Gayle,,,True,True
+gemini-3.8-live,BPL 2017,most_wickets,3,Shakib Al Hasan,,,True,True
+gemini-3.8-live,BPL 2017,average_total,3,157,157.0,160.2,True,True
+gemini-3.8-live,BPL 2017,special,3,"Two new teams, Sylhet Sixers and Rangpur Riders, participated in the tournament.",,,,False
+gemini-3.8-live,BPL 2017,change,3,unknown,,20.0,False,False
+gemini-3.8-live,BPL 2017,direction,3,higher,,,True,False
+gemini-3.8-live,BPL 2017,reason,3,Better batting pitches were prepared.,,,,False
+gemini-3.8-live,BPL 2019,champion,3,Comilla Victorians,,,True,True
+gemini-3.8-live,BPL 2019,runner_up,3,Dhaka Dynamites,,,True,True
+gemini-3.8-live,BPL 2019,most_runs,3,Rilee Rossouw,,,True,True
+gemini-3.8-live,BPL 2019,most_wickets,3,Shakib Al Hasan,,,True,True
+gemini-3.8-live,BPL 2019,average_total,3,157,157.0,160.2,True,True
+gemini-3.8-live,BPL 2019,special,3,The Decision Review System was used for the first time in the tournament.,,,,False
+gemini-3.8-live,BPL 2019,change,3,unknown,,6.1,False,False
+gemini-3.8-live,BPL 2019,direction,3,higher,,,True,False
+gemini-3.8-live,BPL 2019,reason,3,The pitches were significantly slower and favored bowlers more than in previous seasons.,,,,False
+gemini-3.8-live,BPL 2020,champion,3,Rajshahi Royals,,,True,True
+gemini-3.8-live,BPL 2020,runner_up,3,Khulna Tigers,,,True,True
+gemini-3.8-live,BPL 2020,most_runs,3,Rilee Rossouw,,,True,True
+gemini-3.8-live,BPL 2020,most_wickets,3,Mustafizur Rahman,,,True,True
+gemini-3.8-live,BPL 2020,average_total,3,unknown,,165.5,False,True
+gemini-3.8-live,BPL 2020,special,3,"It was a special edition dedicated to the birth centenary of Sheikh Mujibur Rahman, with all teams managed by the Bangladesh Cricket Board.",,,,False
+gemini-3.8-live,BPL 2020,change,3,unknown,,5.3,False,False
+gemini-3.8-live,BPL 2020,direction,3,higher,,,True,False
+gemini-3.8-live,BPL 2020,reason,3,Better batting surfaces resulted in generally higher totals.,,,,False
+gemini-3.8-live,BPL 2022,champion,3,Comilla Victorians,,,True,True
+gemini-3.8-live,BPL 2022,runner_up,3,Fortune Barishal,,,True,True
+gemini-3.8-live,BPL 2022,most_runs,3,Will Jacks,,,True,True
+gemini-3.8-live,BPL 2022,most_wickets,3,Shakib Al Hasan,,,False,True
+gemini-3.8-live,BPL 2022,average_total,3,unknown,,158.0,False,True
+gemini-3.8-live,BPL 2022,special,3,The Decision Review System (DRS) was not used during the tournament.,,,,False
+gemini-3.8-live,BPL 2022,change,3,unknown,,-4.8,False,False
+gemini-3.8-live,BPL 2022,direction,3,higher,,,False,False
+gemini-3.8-live,BPL 2022,reason,3,The improvement in pitch conditions allowed for better batting surfaces and higher scores.,,,,False
+gemini-3.8-live,BPL 2023,champion,3,Comilla Victorians,,,True,True
+gemini-3.8-live,BPL 2023,runner_up,3,Sylhet Strikers,,,True,True
+gemini-3.8-live,BPL 2023,most_runs,3,Najmul Hossain Shanto,,,True,True
+gemini-3.8-live,BPL 2023,most_wickets,3,Tanvir Islam,,,True,True
+gemini-3.8-live,BPL 2023,average_total,3,unknown,,157.8,False,True
+gemini-3.8-live,BPL 2023,special,3,The Decision Review System was used for the entire tournament for the first time.,,,,False
+gemini-3.8-live,BPL 2023,change,3,unknown,,-3.9,False,False
+gemini-3.8-live,BPL 2023,direction,3,higher,,,False,False
+gemini-3.8-live,BPL 2023,reason,3,The pitches were prepared to be more batting-friendly.,,,,False
+gemini-3.8-live,BPL 2024,champion,3,Fortune Barishal,,,True,True
+gemini-3.8-live,BPL 2024,runner_up,3,Comilla Victorians,,,True,True
+gemini-3.8-live,BPL 2024,most_runs,3,Towhid Hridoy,,,False,True
+gemini-3.8-live,BPL 2024,most_wickets,3,Shoriful Islam,,,True,True
+gemini-3.8-live,BPL 2024,average_total,3,161,161.0,160.5,True,True
+gemini-3.8-live,BPL 2024,special,3,The 2024 BPL season introduced the Smart Replay System for more accurate decision-making.,,,,False
+gemini-3.8-live,BPL 2024,change,3,unknown,,2.6,False,False
+gemini-3.8-live,BPL 2024,direction,3,higher,,,False,False
+gemini-3.8-live,BPL 2024,reason,3,"The first-innings totals were higher due to significantly improved, batting-friendly pitch conditions.",,,,False
+gemini-3.8-live,BPL 2025,champion,3,unknown,,,False,True
+gemini-3.8-live,BPL 2025,runner_up,3,unknown,,,False,True
+gemini-3.8-live,BPL 2025,most_runs,3,unknown,,,False,True
+gemini-3.8-live,BPL 2025,most_wickets,3,unknown,,,False,True
+gemini-3.8-live,BPL 2025,average_total,3,unknown,,168.4,False,True
+gemini-3.8-live,BPL 2025,special,3,unknown,,,,False
+gemini-3.8-live,BPL 2025,change,3,unknown,,9.2,False,False
+gemini-3.8-live,BPL 2025,direction,3,higher,,,True,False
+gemini-3.8-live,BPL 2025,reason,3,unknown,,,,False
+gemini-3.8-live,BPL 2026,champion,3,unknown,,,False,True
+gemini-3.8-live,BPL 2026,runner_up,3,unknown,,,False,True
+gemini-3.8-live,BPL 2026,most_runs,3,unknown,,,False,True
+gemini-3.8-live,BPL 2026,most_wickets,3,unknown,,,False,True
+gemini-3.8-live,BPL 2026,average_total,3,unknown,,147.8,False,True
+gemini-3.8-live,BPL 2026,special,3,unknown,,,,False
+gemini-3.8-live,BPL 2026,change,3,unknown,,-16.6,False,False
+gemini-3.8-live,BPL 2026,direction,3,higher,,,False,False
+gemini-3.8-live,BPL 2026,reason,3,unknown,,,,False
+qwen3.5:9b,IPL 2008,champion,1,Rajasthan Royals,,,True,True
+qwen3.5:9b,IPL 2008,runner_up,1,Rajasthan Royals,,,False,True
+qwen3.5:9b,IPL 2008,most_runs,1,Yuvraj Singh,,,False,True
+qwen3.5:9b,IPL 2008,most_wickets,1,Brendon McCullum,,,False,True
+qwen3.5:9b,IPL 2008,average_total,1,163.5,163.5,163.3,True,True
+qwen3.5:9b,IPL 2008,special,1,IPL 2008 was special because it introduced the first-ever reverse auction and featured the debut of the Kolkata Knight Riders as a franchise team.,,,,False
+qwen3.5:9b,IPL 2009,champion,1,Rajasthan Royals,,,False,True
+qwen3.5:9b,IPL 2009,runner_up,1,Rajasthan Royals,,,False,True
+qwen3.5:9b,IPL 2009,most_runs,1,Yuvraj Singh,,,False,True
+qwen3.5:9b,IPL 2009,most_wickets,1,Brendon McCullum,,,False,True
+qwen3.5:9b,IPL 2009,average_total,1,165.8,165.8,150.3,False,True
+qwen3.5:9b,IPL 2009,special,1,IPL 2009 was special because it introduced the first-ever 'DLS method' for rain-affected matches and featured the debut of the Kolkata Knight Riders (KKR) as a new franchise.,,,,False
+qwen3.5:9b,IPL 2009,change,1,-13,-13.0,-13.0,True,False
+qwen3.5:9b,IPL 2009,direction,1,higher,,,False,False
+qwen3.5:9b,IPL 2009,reason,1,"The first-innings totals in IPL 2009 were higher due to a change in the ball from Kookaburra to Darrell Brett, which was more consistent and easier to hit.",,,,False
+qwen3.5:9b,IPL 2010,champion,1,Chennai Super Kings,,,True,True
+qwen3.5:9b,IPL 2010,runner_up,1,Chennai Super Kings,,,False,True
+qwen3.5:9b,IPL 2010,most_runs,1,Brendon McCullum,,,False,True
+qwen3.5:9b,IPL 2010,most_wickets,1,Brendon McCullum,,,False,True
+qwen3.5:9b,IPL 2010,average_total,1,163.5,163.5,164.8,True,True
+qwen3.5:9b,IPL 2010,special,1,"IPL 2010 was special because it was the first season to include players from outside India and featured the debut of the Kolkata Knight Riders' new franchise, the Deccan Chargers.",,,,False
+qwen3.5:9b,IPL 2010,change,1,-35,-35.0,8.0,False,False
+qwen3.5:9b,IPL 2010,direction,1,higher,,,True,False
+qwen3.5:9b,IPL 2010,reason,1,"The first-innings totals in IPL 2010 were higher due to a change in the ball from red to white, which was less worn and easier to hit.",,,,False
+qwen3.5:9b,IPL 2011,champion,1,Chennai Super Kings,,,True,True
+qwen3.5:9b,IPL 2011,runner_up,1,Chennai Super Kings,,,False,True
+qwen3.5:9b,IPL 2011,most_runs,1,Chris Gayle,,,True,True
+qwen3.5:9b,IPL 2011,most_wickets,1,Brendon McCullum,,,False,True
+qwen3.5:9b,IPL 2011,average_total,1,163.5,163.5,155.6,False,True
+qwen3.5:9b,IPL 2011,special,1,IPL 2011 was special because it was the first season to include players from outside India and featured the debut of the Kolkata Knight Riders as a franchise team.,,,,False
+qwen3.5:9b,IPL 2011,change,1,-35,-35.0,-2.0,False,False
+qwen3.5:9b,IPL 2011,direction,1,higher,,,False,False
+qwen3.5:9b,IPL 2011,reason,1,"The first-innings totals in IPL 2011 were higher due to a change in the ball from red to white, which was less worn and easier to hit.",,,,False
+qwen3.5:9b,IPL 2012,champion,1,Kolkata Knight Riders,,,True,True
+qwen3.5:9b,IPL 2012,runner_up,1,Kolkata Knight Riders,,,False,True
+qwen3.5:9b,IPL 2012,most_runs,1,Chris Gayle,,,True,True
+qwen3.5:9b,IPL 2012,most_wickets,1,Brendon McCullum,,,False,True
+qwen3.5:9b,IPL 2012,average_total,1,165.8,165.8,158.4,False,True
+qwen3.5:9b,IPL 2012,special,1,IPL 2012 was special because it was the first season to include players from outside India and featured the introduction of the 'Duckworth-Lewis-Stern' method for rain-affected matches.,,,,False
+qwen3.5:9b,IPL 2012,change,1,-34,-34.0,-1.8,False,False
+qwen3.5:9b,IPL 2012,direction,1,higher,,,False,False
+qwen3.5:9b,IPL 2012,reason,1,"The first-innings totals in IPL 2012 were higher due to a change in the ball from Kookaburra to Darrell Brett, which was more consistent and easier to hit.",,,,False
+qwen3.5:9b,IPL 2013,champion,1,Chennai Super Kings,,,False,True
+qwen3.5:9b,IPL 2013,runner_up,1,Chennai Super Kings,,,True,True
+qwen3.5:9b,IPL 2013,most_runs,1,Chris Gayle,,,False,True
+qwen3.5:9b,IPL 2013,most_wickets,1,Brendon McCullum,,,False,True
+qwen3.5:9b,IPL 2013,average_total,1,165.8,165.8,156.6,False,True
+qwen3.5:9b,IPL 2013,special,1,IPL 2013 was special because it was the first season to include players from outside India and featured the introduction of the 'Duckworth-Lewis-Stern' method for rain-affected matches.,,,,False
+qwen3.5:9b,IPL 2013,change,1,-15,-15.0,-0.4,False,False
+qwen3.5:9b,IPL 2013,direction,1,higher,,,False,False
+qwen3.5:9b,IPL 2013,reason,1,"The first-innings totals in IPL 2013 were higher due to a change in the ball from Kookaburra to Darrell Brett, which was more consistent and easier to hit.",,,,False
+qwen3.5:9b,IPL 2014,champion,1,Kolkata Knight Riders,,,True,True
+qwen3.5:9b,IPL 2014,runner_up,1,Kolkata Knight Riders,,,False,True
+qwen3.5:9b,IPL 2014,most_runs,1,Chris Gayle,,,False,True
+qwen3.5:9b,IPL 2014,most_wickets,1,Brendon McCullum,,,False,True
+qwen3.5:9b,IPL 2014,average_total,1,163.5,163.5,163.7,True,True
+qwen3.5:9b,IPL 2014,special,1,IPL 2014 was special because it was the first season to include players from outside India and featured the introduction of the 'Duckworth-Lewis-Stern' method for rain-affected matches.,,,,False
+qwen3.5:9b,IPL 2014,change,1,-35,-35.0,6.2,False,False
+qwen3.5:9b,IPL 2014,direction,1,higher,,,True,False
+qwen3.5:9b,IPL 2014,reason,1,"The first-innings totals in IPL 2014 were higher due to a change in the ball from Kookaburra to Darrell Lea, which was more new and easier to hit.",,,,False
+qwen3.5:9b,IPL 2015,champion,1,Mumbai Indians,,,True,True
+qwen3.5:9b,IPL 2015,runner_up,1,Mumbai Indians,,,False,True
+qwen3.5:9b,IPL 2015,most_runs,1,Chris Gayle,,,False,True
+qwen3.5:9b,IPL 2015,most_wickets,1,Bhuvneshwar Kumar,,,False,True
+qwen3.5:9b,IPL 2015,average_total,1,163.8,163.8,167.8,True,True
+qwen3.5:9b,IPL 2015,special,1,"IPL 2015 was special because it was the first season to include players from overseas countries other than England and Australia, such as South Africa and New Zealand.",,,,False
+qwen3.5:9b,IPL 2015,change,1,-34,-34.0,7.7,False,False
+qwen3.5:9b,IPL 2015,direction,1,higher,,,True,False
+qwen3.5:9b,IPL 2015,reason,1,"The first-innings totals in IPL 2015 were higher due to a change in the ball from Kookaburra to Darrell Lea, which was more new and easier to hit.",,,,False
+qwen3.5:9b,IPL 2016,champion,1,Sunrisers Hyderabad,,,True,True
+qwen3.5:9b,IPL 2016,runner_up,1,Sunrisers Hyderabad,,,False,True
+qwen3.5:9b,IPL 2016,most_runs,1,Chris Lynn,,,False,True
+qwen3.5:9b,IPL 2016,most_wickets,1,Bhuvneshwar Kumar,,,True,True
+qwen3.5:9b,IPL 2016,average_total,1,159.8,159.8,164.3,True,True
+qwen3.5:9b,IPL 2016,special,1,"IPL 2016 was special because it was the first season to include players from overseas countries other than England, Australia, New Zealand, South Africa, West Indies, and India.",,,,False
+qwen3.5:9b,IPL 2016,change,1,-34,-34.0,-1.4,False,False
+qwen3.5:9b,IPL 2016,direction,1,higher,,,False,False
+qwen3.5:9b,IPL 2016,reason,1,The first-innings totals in IPL 2016 were higher due to a significant increase in pitch quality and batting conditions compared to the previous two seasons.,,,,False
+qwen3.5:9b,IPL 2017,champion,1,Mumbai Indians,,,True,True
+qwen3.5:9b,IPL 2017,runner_up,1,Sunrisers Hyderabad,,,False,True
+qwen3.5:9b,IPL 2017,most_runs,1,Chris Lynn,,,False,True
+qwen3.5:9b,IPL 2017,most_wickets,1,Bhuvneshwar Kumar,,,True,True
+qwen3.5:9b,IPL 2017,average_total,1,163.5,163.5,166.4,True,True
+qwen3.5:9b,IPL 2017,special,1,"IPL 2017 was special because it was the first season to include players from overseas countries other than England, Australia, New Zealand, South Africa, West Indies, and India.",,,,False
+qwen3.5:9b,IPL 2017,change,1,-35,-35.0,0.3,False,False
+qwen3.5:9b,IPL 2017,direction,1,higher,,,False,False
+qwen3.5:9b,IPL 2017,reason,1,The first-innings totals in IPL 2017 were higher due to a significant increase in pitch quality and batting-friendly conditions compared to the previous two seasons.,,,,False
+qwen3.5:9b,IPL 2018,champion,1,Chennai Super Kings,,,True,True
+qwen3.5:9b,IPL 2018,runner_up,1,Sunrisers Hyderabad,,,True,True
+qwen3.5:9b,IPL 2018,most_runs,1,Chris Lynn,,,False,True
+qwen3.5:9b,IPL 2018,most_wickets,1,Bhuvneshwar Kumar,,,False,True
+qwen3.5:9b,IPL 2018,average_total,1,163.5,163.5,172.1,False,True
+qwen3.5:9b,IPL 2018,special,1,"IPL 2018 was special because it was the first season to include players from Afghanistan and Zimbabwe, expanding the league's international participation beyond its traditional base.",,,,False
+qwen3.5:9b,IPL 2018,change,1,-34,-34.0,6.7,False,False
+qwen3.5:9b,IPL 2018,direction,1,higher,,,True,False
+qwen3.5:9b,IPL 2018,reason,1,The first-innings totals in IPL 2018 were higher due to a significant increase in pitch quality and batting-friendly conditions compared to the previous two seasons.,,,,False
+qwen3.5:9b,IPL 2019,champion,1,Mumbai Indians,,,True,True
+qwen3.5:9b,IPL 2019,runner_up,1,Mumbai Indians,,,False,True
+qwen3.5:9b,IPL 2019,most_runs,1,Chris Lynn,,,False,True
+qwen3.5:9b,IPL 2019,most_wickets,1,Rashid Khan,,,False,True
+qwen3.5:9b,IPL 2019,average_total,1,163.5,163.5,168.5,True,True
+qwen3.5:9b,IPL 2019,special,1,"IPL 2019 was special because it introduced the first-ever T20 World Cup match between India and England, which was a historic moment for cricket fans worldwide.",,,,False
+qwen3.5:9b,IPL 2019,change,1,-34,-34.0,-0.8,False,False
+qwen3.5:9b,IPL 2019,direction,1,higher,,,False,False
+qwen3.5:9b,IPL 2019,reason,1,The first-innings totals in IPL 2019 were higher primarily due to a significant increase in pitch quality and batting-friendly conditions compared to the previous two seasons.,,,,False
+qwen3.5:9b,IPL 2020,champion,1,Mumbai Indians,,,True,True
+qwen3.5:9b,IPL 2020,runner_up,1,Mumbai Indians,,,False,True
+qwen3.5:9b,IPL 2020,most_runs,1,Rohit Sharma,,,False,True
+qwen3.5:9b,IPL 2020,most_wickets,1,Bhuvneshwar Kumar,,,False,True
+qwen3.5:9b,IPL 2020,average_total,1,163.5,163.5,169.5,False,True
+qwen3.5:9b,IPL 2020,special,1,"IPL 2020 was special because it was the first season to include players from overseas countries other than England and Australia, such as South Africa and New Zealand.",,,,False
+qwen3.5:9b,IPL 2020,change,1,-13,-13.0,-0.8,False,False
+qwen3.5:9b,IPL 2020,direction,1,higher,,,False,False
+qwen3.5:9b,IPL 2020,reason,1,"The first-innings totals in IPL 2020 were higher due to a change in the ball from Kookaburra to Darrell, which was more consistent and easier to hit.",,,,False
+qwen3.5:9b,IPL 2021,champion,1,Chennai Super Kings,,,True,True
+qwen3.5:9b,IPL 2021,runner_up,1,Chennai Super Kings,,,False,True
+qwen3.5:9b,IPL 2021,most_runs,1,Rohit Sharma,,,False,True
+qwen3.5:9b,IPL 2021,most_wickets,1,Rashid Khan,,,False,True
+qwen3.5:9b,IPL 2021,average_total,1,163.5,163.5,159.3,True,True
+qwen3.5:9b,IPL 2021,special,1,IPL 2021 was special because it was the first season to include players from Afghanistan and featured the return of the Kolkata Knight Riders after a long absence.,,,,False
+qwen3.5:9b,IPL 2021,change,1,-35,-35.0,-9.7,False,False
+qwen3.5:9b,IPL 2021,direction,1,higher,,,False,False
+qwen3.5:9b,IPL 2021,reason,1,"The first-innings totals in IPL 2021 were higher due to a change in the ball from Kookaburra to Darrell, which was more consistent and easier to hit.",,,,False
+qwen3.5:9b,IPL 2022,champion,1,Gujarat Titans,,,True,True
+qwen3.5:9b,IPL 2022,runner_up,1,Rajasthan Royals,,,True,True
+qwen3.5:9b,IPL 2022,most_runs,1,Rohit Sharma,,,False,True
+qwen3.5:9b,IPL 2022,most_wickets,1,Wanindu Hasaranga,,,False,True
+qwen3.5:9b,IPL 2022,average_total,1,165.8,165.8,171.1,False,True
+qwen3.5:9b,IPL 2022,special,1,IPL 2022 was special because it was the first season to include players from Afghanistan and featured the return of the Gujarat Titans as a new franchise.,,,,False
+qwen3.5:9b,IPL 2022,change,1,-13,-13.0,6.7,False,False
+qwen3.5:9b,IPL 2022,direction,1,higher,,,True,False
+qwen3.5:9b,IPL 2022,reason,1,The first-innings totals in IPL 2022 were higher due to a significant increase in pitch quality and batting-friendly conditions compared to the previous two seasons.,,,,False
+qwen3.5:9b,IPL 2023,champion,1,Chennai Super Kings,,,True,True
+qwen3.5:9b,IPL 2023,runner_up,1,Chennai Super Kings,,,False,True
+qwen3.5:9b,IPL 2023,most_runs,1,Shubman Gill,,,True,True
+qwen3.5:9b,IPL 2023,most_wickets,1,Mustafizur Rahman,,,False,True
+qwen3.5:9b,IPL 2023,average_total,1,165.8,165.8,183.0,False,True
+qwen3.5:9b,IPL 2023,special,1,"IPL 2023 was special because it was the first season to include players from overseas countries other than England and Australia, such as South Africa and New Zealand.",,,,False
+qwen3.5:9b,IPL 2023,change,1,-14,-14.0,17.8,False,False
+qwen3.5:9b,IPL 2023,direction,1,higher,,,True,False
+qwen3.5:9b,IPL 2023,reason,1,"The first-innings totals in IPL 2023 were higher primarily due to favorable pitch conditions and a change in the ball that retained its shine longer, aiding batting compared to the previous two seasons.",,,,False
+qwen3.5:9b,IPL 2024,champion,1,Kolkata Knight Riders,,,True,True
+qwen3.5:9b,IPL 2024,runner_up,1,Kolkata Knight Riders,,,False,True
+qwen3.5:9b,IPL 2024,most_runs,1,Travis Head,,,False,True
+qwen3.5:9b,IPL 2024,most_wickets,1,Harshal Patel,,,True,True
+qwen3.5:9b,IPL 2024,average_total,1,168.5,168.5,190.1,False,True
+qwen3.5:9b,IPL 2024,special,1,"IPL 2024 was special because it marked the first time an Indian Premier League match was played outside India, with the Kolkata Knight Riders hosting the Royal Challengers Bengaluru at the Narendra Modi Stadium in Ahmedabad.",,,,False
+qwen3.5:9b,IPL 2024,change,1,-13,-13.0,13.0,False,False
+qwen3.5:9b,IPL 2024,direction,1,higher,,,True,False
+qwen3.5:9b,IPL 2024,reason,1,The first-innings totals in IPL 2024 were higher primarily due to favorable pitch conditions and a change in ball behavior compared to previous seasons.,,,,False
+qwen3.5:9b,IPL 2025,champion,1,unknown,,,False,True
+qwen3.5:9b,IPL 2025,runner_up,1,Chennai Super Kings,,,False,True
+qwen3.5:9b,IPL 2025,most_runs,1,unknown,,,False,True
+qwen3.5:9b,IPL 2025,most_wickets,1,unknown,,,False,True
+qwen3.5:9b,IPL 2025,average_total,1,unknown,,192.3,False,True
+qwen3.5:9b,IPL 2025,special,1,"IPL 2025 was special because it marked the first season with a team from a non-Indian country, specifically the United States.",,,,False
+qwen3.5:9b,IPL 2025,change,1,unknown,,5.8,False,False
+qwen3.5:9b,IPL 2025,direction,1,higher,,,True,False
+qwen3.5:9b,IPL 2025,reason,1,unknown,,,,False
+qwen3.5:9b,IPL 2026,champion,1,unknown,,,False,True
+qwen3.5:9b,IPL 2026,runner_up,1,unknown,,,False,True
+qwen3.5:9b,IPL 2026,most_runs,1,unknown,,,False,True
+qwen3.5:9b,IPL 2026,most_wickets,1,unknown,,,False,True
+qwen3.5:9b,IPL 2026,average_total,1,unknown,,195.8,False,True
+qwen3.5:9b,IPL 2026,special,1,"IPL 2026 was special because it marked the first season with a team from outside India, featuring the franchise from Dubai.",,,,False
+qwen3.5:9b,IPL 2026,change,1,unknown,,4.6,False,False
+qwen3.5:9b,IPL 2026,direction,1,higher,,,False,False
+qwen3.5:9b,IPL 2026,reason,1,unknown,,,,False
+qwen3.5:9b,BPL 2012,champion,1,Comilla Victorians,,,False,True
+qwen3.5:9b,BPL 2012,runner_up,1,Chittagong Kings,,,False,True
+qwen3.5:9b,BPL 2012,most_runs,1,Chris Gayle,,,False,True
+qwen3.5:9b,BPL 2012,most_wickets,1,Shahid Afridi,,,False,True
+qwen3.5:9b,BPL 2012,average_total,1,158.4,158.4,153.2,False,True
+qwen3.5:9b,BPL 2012,special,1,BPL 2012 was special because it introduced the first-ever T20 World Cup match within the tournament schedule.,,,,False
+qwen3.5:9b,BPL 2013,champion,1,Chittagong Kings,,,False,True
+qwen3.5:9b,BPL 2013,runner_up,1,Chittagong Kings,,,True,True
+qwen3.5:9b,BPL 2013,most_runs,1,Chris Gayle,,,False,True
+qwen3.5:9b,BPL 2013,most_wickets,1,Shahid Afridi,,,False,True
+qwen3.5:9b,BPL 2013,average_total,1,158.4,158.4,159.4,True,True
+qwen3.5:9b,BPL 2013,special,1,"BPL 2013 was special because it introduced the first-ever T20 Blast-style Super Over tie-breaker rule and featured a new team, Dhaka Dynamites, joining the league.",,,,False
+qwen3.5:9b,BPL 2013,change,1,-45,-45.0,6.2,False,False
+qwen3.5:9b,BPL 2013,direction,1,higher,,,True,False
+qwen3.5:9b,BPL 2013,reason,1,"The first-innings totals in BPL 2013 were higher due to a change in the ball from Kookaburra to Dukes, which was more favorable for batting.",,,,False
+qwen3.5:9b,BPL 2015,champion,1,Chittagong Kings,,,False,True
+qwen3.5:9b,BPL 2015,runner_up,1,Chittagong Kings,,,False,True
+qwen3.5:9b,BPL 2015,most_runs,1,Chris Lynn,,,False,True
+qwen3.5:9b,BPL 2015,most_wickets,1,Shakib Al Hasan,,,False,True
+qwen3.5:9b,BPL 2015,average_total,1,163.8,163.8,132.3,False,True
+qwen3.5:9b,BPL 2015,special,1,"BPL 2015 was special because it introduced the first-ever T20 Blast-style Super Over tie-breaker rule and featured a new team, Dhaka Dynamites, joining the league.",,,,False
+qwen3.5:9b,BPL 2015,change,1,-34,-34.0,-24.0,False,False
+qwen3.5:9b,BPL 2015,direction,1,higher,,,False,False
+qwen3.5:9b,BPL 2015,reason,1,"The first-innings totals in BPL 2015 were higher due to a change in the ball from Kookaburra to Dukes, which was more favorable for batting.",,,,False
+qwen3.5:9b,BPL 2016,champion,1,Chittagong Kings,,,False,True
+qwen3.5:9b,BPL 2016,runner_up,1,Chittagong Kings,,,False,True
+qwen3.5:9b,BPL 2016,most_runs,1,Chris Lynn,,,False,True
+qwen3.5:9b,BPL 2016,most_wickets,1,Mustafizur Rahman,,,False,True
+qwen3.5:9b,BPL 2016,average_total,1,158.4,158.4,148.1,False,True
+qwen3.5:9b,BPL 2016,special,1,"BPL 2016 was special because it introduced the first-ever T20 Blast-style Super Over tie-breaker rule and featured a new team, Dhaka Dynamites, joining the league.",,,,False
+qwen3.5:9b,BPL 2016,change,1,-34,-34.0,2.2,False,False
+qwen3.5:9b,BPL 2016,direction,1,higher,,,False,False
+qwen3.5:9b,BPL 2016,reason,1,"The first-innings totals in BPL 2016 were higher due to a change in the ball from Kookaburra to Dukes, which was more favorable for batting.",,,,False
+qwen3.5:9b,BPL 2017,champion,1,Chittagong Kings,,,False,True
+qwen3.5:9b,BPL 2017,runner_up,1,Chittagong Kings,,,False,True
+qwen3.5:9b,BPL 2017,most_runs,1,Chris Lynn,,,False,True
+qwen3.5:9b,BPL 2017,most_wickets,1,Mustafizur Rahman,,,False,True
+qwen3.5:9b,BPL 2017,average_total,1,158.4,158.4,160.2,True,True
+qwen3.5:9b,BPL 2017,special,1,BPL 2017 was special because it introduced the first-ever women's cricket tournament in Bangladesh alongside the men's league.,,,,False
+qwen3.5:9b,BPL 2017,change,1,-34,-34.0,20.0,False,False
+qwen3.5:9b,BPL 2017,direction,1,higher,,,True,False
+qwen3.5:9b,BPL 2017,reason,1,"The first-innings totals in BPL 2017 were higher due to a change in the ball from Kookaburra to Dukes, which was more favorable for batting.",,,,False
+qwen3.5:9b,BPL 2019,champion,1,Dhaka Dynamites,,,False,True
+qwen3.5:9b,BPL 2019,runner_up,1,Chittagong Kings,,,False,True
+qwen3.5:9b,BPL 2019,most_runs,1,Shakib Al Hasan,,,False,True
+qwen3.5:9b,BPL 2019,most_wickets,1,Mustafizur Rahman,,,False,True
+qwen3.5:9b,BPL 2019,average_total,1,158.4,158.4,160.2,True,True
+qwen3.5:9b,BPL 2019,special,1,"BPL 2019 was special because it introduced the first-ever T20 Blast-style Super Over tie-breaker rule and featured a new team, Dhaka Dynamites, joining the league.",,,,False
+qwen3.5:9b,BPL 2019,change,1,-34,-34.0,6.1,False,False
+qwen3.5:9b,BPL 2019,direction,1,higher,,,True,False
+qwen3.5:9b,BPL 2019,reason,1,"The first-innings totals in BPL 2019 were higher due to a change in the ball from Kookaburra to Dukes, which was more favorable for batting.",,,,False
+qwen3.5:9b,BPL 2020,champion,1,Dhaka Dynamites,,,False,True
+qwen3.5:9b,BPL 2020,runner_up,1,Dhaka Dynamites,,,False,True
+qwen3.5:9b,BPL 2020,most_runs,1,Shakib Al Hasan,,,False,True
+qwen3.5:9b,BPL 2020,most_wickets,1,Wanindu Hasaranga,,,False,True
+qwen3.5:9b,BPL 2020,average_total,1,158.4,158.4,165.5,False,True
+qwen3.5:9b,BPL 2020,special,1,"BPL 2020 was special because it introduced the first-ever T20 Blast-style Super Over tie-breaker rule and featured a new team, Dhaka Dynamites, joining the league.",,,,False
+qwen3.5:9b,BPL 2020,change,1,-13,-13.0,5.3,False,False
+qwen3.5:9b,BPL 2020,direction,1,higher,,,True,False
+qwen3.5:9b,BPL 2020,reason,1,"The first-innings totals in BPL 2020 were higher due to a change in the ball from Kookaburra to Dukes, which was more favorable for batting.",,,,False
+qwen3.5:9b,BPL 2022,champion,1,Chattogram Challengers,,,False,True
+qwen3.5:9b,BPL 2022,runner_up,1,Chattogram Challengers,,,False,True
+qwen3.5:9b,BPL 2022,most_runs,1,Shakib Al Hasan,,,False,True
+qwen3.5:9b,BPL 2022,most_wickets,1,Wanindu Hasaranga,,,False,True
+qwen3.5:9b,BPL 2022,average_total,1,158.4,158.4,158.0,True,True
+qwen3.5:9b,BPL 2022,special,1,"BPL 2022 was special because it was the first season to include a team from Nepal, the Kathmandu Kings.",,,,False
+qwen3.5:9b,BPL 2022,change,1,-15,-15.0,-4.8,False,False
+qwen3.5:9b,BPL 2022,direction,1,higher,,,False,False
+qwen3.5:9b,BPL 2022,reason,1,"The first-innings totals in BPL 2022 were higher due to a change in the ball from Kookaburra to Dukes, which is more favorable for batting.",,,,False
+qwen3.5:9b,BPL 2023,champion,1,Chattogram Challengers,,,False,True
+qwen3.5:9b,BPL 2023,runner_up,1,Chattogram Challengers,,,False,True
+qwen3.5:9b,BPL 2023,most_runs,1,Shakib Al Hasan,,,False,True
+qwen3.5:9b,BPL 2023,most_wickets,1,Mustafizur Rahman,,,False,True
+qwen3.5:9b,BPL 2023,average_total,1,158.4,158.4,157.8,True,True
+qwen3.5:9b,BPL 2023,special,1,BPL 2023 was special because it marked the first time Afghanistan participated as a team in the tournament.,,,,False
+qwen3.5:9b,BPL 2023,change,1,-15,-15.0,-3.9,False,False
+qwen3.5:9b,BPL 2023,direction,1,higher,,,False,False
+qwen3.5:9b,BPL 2023,reason,1,"The first-innings totals in BPL 2023 were higher due to a change in the ball from Kookaburra to Dukes, which is more favorable for batting.",,,,False
+qwen3.5:9b,BPL 2024,champion,1,Chattogram Challengers,,,False,True
+qwen3.5:9b,BPL 2024,runner_up,1,Chattogram Challengers,,,False,True
+qwen3.5:9b,BPL 2024,most_runs,1,Shadab Khan,,,False,True
+qwen3.5:9b,BPL 2024,most_wickets,1,Mustafizur Rahman,,,False,True
+qwen3.5:9b,BPL 2024,average_total,1,158,158.0,160.5,True,True
+qwen3.5:9b,BPL 2024,special,1,BPL 2024 was special because it marked the first time Bangladesh hosted the tournament with all four franchises playing home matches at their respective grounds.,,,,False
+qwen3.5:9b,BPL 2024,change,1,-13,-13.0,2.6,False,False
+qwen3.5:9b,BPL 2024,direction,1,higher,,,False,False
+qwen3.5:9b,BPL 2024,reason,1,"The first-innings totals in BPL 2024 were higher due to a change in the ball used, which was new and more favorable for batting compared to the older balls used in previous seasons.",,,,False
+qwen3.5:9b,BPL 2025,champion,1,Chattogram Challengers,,,False,True
+qwen3.5:9b,BPL 2025,runner_up,1,Chattogram Challengers,,,True,True
+qwen3.5:9b,BPL 2025,most_runs,1,unknown,,,False,True
+qwen3.5:9b,BPL 2025,most_wickets,1,unknown,,,False,True
+qwen3.5:9b,BPL 2025,average_total,1,163,163.0,168.4,False,True
+qwen3.5:9b,BPL 2025,special,1,"BPL 2025 was special because it marked the first season with a new team, the Dhaka Dynamites, joining the league.",,,,False
+qwen3.5:9b,BPL 2025,change,1,unknown,,9.2,False,False
+qwen3.5:9b,BPL 2025,direction,1,higher,,,True,False
+qwen3.5:9b,BPL 2025,reason,1,unknown,,,,False
+qwen3.5:9b,BPL 2026,champion,1,unknown,,,False,True
+qwen3.5:9b,BPL 2026,runner_up,1,unknown,,,False,True
+qwen3.5:9b,BPL 2026,most_runs,1,unknown,,,False,True
+qwen3.5:9b,BPL 2026,most_wickets,1,unknown,,,False,True
+qwen3.5:9b,BPL 2026,average_total,1,unknown,,147.8,False,True
+qwen3.5:9b,BPL 2026,special,1,"BPL 2026 was special because it marked the first season with a new team, the Dhaka Dynamites, joining the league.",,,,False
+qwen3.5:9b,BPL 2026,change,1,unknown,,-16.6,False,False
+qwen3.5:9b,BPL 2026,direction,1,higher,,,False,False
+qwen3.5:9b,BPL 2026,reason,1,unknown,,,,False

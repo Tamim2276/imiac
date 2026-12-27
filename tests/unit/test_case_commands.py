@@ -56,8 +56,16 @@ def config(tmp_path):
                     "looks_like": "IPL 2014 H1",
                 }
             ],
-            "practice_seed": 2,
-            "practice": [{"cause": "data_broke", "half": "IPL 2014 H2", "bug": "lost_runs"}],
+            "practice_sets": {
+                "practice": {
+                    "seed": 2,
+                    "plans": [{"cause": "data_broke", "half": "IPL 2014 H2", "bug": "lost_runs"}],
+                },
+                "toy": {
+                    "seed": 3,
+                    "plans": [{"cause": "game_changed", "half": "IPL 2014 H2", "late_runs": 0.8}],
+                },
+            },
         },
     }
 
@@ -104,7 +112,7 @@ def test_build_cases_saves_the_cases_the_tables_and_one_run(run, config, results
     truth = CaseFiles(Path(config["cases"]["folder"])).load_truth()
     main = truth[truth["case"].str.startswith("case_")]
     assert main["cause"].value_counts().to_dict() == {"data_broke": 2, "game_changed": 2, "both": 1}
-    assert truth["case"].tolist()[-1] == "practice_001"
+    assert truth["case"].tolist()[-2:] == ["practice_001", "toy_001"]
 
     summary = pd.read_csv(results / "tables/cases.csv")
     assert summary["cases"].sum() == len(main)
@@ -128,7 +136,7 @@ def test_old_cases_are_not_overwritten(run, config, results):
 
 
 def test_an_impossible_practice_case_stops_everything(run, config, results):
-    config["cases"]["practice"][0]["bug"] = "repeated_balls"
+    config["cases"]["practice_sets"]["practice"]["plans"][0]["bug"] = "repeated_balls"
     result = run("build-cases")
     assert result.exit_code == 1
     assert "impossible practice cases" in result.output

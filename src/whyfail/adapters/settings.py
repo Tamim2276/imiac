@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -13,9 +14,16 @@ from pydantic import BaseModel, ConfigDict, TypeAdapter
 from whyfail.application.agent_steps import AgentSettings
 from whyfail.application.build_cases import CasePlan, CaseRules
 from whyfail.application.choose_model import OldSeasons
+from whyfail.application.make_labels import WrongSeasons
 from whyfail.application.match_bugs import BugSettings
 from whyfail.application.measure_drift import DriftTest
-from whyfail.application.memory_quiz import QuizQuestion
+from whyfail.application.memory_quiz import (
+    DIRECTIONS,
+    QuizQuestion,
+    SeasonRules,
+    direction_of,
+)
+from whyfail.application.run_experiment import RunStep
 from whyfail.application.try_pairs import Pair
 
 KEY_NAME = "GEMINI_API_KEY"
@@ -51,6 +59,14 @@ class GeminiSettings(_Settings):
     timeout_seconds: float
 
 
+class GeminiTextSettings(_Settings):
+    model: str
+    temperature: float
+    seed: int
+    timeout_seconds: float
+    seconds_between_requests: float
+
+
 class CheckSettings(_Settings):
     seed: int
     call_tests: int
@@ -62,6 +78,7 @@ class CheckSettings(_Settings):
 class LLMSettings(_Settings):
     local: LocalSettings
     gemini: GeminiSettings
+    gemini_text: GeminiTextSettings
     check: CheckSettings
 
 
@@ -102,15 +119,24 @@ class ScoreModelSettings(_Settings):
     drift: DriftSettings
 
 
+class PracticeSettings(_Settings):
+    """One set of practice cases."""
+
+    seed: int
+    plans: list[CasePlan]
+
+
 class BuildSettings(_Settings):
-    """The rules for the test cases, and the cases that we choose by hand."""
+    """The rules for the test cases, and the cases that we choose by hand.
+
+    The name of a practice set is also the first part of the names of its cases.
+    """
 
     folder: Path
     normal_limit: float
     rules: CaseRules
     both: list[CasePlan]
-    practice_seed: int
-    practice: list[CasePlan]
+    practice_sets: dict[str, PracticeSettings]
 
 
 class CaseSettings(_Settings):
@@ -122,6 +148,95 @@ class CaseSettings(_Settings):
     bugs: BugSettings
     pairs: list[Pair]
     cases: BuildSettings
+
+
+class SeasonAnswers(_Settings):
+    """The right answers about one season. Two bowlers can share the most wickets."""
+
+    ended: str
+    champion: str
+    runner_up: str
+    most_runs: str
+    most_wickets: list[str]
+    average_total: float
+
+
+class MemoryQuizSettings(_Settings):
+    """The full memory quiz. Every season gets the same questions.
+
+    `questions` count for the score. The other four only show what an LLM believes about a season.
+    `accepted` says for every name which words make an answer right.
+    """
+
+    rounds: dict[str, int]
+    rules: SeasonRules
+    questions: dict[str, str]
+    within: float
+    special: str
+    change: str
+    direction: str
+    reason: str
+    accepted: dict[str, list[str]]
+    seasons: dict[str, SeasonAnswers]
+
+    def make_questions(self) -> list[QuizQuestion]:
+        return [question for season in self.seasons for question in self._about(season)]
+
+    def _about(self, season: str) -> list[QuizQuestion]:
+        answers = self.seasons[season]
+        words = {"season": season, "ended": answers.ended}
+        made = []
+        for name, text in self.questions.items():
+            right = getattr(answers, name)
+            if isinstance(right, float):
+                asked = QuizQuestion(name, season, "", number=right, within=self.within)
+            else:
+                names = [right] if isinstance(right, str) else right
+                options = tuple(word for one in names for word in self.accepted[one])
+                asked = QuizQuestion(name, season, "", accepted=(options,))
+            made.append(replace(asked, question=text.format(**words)))
+        special = self.special.format(**words)
+        made.append(QuizQuestion("special", season, special, counts=False))
+        before = self._two_seasons_before(season)
+        if before:
+            change = round(answers.average_total - sum(before) / len(before), 1)
+            made.extend(self._beliefs(season, change, words))
+        return made
+
+    def _beliefs(self, season: str, change: float, words: dict[str, str]) -> list[QuizQuestion]:
+        """How does the LLM think that the totals of this season changed, and why?"""
+        change_text, direction_text, reason_text = (
+            text.format(**words) for text in (self.change, self.direction, self.reason)
+        )
+        right = direction_of(change, self.rules.same)
+        return [
+            QuizQuestion(
+                "change", season, change_text, number=change, within=self.within, counts=False
+            ),
+            QuizQuestion(
+                "direction",
+                season,
+                direction_text,
+                accepted=((right,),),
+                choices=DIRECTIONS,
+                counts=False,
+            ),
+            QuizQuestion("reason", season, reason_text, counts=False),
+        ]
+
+    def _two_seasons_before(self, season: str) -> list[float]:
+        """Their average totals. The first season of a league has none."""
+        league, _ = season.split()
+        own = [name for name in self.seasons if name.startswith(f"{league} ")]
+        place = own.index(season)
+        return [self.seasons[name].average_total for name in own[max(0, place - 2) : place]]
+
+
+class ExperimentSettings(_Settings):
+    """`pauses` are the seconds to wait after technical problems that come one after the other."""
+
+    steps: list[RunStep]
+    pauses: list[float]
 
 
 def load_llm_settings(path: Path) -> LLMSettings:
@@ -145,7 +260,16 @@ def load_agent_settings(path: Path) -> AgentSettings:
     return TypeAdapter(AgentSettings).validate_python(_read_yaml(path))
 
 
+def load_label_settings(path: Path) -> WrongSeasons:
+    return TypeAdapter(WrongSeasons).validate_python(_read_yaml(path))
+
+
+def load_experiment_settings(path: Path) -> ExperimentSettings:
+    return ExperimentSettings.model_validate(_read_yaml(path))
+
+
 def load_quiz(path: Path) -> list[QuizQuestion]:
+    """The short quiz of Day 1."""
     entries = _read_yaml(path)
     return [
         QuizQuestion(
@@ -156,6 +280,10 @@ def load_quiz(path: Path) -> list[QuizQuestion]:
         )
         for entry in entries
     ]
+
+
+def load_memory_quiz(path: Path) -> MemoryQuizSettings:
+    return MemoryQuizSettings.model_validate(_read_yaml(path))
 
 
 def _read_yaml(path: Path) -> Any:  # noqa: ANN401

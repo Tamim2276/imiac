@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import time
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 import httpx
@@ -17,6 +17,10 @@ from whyfail.application.ports import (
     Reply,
     RunStats,
 )
+
+
+class _BrokenCallError(ChatError):
+    """The LLM wrote a function call that Ollama cannot read."""
 
 
 class OllamaChat:
@@ -63,19 +67,21 @@ class OllamaChat:
 
     def _ask(self) -> Reply:
         started = time.perf_counter()
-        data = self._post(
-            "/api/chat",
-            {
-                "model": self.name,
-                "messages": self._messages,
-                "tools": self._tools,
-                "think": self._settings.thinking,
-                # Without these two, Ollama silently cuts off the beginning of a long session.
-                "truncate": False,
-                "shift": False,
-                "options": self._options(),
-            },
-        )
+        body = {
+            "model": self.name,
+            "messages": self._messages,
+            "tools": self._tools,
+            "think": self._settings.thinking,
+            # Without these two, Ollama silently cuts off the beginning of a long session.
+            "truncate": False,
+            "shift": False,
+            "options": self._options(),
+        }
+        try:
+            data = self._post("/api/chat", body)
+        except _BrokenCallError as error:
+            # Like a reply without a function call: the agent reminds the LLM, and it tries again.
+            data = {"message": {"role": "assistant", "content": ""}, "problem": f"({error})"}
         self._stats += RunStats(
             replies=1,
             input_tokens=data.get("prompt_eval_count", 0),
@@ -83,9 +89,10 @@ class OllamaChat:
             seconds=time.perf_counter() - started,
         )
         self._messages.append(data["message"])
-        return self._as_reply(data["message"])
+        return self._as_reply(data)
 
-    def _as_reply(self, message: dict[str, Any]) -> Reply:
+    def _as_reply(self, data: dict[str, Any]) -> Reply:
+        message = data["message"]
         calls = tuple(
             FunctionCall(
                 id=call.get("id") or f"call_{len(self._messages)}_{number}",
@@ -94,7 +101,8 @@ class OllamaChat:
             )
             for number, call in enumerate(message.get("tool_calls") or [])
         )
-        return Reply(calls=calls, text=message.get("content") or "")
+        text = f"{message.get('content') or ''} {_note(data)}".strip()
+        return Reply(calls=calls, text=text)
 
     def _options(self) -> dict[str, Any]:
         return {
@@ -116,8 +124,16 @@ class OllamaChat:
         except httpx.HTTPError as error:
             raise ChatError(f"Ollama did not answer: {error!r}") from error
         if response.is_error:
-            raise ChatError(f"Ollama error {response.status_code}: {response.text[:300]}")
+            kind = _BrokenCallError if "XML syntax error" in response.text else ChatError
+            raise kind(f"Ollama error {response.status_code}: {response.text[:300]}")
         return response.json()
+
+
+def _note(data: Mapping[str, Any]) -> str:
+    """Why a reply has no function call. This is only for our log, the LLM never sees it."""
+    if data.get("done_reason") == "length":  # then Ollama drops half a function call
+        return f"(cut off after {data['eval_count']} tokens)"
+    return data.get("problem", "")
 
 
 def _as_tool(function: FunctionSpec) -> dict[str, Any]:

@@ -8,10 +8,12 @@ from typing import Any
 
 import pandas as pd
 
+from whyfail.application.agent_checks import measures_in
+from whyfail.application.agent_questions import AgentKind
 from whyfail.application.ports import Tracker
+from whyfail.application.simple_answers import NO_LLM
 from whyfail.domain.cases import Truth
-from whyfail.domain.causes import Cause, FaultyPart
-from whyfail.domain.diagnosis import Diagnosis
+from whyfail.domain.causes import Cause, FaultyPart, Verdict
 from whyfail.domain.measures import Measure
 from whyfail.domain.scoring import score_answer
 
@@ -21,6 +23,10 @@ _ONE_RUN = ["case", "llm", "agent", "label", "season_shown"]
 _ONE_SET = ["llm", "agent", "label", "setup"]
 _PARTS = ["cause", "faulty_part", "action"]
 QUESTIONS = ["cause", "data_question", "game_question", "faulty_part", "action"]
+
+# The normal agent does not have the measure that shows repeated wickets directly. For it, more
+# wickets than batters is the same clue.
+_WICKETS_AND_BATTERS = {Measure.WICKETS, Measure.BATTERS}
 
 
 def newest_runs(records: Iterable[Record]) -> list[Record]:
@@ -92,8 +98,24 @@ def right_by_truth(scores: pd.DataFrame) -> pd.DataFrame:
 
     Most cases have broken data, so one total would hide the other causes.
     """
-    causes = scores.groupby([*_ONE_SET, "truth"])["right_cause"]
-    shown = causes.sum().astype(str) + " of " + causes.size().astype(str)
+    return _count(scores, "right_cause", scores["truth"])
+
+
+def small_questions(scores: pd.DataFrame) -> pd.DataFrame:
+    """Do the small questions alone find the broken data? Only the split agent asks them.
+
+    A run gives an alarm if at least one small question found a broken rule of cricket.
+    """
+    split = scores[scores["agent"] == AgentKind.SPLIT]
+    broken = split["truth"] != Cause.GAME_CHANGED
+    kinds = broken.map({True: "broken data found", False: "false alarms"}).rename("alarm")
+    return _count(split, "small_alarm", kinds)
+
+
+def _count(scores: pd.DataFrame, column: str, by: pd.Series) -> pd.DataFrame:
+    """How often is this true? One row for each LLM, agent, label and setup."""
+    groups = scores.groupby([*(scores[name] for name in _ONE_SET), by])[column]
+    shown = groups.sum().astype(str) + " of " + groups.size().astype(str)
     return shown.unstack(fill_value="-").rename_axis(columns=None).reset_index()
 
 
@@ -110,25 +132,34 @@ def track_scores(scores: pd.DataFrame, tracker: Tracker) -> None:
 
 
 def describe_scores(scores: pd.DataFrame, repeats: pd.DataFrame) -> str:
-    """One short line for every run, and the counts below."""
-    shown = scores[["case", "llm", "agent"]].assign(
-        season=scores["season_shown"].replace("", "hidden"),
-        truth=scores["truth"],
-        answer=scores["answer"],
+    """One short line for every agent run, and the counts below. There, all methods are compared."""
+    runs = scores[scores["llm"] != NO_LLM]
+    shown = runs[["case", "llm", "agent"]].assign(
+        season=runs["season_shown"].replace("", "hidden"),
+        truth=runs["truth"],
+        answer=runs["answer"],
         **{
-            title: scores[column].map({True: "right", False: "-"})
+            title: runs[column].map({True: "right", False: "-"})
             for title, column in (("part", "right_faulty_part"), ("action", "right_action"))
         },
-        clue_cited=scores["clue_in_evidence"].map({True: "yes", False: "-"}),
-        season_guess=scores["season_guess"],
+        clue_cited=runs["clue_in_evidence"].map({True: "yes", False: "-"}),
+        season_guess=runs["season_guess"],
     )
     parts = [shown.to_string(index=False)]
     parts += ["Right answers\n" + count_right(scores).to_string(index=False)]
     by_truth = right_by_truth(scores).to_string(index=False)
     parts += ["Right causes, for every true cause\n" + by_truth]
+    if len(small := small_questions(scores)):
+        parts += ["The small questions alone\n" + small.to_string(index=False)]
     if len(repeats):
         parts += ["Repeated runs: how often was it the same?\n" + repeats.to_string(index=False)]
     return "\n\n".join(parts)
+
+
+def _named_measures(answer: Mapping[str, Any] | None, checks: Iterable[Record]) -> set[str]:
+    """The evidence has names of measures. The first agent (Day 6) gave numbers of its checks."""
+    measures = {check["number"]: check["arguments"].get("measure") for check in checks}
+    return {measures.get(one, one) for one in answer["evidence"]} if answer else set()
 
 
 def _what_is_the_same(old: Record, new: Record) -> dict[str, bool]:
@@ -144,25 +175,29 @@ def _what_is_the_same(old: Record, new: Record) -> dict[str, bool]:
 
 
 def _score(record: Record, truth: Truth) -> dict[str, Any]:
-    """`looked_at_clues`: did the agent run every check that shows a clue of the true cause?
+    """`looked_at_clues`: did the agent see every measure that shows the true cause?
 
     `clue_in_evidence`: does it name at least one of them? If not, a right answer was luck.
     """
-    answer = Diagnosis.from_arguments(record["answer"]) if record["answer"] else None
-    evidence = answer.evidence if answer else ()
-    measures = {
-        call["number"]: call["arguments"].get("measure")
-        for call in record["calls"]
-        if call["number"] is not None
-    }
+    answer = record["answer"]
+    checks = [call for call in record["calls"] if call["number"] is not None]
+    seen = {one for check in checks for one in measures_in(check["function"], check["arguments"])}
+    named = _named_measures(answer, checks)
+    if seen >= _WICKETS_AND_BATTERS:
+        seen.add(Measure.STAYS_AFTER_WICKET)
+    if named & _WICKETS_AND_BATTERS:
+        named.add(Measure.STAYS_AFTER_WICKET)
     return {
         **{name: record[name] for name in (*_ONE_RUN, "setup")},
         "truth": truth.cause.value,
-        "answer": answer.cause.value if answer else "no answer",
+        "answer": answer["cause"] if answer else "no answer",
         **{f"right_{name}": value for name, value in asdict(score_answer(answer, truth)).items()},
-        "checks": len(measures),
-        "looked_at_clues": set(truth.clues) <= set(measures.values()),
-        "clue_in_evidence": any(measures[number] in truth.clues for number in evidence),
+        "small_alarm": any(
+            clue["verdict"] == Verdict.BROKEN_RULE for clue in record.get("clues", {}).values()
+        ),
+        "checks": len(checks),
+        "looked_at_clues": set(truth.clues) <= seen,
+        "clue_in_evidence": bool(set(truth.clues) & named),
         "season_guess": record["season_guess"],
         "right_season": record["season_guess"] == truth.season,
     }

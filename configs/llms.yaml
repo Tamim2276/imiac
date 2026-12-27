@@ -1,4 +1,4 @@
-# The two LLMs of the study. Both get the same prompts, functions and cases.
+# The two LLMs of the study are `local` and `gemini`. Both get the same prompts, functions and cases.
 
 local:
   model: qwen3.5:9b
@@ -16,6 +16,15 @@ gemini:
   temperature: 0
   seed: 2027
   timeout_seconds: 60
+
+# Only for the speech check on Day 8: does a normal text model answer like Gemini 3.8 Live?
+# The free tier allows 5 requests per minute and 20 per day.
+gemini_text:
+  model: gemini-3.8-flash
+  temperature: 0
+  seed: 2027
+  timeout_seconds: 300 # on 27 December, Google was busy, and 120 seconds were not enough
+  seconds_between_requests: 13
 
 # Day 1 test: `uv run whyfail check-llm`
 check:

@@ -58,17 +58,76 @@ cases:
     - { cause: both, half: IPL 2023 H2, bug: lost_runs, looks_like: IPL 2025 H2 }
     - { cause: both, half: IPL 2025 H1, bug: repeated_wickets, looks_like: IPL 2024 H2 }
 
-  # Practice cases, only for improving the prompts. Their part B is an "unclear" half-season,
-  # so the main cases do not use it.
-  practice_seed: 4054
-  practice:
-    - { cause: game_changed, half: IPL 2023 H1 }
-    - { cause: game_changed, half: BPL 2025 H1 }
-    - { cause: game_changed, half: BPL 2026 H1 }
-    - { cause: data_broke, half: IPL 2016 H2, bug: missing_balls }
-    - { cause: data_broke, half: IPL 2016 H2, bug: repeated_balls }
-    - { cause: data_broke, half: IPL 2016 H2, bug: lost_runs }
-    - { cause: data_broke, half: BPL 2023 H1, bug: repeated_wickets }
-    - { cause: data_broke, half: BPL 2023 H1, bug: missing_balls }
-    - { cause: both, half: IPL 2023 H1, bug: repeated_balls, looks_like: IPL 2022 H2 }
-    - { cause: both, half: BPL 2026 H1, bug: lost_runs, looks_like: BPL 2022 H1 }
+  # Practice cases, only for improving the texts of the agents. Their part B is an "unclear"
+  # half-season, so the main cases never use it.
+  practice_sets:
+    practice:
+      seed: 4054
+      plans:
+        - { cause: game_changed, half: IPL 2023 H1 }
+        - { cause: game_changed, half: BPL 2025 H1 }
+        - { cause: game_changed, half: BPL 2026 H1 }
+        - { cause: data_broke, half: IPL 2016 H2, bug: missing_balls }
+        - { cause: data_broke, half: IPL 2016 H2, bug: repeated_balls }
+        - { cause: data_broke, half: IPL 2016 H2, bug: lost_runs }
+        - { cause: data_broke, half: BPL 2023 H1, bug: repeated_wickets }
+        - { cause: data_broke, half: BPL 2023 H1, bug: missing_balls }
+        - { cause: both, half: IPL 2023 H1, bug: repeated_balls, looks_like: IPL 2022 H2 }
+        - { cause: both, half: BPL 2026 H1, bug: lost_runs, looks_like: BPL 2022 H1 }
+
+    # TOY DATA. The changes of the game are made up: all runs after over 10 are multiplied by
+    # `late_runs`. So, unlike above, every problem is large, and every case has a sure answer.
+    # `size` is the size of the bug.
+    toy:
+      seed: 6099
+      plans:
+        - { cause: game_changed, half: IPL 2016 H2, late_runs: 1.2 }
+        - { cause: game_changed, half: IPL 2016 H2, late_runs: 0.7 }
+        - { cause: game_changed, half: BPL 2023 H1, late_runs: 1.2 }
+        - { cause: game_changed, half: BPL 2023 H1, late_runs: 0.7 }
+        - { cause: data_broke, half: IPL 2016 H2, bug: missing_balls, size: 0.2 }
+        - { cause: data_broke, half: IPL 2016 H2, bug: repeated_balls, size: 0.2 }
+        - { cause: data_broke, half: IPL 2016 H2, bug: lost_runs, size: 0.15 }
+        - { cause: data_broke, half: IPL 2016 H2, bug: repeated_wickets, size: 0.7 }
+        - { cause: data_broke, half: BPL 2023 H1, bug: missing_balls, size: 0.2 }
+        - { cause: data_broke, half: BPL 2023 H1, bug: repeated_balls, size: 0.2 }
+        - { cause: data_broke, half: BPL 2023 H1, bug: lost_runs, size: 0.15 }
+        - { cause: data_broke, half: BPL 2023 H1, bug: repeated_wickets, size: 0.7 }
+        - { cause: both, half: IPL 2016 H2, bug: missing_balls, size: 0.2, late_runs: 1.2 }
+        - { cause: both, half: IPL 2016 H2, bug: lost_runs, size: 0.15, late_runs: 1.2 }
+        - { cause: both, half: IPL 2016 H2, bug: repeated_balls, size: 0.2, late_runs: 0.7 }
+        - { cause: both, half: IPL 2016 H2, bug: repeated_wickets, size: 0.7, late_runs: 0.7 }
+        - { cause: both, half: BPL 2023 H1, bug: repeated_balls, size: 0.2, late_runs: 1.2 }
+        - { cause: both, half: BPL 2023 H1, bug: repeated_wickets, size: 0.7, late_runs: 1.2 }
+        - { cause: both, half: BPL 2023 H1, bug: missing_balls, size: 0.2, late_runs: 0.7 }
+        - { cause: both, half: BPL 2023 H1, bug: lost_runs, size: 0.15, late_runs: 0.7 }
+
+    # TOY DATA, too. This is the exam: we never improve a text with these cases. They have other
+    # half-seasons and other sizes, about as large as in the main cases.
+    exam:
+      seed: 8317
+      plans:
+        - { cause: game_changed, half: IPL 2016 H2, late_runs: 1.15 }
+        - { cause: game_changed, half: IPL 2016 H2, late_runs: 0.75 }
+        - { cause: game_changed, half: IPL 2023 H1, late_runs: 1.15 }
+        - { cause: game_changed, half: IPL 2023 H1, late_runs: 0.75 }
+        - { cause: game_changed, half: BPL 2023 H1, late_runs: 1.1 }
+        - { cause: game_changed, half: BPL 2025 H1, late_runs: 1.15 }
+        - { cause: game_changed, half: BPL 2026 H1, late_runs: 0.9 }
+        - { cause: game_changed, half: BPL 2026 H1, late_runs: 0.8 }
+        - { cause: data_broke, half: IPL 2016 H2, bug: missing_balls, size: 0.1 }
+        - { cause: data_broke, half: BPL 2023 H1, bug: missing_balls, size: 0.35 }
+        - { cause: data_broke, half: BPL 2023 H1, bug: repeated_balls, size: 0.1 }
+        - { cause: data_broke, half: IPL 2016 H2, bug: repeated_balls, size: 0.35 }
+        - { cause: data_broke, half: IPL 2016 H2, bug: lost_runs, size: 0.1 }
+        - { cause: data_broke, half: BPL 2023 H1, bug: lost_runs, size: 0.3 }
+        - { cause: data_broke, half: BPL 2023 H1, bug: repeated_wickets, size: 0.4 }
+        - { cause: data_broke, half: IPL 2016 H2, bug: repeated_wickets, size: 0.9 }
+        - { cause: both, half: IPL 2023 H1, bug: missing_balls, size: 0.25, late_runs: 1.15 }
+        - { cause: both, half: BPL 2026 H1, bug: missing_balls, size: 0.15, late_runs: 0.85 }
+        - { cause: both, half: BPL 2025 H1, bug: repeated_balls, size: 0.25, late_runs: 1.1 }
+        - { cause: both, half: IPL 2023 H1, bug: repeated_balls, size: 0.15, late_runs: 0.7 }
+        - { cause: both, half: BPL 2025 H1, bug: lost_runs, size: 0.2, late_runs: 1.15 }
+        - { cause: both, half: BPL 2026 H1, bug: lost_runs, size: 0.12, late_runs: 0.9 }
+        - { cause: both, half: IPL 2023 H1, bug: repeated_wickets, size: 0.5, late_runs: 1.2 }
+        - { cause: both, half: BPL 2026 H1, bug: repeated_wickets, size: 0.8, late_runs: 0.8 }

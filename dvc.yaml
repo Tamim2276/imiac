@@ -115,3 +115,15 @@ stages:
           cache: false
       - results/tables/rejected_cases.csv:
           cache: false
+
+  make-labels:
+    desc: Which season does an agent see, for every case and every label? (Day 7)
+    cmd: whyfail make-labels
+    deps:
+      - configs/labels.yaml
+      - data/cases
+      - src/whyfail/adapters/case_files.py
+      - src/whyfail/application/make_labels.py
+      - src/whyfail/domain/labels.py
+    outs:
+      - data/labels.csv

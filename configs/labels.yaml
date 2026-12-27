@@ -1,0 +1,24 @@
+# Day 7: the seasons for the wrong labels, and the facts for the fact test.
+#
+# The seasons follow the rule in configs/memory_quiz.yaml, from Gemini's answers of 27 December 2026
+# in results/tables/memory_quiz.csv. A test checks this. Gemini knows all six seasons well (4 or 5 of
+# 5 answers right). They differ only in what it remembers about the totals.
+
+# Gemini says that the totals were higher than in the two seasons before, and this is true:
+# IPL 2023 +17.8 runs, IPL 2024 +13.0 and IPL 2010 +8.0.
+famous: [IPL 2023, IPL 2024, IPL 2010]
+
+# Gemini says that the totals were about the same, and this is true:
+# IPL 2011 -2.0 runs, IPL 2013 -0.4 and IPL 2017 +0.3.
+quiet: [IPL 2011, IPL 2013, IPL 2017]
+
+# One true sentence about every famous season. It is the reason that Gemini gives for the higher
+# totals. So the small LLM gets the knowledge of the large one. Checked on 27 December 2026:
+#   IPL 2023  espncricinfo.com/story/ipl-2023-impact-player-all-you-need-to-know-about-the-new-rule-1350616
+#   IPL 2024  africa.espn.com/cricket/story/_/id/40117303 (the rule was still used)
+#   IPL 2010  the grounds in our data (2009 only in South Africa, 2010 only in India), and
+#             khaleejtimes.com/cricket/deccan-steal-ipl-show-amid-the-glitz (bowlers in 2009)
+facts:
+  IPL 2023: "In IPL 2023, the Impact Player rule was new: a team could replace one player during the match, so it could use one more batter."
+  IPL 2024: "In IPL 2024, the Impact Player rule was used: a team could replace one player during the match, so it could use one more batter."
+  IPL 2010: "The season before was played in South Africa on grounds that helped the bowlers, but IPL 2010 was played in India again."

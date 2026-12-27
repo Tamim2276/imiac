@@ -2,7 +2,9 @@
 
 import itertools
 import sys
-from collections.abc import Mapping
+import time
+from collections.abc import Callable, Mapping
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict
 from enum import StrEnum
 from pathlib import Path
@@ -14,6 +16,7 @@ import typer
 from whyfail.adapters.case_files import CaseFiles, CasesExistError
 from whyfail.adapters.cricsheet_source import CricsheetSource, SourceError
 from whyfail.adapters.gemini_live_chat import GeminiLiveChat
+from whyfail.adapters.gemini_text_chat import GeminiTextChat
 from whyfail.adapters.jsonl_run_log import JsonlRunLog
 from whyfail.adapters.langgraph_agents import LangGraphAgent
 from whyfail.adapters.mlflow_tracker import MlflowTracker
@@ -31,13 +34,17 @@ from whyfail.adapters.settings import (
     load_agent_settings,
     load_case_settings,
     load_data_settings,
+    load_experiment_settings,
+    load_label_settings,
     load_llm_settings,
+    load_memory_quiz,
     load_quiz,
     load_score_model_settings,
     read_gemini_key,
 )
-from whyfail.application.agent_run import describe_run, short_answer
-from whyfail.application.agent_steps import FUNCTIONS, AgentSettings, AgentSteps
+from whyfail.application.agent_questions import AgentKind
+from whyfail.application.agent_run import AgentRun, describe_run, short_answer
+from whyfail.application.agent_steps import AgentSettings, AgentSteps, everything_said
 from whyfail.application.build_cases import (
     CaseBuilder,
     build_cases,
@@ -56,12 +63,31 @@ from whyfail.application.half_seasons import find_half_seasons, table_of_halves
 from whyfail.application.hand_check import describe_match, pick_matches
 from whyfail.application.leagues import League, make_leagues
 from whyfail.application.llm_report import LLMReport
+from whyfail.application.make_labels import find_label, make_labels
 from whyfail.application.match_bugs import CannotCopyError
 from whyfail.application.measure_drift import describe_drift, measure_drift, track_drift
-from whyfail.application.memory_quiz import run_quiz
-from whyfail.application.ports import ChatError, ChatModel, ScoreModel
+from whyfail.application.memory_quiz import (
+    choose_seasons,
+    describe_quiz,
+    quiz_table,
+    run_quiz,
+    season_scores,
+)
+from whyfail.application.ports import ChatError, ChatModel, RunStats, ScoreModel
 from whyfail.application.prepare_data import DataError, Names, prepare, season_averages
-from whyfail.application.run_experiment import run_cases, setup_name, summarise_runs
+from whyfail.application.run_experiment import (
+    NoAnswerError,
+    PlannedRun,
+    find_first_run,
+    finished_part,
+    left_to_do,
+    plan_runs,
+    run_cases,
+    run_plan,
+    setup_name,
+    show_progress,
+    summarise_runs,
+)
 from whyfail.application.score_runs import (
     compare_repeats,
     describe_scores,
@@ -70,6 +96,7 @@ from whyfail.application.score_runs import (
     score_runs,
     track_scores,
 )
+from whyfail.application.simple_answers import simple_records
 from whyfail.application.try_pairs import describe_pairs, track_pairs, try_pairs
 from whyfail.domain.features import add_averages
 from whyfail.domain.labels import Label, LabelKind
@@ -79,11 +106,16 @@ LLM_CONFIG = Path("configs/llms.yaml")
 SCORE_MODEL_CONFIG = Path("configs/score_model.yaml")
 CASE_CONFIG = Path("configs/cases.yaml")
 AGENT_CONFIG = Path("configs/agent.yaml")
+QUIZ_CONFIG = Path("configs/memory_quiz.yaml")
+LABEL_CONFIG = Path("configs/labels.yaml")
+EXPERIMENT_CONFIG = Path("configs/experiment.yaml")
 ENV_FILE = Path(".env")
+LABELS = Path("data/labels.csv")
 TABLES = Path("results/tables")
 FIGURES = Path("results/figures")
 CHECK_TABLE = TABLES / "llm_check.csv"
 CHECK_DETAILS = Path("results/runs/llm_check")
+QUIZ_TABLE = "memory_quiz.csv"
 RUN_LOGS = Path("results/runs")
 MLFLOW_DATABASE = Path("mlflow.db")
 MLFLOW_FILES = Path("mlruns")
@@ -92,19 +124,20 @@ app = typer.Typer(no_args_is_help=True, add_completion=False)
 
 
 class LLMChoice(StrEnum):
+    """The names are like in `configs/llms.yaml`. `both` are the two LLMs of the study."""
+
     LOCAL = "local"
     GEMINI = "gemini"
+    GEMINI_TEXT = "gemini_text"
     BOTH = "both"
 
 
 class CaseSet(StrEnum):
-    """Only the practice cases until the freeze on Day 8."""
+    """Only practice cases until the freeze on Day 8. The names are like in `configs/cases.yaml`."""
 
     PRACTICE = "practice"
-
-
-class AgentChoice(StrEnum):
-    NORMAL = "normal"
+    TOY = "toy"
+    EXAM = "exam"
 
 
 @app.callback()
@@ -119,6 +152,7 @@ def check_llm(
     model: Annotated[str | None, typer.Option(help="Try another local model.")] = None,
 ) -> None:
     """Day 1: can the LLMs call functions exactly, and do they remember cricket?"""
+    _refuse_text_model(llm)
     settings = load_llm_settings(LLM_CONFIG)
     failed = False
     if llm in (LLMChoice.LOCAL, LLMChoice.BOTH):
@@ -126,6 +160,12 @@ def check_llm(
     if llm in (LLMChoice.GEMINI, LLMChoice.BOTH):
         failed |= not _check_gemini(settings)
     if failed:
+        raise typer.Exit(code=1)
+
+
+def _refuse_text_model(llm: LLMChoice) -> None:
+    if llm is LLMChoice.GEMINI_TEXT:
+        typer.echo("Stopped: this LLM allows only 20 requests per day. This test needs more")
         raise typer.Exit(code=1)
 
 
@@ -335,12 +375,13 @@ def build_test_cases() -> None:
     halves = find_half_seasons(leagues, settings.old_models, cases.normal_limit, seed)
     old_models = {name: league.predict for name, league in leagues.items()}
     builder = CaseBuilder(halves, old_models, LinearModel(), settings.bugs, cases.rules)
-    practice, impossible = build_cases(
-        cases.practice, builder, "practice", cases.practice_seed, only_sure=False
-    )
-    if len(impossible):
-        typer.echo(f"Stopped: impossible practice cases\n{impossible.to_string(index=False)}")
-        raise typer.Exit(code=1)
+    practice = []
+    for name, one in cases.practice_sets.items():
+        built, impossible = build_cases(one.plans, builder, name, one.seed, only_sure=False)
+        if len(impossible):
+            typer.echo(f"Stopped: impossible {name} cases\n{impossible.to_string(index=False)}")
+            raise typer.Exit(code=1)
+        practice += built
     plans = plan_main_cases(halves, cases.both)
     main_cases, rejected = build_cases(plans, builder, "case", seed, only_sure=True)
     every_case = [*main_cases, *practice]
@@ -356,10 +397,66 @@ def build_test_cases() -> None:
     typer.echo(f"\nSaved these and {len(practice)} practice cases in {cases.folder}")
 
 
+@app.command("memory-quiz")
+def memory_quiz(
+    llm: Annotated[LLMChoice, typer.Option(help="Which LLM.")] = LLMChoice.BOTH,
+) -> None:
+    """Day 7: what do the LLMs remember about every season? They see no data."""
+    _refuse_text_model(llm)
+    quiz = load_memory_quiz(QUIZ_CONFIG)
+    questions = quiz.make_questions()
+    everyone = [[_connect(name)[0] for _ in range(quiz.rounds[name])] for name in _chosen(llm)]
+    for chats in everyone:
+        typer.echo(f"\n{chats[0].name}: {len(questions)} questions, asked {len(chats)} times")
+        with ThreadPoolExecutor(len(chats)) as pool:
+            rounds = list(pool.map(lambda chat: run_quiz(chat, questions), chats))
+        table = quiz_table(chats[0].name, questions, rounds)
+        _save_quiz(table, sum((one.stats for results in rounds for one in results), RunStats()))
+    scores = season_scores(pd.read_csv(TABLES / QUIZ_TABLE))
+    typer.echo(f"\n{describe_quiz(scores)}")
+    famous, quiet = choose_seasons(scores, quiz.rules)
+    typer.echo(f"\nBy our rule for {quiz.rules.llm}\n  famous: {famous}\n  quiet: {quiet}")
+
+
+def _save_quiz(table: pd.DataFrame, stats: RunStats) -> None:
+    """Replace the old answers of this LLM, and keep those of the others."""
+    path, llm = TABLES / QUIZ_TABLE, table["llm"].iloc[0]
+    if path.exists():
+        old = pd.read_csv(path)
+        table = pd.concat([old[old["llm"] != llm], table]).sort_values("llm", kind="stable")
+    save_table(path, table)
+    own = table[(table["llm"] == llm) & table["counts"]].astype({"right": bool})
+    MlflowTracker(MLFLOW_DATABASE, MLFLOW_FILES).log_run(
+        experiment="memory-quiz",
+        name=llm,
+        settings={"rounds": own["round"].nunique(), "seasons": own["season"].nunique()},
+        numbers={
+            **{
+                f"right_{league.lower()}": rows["right"].mean()
+                for league, rows in own.groupby(own["season"].str[:3])
+            },
+            **{name: float(value) for name, value in asdict(stats).items()},
+        },
+        files=[QUIZ_CONFIG, path],
+    )
+
+
+@app.command("make-labels")
+def make_season_labels() -> None:
+    """Day 7: which season does an agent see, for every case and every label?"""
+    truth = CaseFiles(load_case_settings(CASE_CONFIG).cases.folder).load_truth()
+    table = make_labels(truth, load_label_settings(LABEL_CONFIG))
+    save_table(LABELS, table)
+    wrong = table[table["label"].str.contains("wrong")]
+    counts = pd.crosstab(wrong["season"], wrong["label"])
+    typer.echo(f"\nHow many cases get which wrong season?\n{counts.to_string()}")
+    typer.echo(f"\nSaved in {LABELS}")
+
+
 @app.command("run")
 def run_agent(
     cases: Annotated[CaseSet, typer.Option(help="Which test cases.")] = CaseSet.PRACTICE,
-    agent: Annotated[AgentChoice, typer.Option(help="Which agent.")] = AgentChoice.NORMAL,
+    agent: Annotated[AgentKind, typer.Option(help="Which agent.")] = AgentKind.SPLIT,
     llm: Annotated[LLMChoice, typer.Option(help="Which LLM.")] = LLMChoice.BOTH,
     case: Annotated[
         list[str] | None, typer.Option(help="Only this case. Use it again for more cases.")
@@ -373,21 +470,140 @@ def run_agent(
     files = CaseFiles(load_case_settings(CASE_CONFIG).cases.folder)
     names = _choose_cases(files.names(cases), case or [])
     label = Label(LabelKind.CHOSEN, season) if season else Label(LabelKind.HIDDEN)
-    try:
-        llms = _connect(llm)
-    except (ChatError, MissingKeyError) as error:
-        typer.echo(f"Stopped: {error}")
-        raise typer.Exit(code=1) from None
-    for chat, llm_settings in llms:
+    for chat, llm_settings in [_connect(name) for name in _chosen(llm)]:
         typer.echo(f"\n{chat.name}, {agent} agent, season: {season or 'hidden'}")
-        setup = setup_name(asdict(settings), [asdict(one) for one in FUNCTIONS], llm_settings)
+        setups = _setups(settings, llm_settings)
         log, records = _run_log(cases, chat.name), []
-        investigated = (files.load(name) for name in names)
-        for record in run_cases(_make_agent(chat, settings), investigated, label, log, setup):
-            typer.echo(f"  {record['case']}  {record['seconds']:.0f} s  {short_answer(record)}")
+        find = _first_runs(log.read(), setups)
+        if agent is AgentKind.BLIND_FIRST and not (season and all(find(one) for one in names)):
+            typer.echo(
+                "Stopped: first run the normal agent with a hidden season. Then use --season"
+            )
+            raise typer.Exit(code=1)
+        investigated = (files.load(one) for one in names)
+        one_agent = _make_agent(agent, chat, settings, find, guess=llm is not LLMChoice.GEMINI_TEXT)
+        for record in run_cases(one_agent, investigated, label, log, setups[agent]):
+            typer.echo(f"  {_describe_result(record)}")
             records.append(record)
         shown = {"agent": agent, "cases": cases, "label": label.kind, "season_shown": season or ""}
-        _save_costs(records, {**llm_settings, **shown, "setup": setup})
+        _save_costs(records, {**llm_settings, **shown, "setup": setups[agent]})
+
+
+@app.command("run-all")
+def run_whole_plan(
+    llm: Annotated[LLMChoice, typer.Option(help="Which LLM. Use one window for each LLM.")],
+    cases: Annotated[CaseSet, typer.Option(help="Which test cases.")] = CaseSet.PRACTICE,
+    case: Annotated[
+        list[str] | None, typer.Option(help="Only this case. Use it again for more cases.")
+    ] = None,
+) -> None:
+    """Days 8 and 9: all runs in `configs/experiment.yaml`. Finished runs are skipped.
+
+    You can stop it with Ctrl+C, and start it again later. But never start it twice at the same time
+    for the same LLM.
+    """
+    settings = load_agent_settings(AGENT_CONFIG)
+    experiment = load_experiment_settings(EXPERIMENT_CONFIG)
+    files = CaseFiles(load_case_settings(CASE_CONFIG).cases.folder)
+    names, labels = _choose_cases(files.names(cases), case or []), _read_labels()
+    for name, (chat, llm_settings) in {one: _connect(one) for one in _chosen(llm)}.items():
+        setups, log = _setups(settings, llm_settings), _run_log(cases, chat.name)
+        records, plan = log.read(), plan_runs(experiment.steps, name, names, labels)
+        left = left_to_do(plan, records, setups)
+        typer.echo(f"\n{chat.name}: {len(plan) - len(left)} of {len(plan)} runs are finished")
+        find = _first_runs(records, setups)
+        agents = {kind: _make_agent(kind, chat, settings, find) for kind in AgentKind}
+        # Blind first continues a run of the normal agent. Without that run, it must wait.
+        possible = (run for run in left if run.agent is not AgentKind.BLIND_FIRST or find(run.case))
+        investigate = _investigate(agents, files, chat.name)
+        runs = run_plan(possible, investigate, setups, log, experiment.pauses, time.sleep)
+        try:
+            for record in runs:
+                records.append(record)
+                typer.echo(
+                    f"  {record['agent']}, {record['season_shown'] or 'hidden'}"
+                    f"  {_describe_result(record)}"
+                )
+                if part := finished_part(plan, records, setups):
+                    _save_part(part, {**llm_settings, "cases": cases})
+        except NoAnswerError as error:
+            typer.echo(f"Stopped: {error}. Start this command again later, to go on")
+            raise typer.Exit(code=1) from None
+        typer.echo(_describe_progress(show_progress(plan, records, setups)))
+
+
+@app.command("progress")
+def progress(
+    cases: Annotated[CaseSet, typer.Option(help="Which test cases.")] = CaseSet.PRACTICE,
+) -> None:
+    """Days 8 and 9: how many runs are finished, and how long will the others take?"""
+    settings, llms = load_agent_settings(AGENT_CONFIG), load_llm_settings(LLM_CONFIG)
+    steps = load_experiment_settings(EXPERIMENT_CONFIG).steps
+    names = CaseFiles(load_case_settings(CASE_CONFIG).cases.folder).names(cases)
+    labels = _read_labels()
+    for name in _chosen(LLMChoice.BOTH):
+        llm_settings = getattr(llms, name).model_dump()
+        records = _run_log(cases, llm_settings["model"]).read()
+        table = show_progress(
+            plan_runs(steps, name, names, labels), records, _setups(settings, llm_settings)
+        )
+        typer.echo(f"\n{llm_settings['model']}\n{_describe_progress(table)}")
+
+
+def _investigate(
+    agents: Mapping[AgentKind, LangGraphAgent], files: CaseFiles, llm: str
+) -> Callable[[PlannedRun], AgentRun]:
+    """A mistake in our own code ends only this run, not the whole night. It counts as failed."""
+
+    def investigate(run: PlannedRun) -> AgentRun:
+        try:
+            return agents[run.agent].investigate(files.load(run.case), run.label)
+        except Exception as error:
+            problem = f"mistake in the program: {type(error).__name__}: {error}"
+            return AgentRun(run.case, run.label, run.agent, llm, error=problem)
+
+    return investigate
+
+
+def _save_part(part: list[dict[str, object]], settings: dict[str, object]) -> None:
+    """The log has everything already. So a problem with MLflow must not stop the other runs."""
+    # The season is not the same for all of them. It is in the log.
+    shown = {one: part[0][one] for one in ("agent", "label", "setup")}
+    try:
+        _save_costs(part, {**settings, **shown})
+    except Exception as error:
+        typer.echo(f"  MLflow did not save this part: {error}")
+
+
+def _describe_result(record: Mapping[str, object]) -> str:
+    return f"{record['case']}  {record['seconds']:.0f} s  {short_answer(record)}"
+
+
+def _describe_progress(table: pd.DataFrame) -> str:
+    shown = table.round({"seconds per run": 1, "hours left": 2}).to_string(index=False, na_rep="-")
+    finished, planned, hours = table["finished"].sum(), table["planned"].sum(), table["hours left"]
+    if hours.isna().all():
+        time_left = "the first ones will show how long they take"
+    else:
+        about = "more than" if hours.isna().any() else "about"
+        time_left = f"{about} {hours.sum():.1f} hours left"
+    return f"{shown}\n{finished} of {planned} runs are finished, {time_left}"
+
+
+def _read_labels() -> Callable[[str, LabelKind], Label]:
+    """The season for every case and label. This list says nothing about the causes."""
+    if not LABELS.exists():
+        typer.echo("Stopped: there are no labels yet. Make them with: uv run dvc repro")
+        raise typer.Exit(code=1)
+    table = pd.read_csv(LABELS, keep_default_na=False)
+    return lambda case, kind: find_label(table, case, kind)
+
+
+def _first_runs(
+    records: list[dict[str, object]], setups: Mapping[AgentKind, str]
+) -> Callable[[str], Mapping[str, object] | None]:
+    """For the blind-first agent: how did the normal agent answer when the season was hidden?"""
+    return lambda case: find_first_run(records, case, setups[AgentKind.NORMAL])
 
 
 def _choose_cases(names: list[str], wanted: list[str]) -> list[str]:
@@ -418,9 +634,14 @@ def _save_costs(records: list[dict[str, object]], settings: dict[str, object]) -
 def show_run(
     case: Annotated[str, typer.Argument(help="For example practice_001.")],
     cases: Annotated[CaseSet, typer.Option(help="Which test cases.")] = CaseSet.PRACTICE,
+    agent: Annotated[AgentKind | None, typer.Option(help="Only this agent.")] = None,
 ) -> None:
     """Read the runs of one case from start to end: one for each LLM, agent and season."""
-    runs = [record for record in first_runs(_read_logs(cases)) if record["case"] == case]
+    runs = [
+        record
+        for record in first_runs(_read_logs(cases))
+        if record["case"] == case and agent in (None, record["agent"])
+    ]
     if not runs:
         typer.echo(f"There is no run of {case} yet")
         raise typer.Exit(code=1)
@@ -434,36 +655,60 @@ def score(
     every_run: Annotated[bool, typer.Option(help="Count repeated runs too.")] = False,
 ) -> None:
     """Compare the saved runs with the truth. Of repeated runs, only the first one counts."""
-    truth = CaseFiles(load_case_settings(CASE_CONFIG).cases.folder).load_truth()
+    settings = load_case_settings(CASE_CONFIG)
+    files = CaseFiles(settings.cases.folder)
     records = _read_logs(cases)
     if not records:
         typer.echo("There are no runs yet")
         raise typer.Exit(code=1)
-    scores = score_runs(newest_runs(records) if every_run else first_runs(records), truth)
+    simple = simple_records(map(files.load, files.names(cases)), settings.rule_tolerance)
+    counted = newest_runs(records) if every_run else first_runs(records)
+    scores = score_runs([*counted, *simple], files.load_truth())
     if not every_run:
         track_scores(scores, MlflowTracker(MLFLOW_DATABASE, MLFLOW_FILES))
     typer.echo(f"\n{describe_scores(scores, compare_repeats(records))}")
 
 
-def _connect(llm: LLMChoice) -> list[tuple[ChatModel, dict[str, object]]]:
-    """The chosen LLMs with their settings, ready to use."""
+def _chosen(llm: LLMChoice) -> list[LLMChoice]:
+    return [LLMChoice.LOCAL, LLMChoice.GEMINI] if llm is LLMChoice.BOTH else [llm]
+
+
+def _connect(llm: LLMChoice) -> tuple[ChatModel, dict[str, object]]:
+    """One LLM with its settings, ready to use. Without it, the program stops with a message."""
     settings = load_llm_settings(LLM_CONFIG)
-    llms: list[tuple[ChatModel, dict[str, object]]] = []
-    if llm in (LLMChoice.LOCAL, LLMChoice.BOTH):
-        local = OllamaChat(settings.local)
-        local.load()
-        llms.append((local, settings.local.model_dump()))
-    if llm in (LLMChoice.GEMINI, LLMChoice.BOTH):
-        gemini = GeminiLiveChat(settings.gemini, read_gemini_key(ENV_FILE))
-        llms.append((gemini, settings.gemini.model_dump()))
-    return llms
+    try:
+        if llm is LLMChoice.LOCAL:
+            local = OllamaChat(settings.local)
+            local.load()
+            return local, settings.local.model_dump()
+        key = read_gemini_key(ENV_FILE)
+    except (ChatError, MissingKeyError) as error:
+        typer.echo(f"Stopped: {error}")
+        raise typer.Exit(code=1) from None
+    if llm is LLMChoice.GEMINI:
+        return GeminiLiveChat(settings.gemini, key), settings.gemini.model_dump()
+    return GeminiTextChat(settings.gemini_text, key), settings.gemini_text.model_dump()
 
 
-def _make_agent(chat: ChatModel, settings: AgentSettings) -> LangGraphAgent:
-    """At the end, the agent guesses one of the seasons in our data."""
-    seasons = pd.read_csv(TABLES / "season_averages.csv")
-    names = [f"{league} {season}" for league, season in seasons[["league", "season"]].to_numpy()]
-    return LangGraphAgent(AgentSteps(chat, settings, names))
+def _setups(settings: AgentSettings, llm_settings: dict[str, object]) -> dict[AgentKind, str]:
+    """A code for every agent. If its texts or the LLM settings change, old runs do not count."""
+    return {kind: setup_name(everything_said(kind, settings), llm_settings) for kind in AgentKind}
+
+
+def _make_agent(
+    kind: AgentKind,
+    chat: ChatModel,
+    settings: AgentSettings,
+    first_runs: Callable[[str], Mapping[str, object] | None],
+    guess: bool = True,
+) -> LangGraphAgent:
+    """At the end, the agent guesses one of the seasons in our data.
+
+    The text model does not, because it has only 20 requests per day.
+    """
+    seasons = pd.read_csv(TABLES / "season_averages.csv")[["league", "season"]].to_numpy()
+    names = [f"{league} {season}" for league, season in seasons] if guess else []
+    return LangGraphAgent(AgentSteps(kind, chat, settings, names, first_runs))
 
 
 def _run_log(cases: CaseSet, llm: str) -> JsonlRunLog:

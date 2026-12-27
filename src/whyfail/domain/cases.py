@@ -7,7 +7,7 @@ import pandas as pd
 from whyfail.domain.causes import Action, Cause, FaultyPart
 from whyfail.domain.measures import Measure
 
-_RIGHT_ACTIONS = {
+RIGHT_ACTIONS = {
     Cause.GAME_CHANGED: Action.RETRAIN,
     Cause.DATA_BROKE: Action.REPAIR,
     Cause.BOTH: Action.REPAIR_THEN_RETRAIN,
@@ -37,7 +37,7 @@ class Truth:
     clues: tuple[Measure, ...]
 
     def __post_init__(self) -> None:
-        if self.cause not in _RIGHT_ACTIONS:
+        if self.cause not in RIGHT_ACTIONS:
             raise ValueError(f"{self.cause} cannot be a true cause")
         data_is_clean = self.cause is Cause.GAME_CHANGED
         if data_is_clean != (self.faulty_part is FaultyPart.NONE):
@@ -45,4 +45,4 @@ class Truth:
 
     @property
     def right_action(self) -> Action:
-        return _RIGHT_ACTIONS[self.cause]
+        return RIGHT_ACTIONS[self.cause]

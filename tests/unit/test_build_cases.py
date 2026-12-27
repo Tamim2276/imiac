@@ -109,6 +109,30 @@ def test_a_bug_copies_a_real_change(builder):
     assert built.facts["b_clean_direction"] == pytest.approx(0)
 
 
+def test_a_toy_change_moves_only_the_runs_after_over_10(builder):
+    plain = builder.build(CasePlan(BUG.half, Cause.GAME_CHANGED), "toy_001", seed=1)
+    toy = builder.build(CasePlan(BUG.half, Cause.GAME_CHANGED, late_runs=1.5), "toy_001", seed=1)
+    in_b = plain.case.innings["period"] == "B"
+    later = plain.case.innings["total"] - plain.case.innings["runs_10"]
+    moved = toy.case.innings["total"] - plain.case.innings["total"]
+    assert moved[~in_b].eq(0).all()
+    assert (moved - 0.5 * later)[in_b].abs().max() <= 0.5  # rounded to whole runs
+    assert toy.case.balls.equals(plain.case.balls)
+    assert toy.facts["b_clean_direction"] == toy.facts["b_direction"] == pytest.approx(-40, abs=0.1)
+    assert (plain.facts["late_runs"], toy.facts["late_runs"]) == (1.0, 1.5)
+
+
+def test_a_toy_bug_has_the_size_of_the_plan(builder):
+    plan = CasePlan(BUG.half, Cause.BOTH, Bug.MISSING_BALLS, size=0.4, late_runs=1.5)
+    built = builder.build(plan, "toy_001", seed=1)
+    assert (built.facts["size"], built.facts["looks_like"]) == (0.4, "")
+    assert built.facts["b_clean_direction"] == pytest.approx(-40, abs=0.1)
+    legal = built.case.balls.groupby("match")["legal"].sum()
+    period = built.case.innings.set_index("match")["period"]
+    assert legal[period == "A"].eq(60).all()
+    assert legal[period == "B"].mean() == pytest.approx(0.6 * 60, abs=4)
+
+
 def test_the_real_totals_are_never_broken(builder):
     built = builder.build(BUG, "case_001", seed=1)
     real = builder.halves[BUG.half].matches.innings["total"]

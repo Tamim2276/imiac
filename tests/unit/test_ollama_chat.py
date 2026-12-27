@@ -5,7 +5,13 @@ import pytest
 
 from whyfail.adapters.ollama_chat import OllamaChat
 from whyfail.adapters.settings import LocalSettings
-from whyfail.application.ports import ChatError, FunctionCall, FunctionResult, FunctionSpec
+from whyfail.application.ports import (
+    ChatError,
+    FunctionCall,
+    FunctionResult,
+    FunctionSpec,
+    Reply,
+)
 
 SETTINGS = LocalSettings(
     model="test:1b",
@@ -113,3 +119,27 @@ def test_load_reports_the_share_on_the_gpu():
     chat = make_chat([{"done": True}, {"models": models}], requests)
     assert chat.load() == 0.75
     assert requests[0][1]["options"]["num_ctx"] == 16384
+
+
+def test_a_reply_that_is_too_long_leaves_a_note():
+    """Ollama drops half a function call, so the reply looks empty."""
+    message = {"role": "assistant", "content": ""}
+    chat = make_chat([{"message": message, "eval_count": 100, "done_reason": "length"}], [])
+    chat.start("system text", [CHECK])
+    assert chat.send("go") == Reply(text="(cut off after 100 tokens)")
+
+
+def test_a_function_call_that_ollama_cannot_read_gets_a_second_try():
+    """At temperature 0, a new run would end in the same way. So the session goes on."""
+    requests = []
+    broken = httpx.Response(500, json={"error": "XML syntax error on line 37: unexpected EOF"})
+    chat = make_chat([broken, tool_answer("check", {})], requests)
+    chat.start("system text", [CHECK])
+    first = chat.send("go")
+    assert first.calls == ()
+    assert "XML syntax error" in first.text  # for the log
+    second = chat.send("Call a function now.")
+    assert second.calls[0].name == "check"
+    said = [message["content"] for message in requests[-1][1]["messages"]]
+    assert said == ["system text", "go", "", "Call a function now."]
+    assert chat.close().replies == 2

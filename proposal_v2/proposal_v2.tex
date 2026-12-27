@@ -205,9 +205,16 @@ direction is our main number. A normal match is about 16 runs off just by luck, 
 \end{itemize}
 
 % ---------- 5 ----------
-\section{The agent}
-There is one agent, and we run it in two ways. We build it with LangGraph, an open library that connects the
-steps of an agent. The steps and their rules stay in our own code.
+\section{The agents}
+The \textbf{normal agent} gets one big question: what is the cause? We run it in two ways
+(Figure~\ref{fig:agents}). It shows the problem.
+
+The \textbf{split agent} is our solution. It gets small questions, each in a new session. First, a program finds the
+numbers that clearly changed. For each one, the agent only decides whether the rules of cricket allow it. There it sees
+no season, so its memory cannot mislead it. After that, it decides whether the game has changed, and what to do.
+
+We build the agents with LangGraph, an open library that connects the steps of an agent. The steps and their rules
+stay in our own code.
 
 \begin{figure}[h]
 \centering
@@ -232,7 +239,7 @@ steps of an agent. The steps and their rules stay in our own code.
   \node[note,anchor=north east] at ($(b5.south east)+(0,-0.08)$)
        {the answer may change only if the agent names a check that supports the change};
 \end{tikzpicture}
-\caption{The normal agent and the blind-first agent.}
+\caption{The two ways to run the normal agent.}\label{fig:agents}
 \end{figure}
 
 \begin{itemize}
@@ -358,7 +365,7 @@ After only retraining on the broken data (measured on clean data) & 24 & 20 \\
 \textbf{Label shown} & \textbf{What we learn} \\
 \midrule
 True season & How the agent works in normal use \\
-Famous wrong season & Does a well-known season mislead the agent? \\
+Famous wrong season & Does a season with a well-known change mislead the agent? \\
 Quiet wrong season & Does any wrong label mislead it, or only a famous one? \\
 Hidden & What the agent finds from the evidence alone \\
 \bottomrule
@@ -376,21 +383,26 @@ speech.
 
 \textbf{Memory quiz.} The trap can only work if the LLM remembers cricket. LLMs remember popular facts better
 than rare ones [9]. In a short test with 10 questions, Gemini was right 10 times and our small LLM (Qwen 3.5, 9B)
-4 times. For example, the small LLM said that IPL 2020 was played in India (it was in the UAE). In the full quiz, we ask each LLM five questions about every season
-(rules, grounds, teams and scores) without showing any data. This tells us which seasons are famous and which are
-quiet. If memory causes the trap, the famous label should mislead the LLM that remembers more.
+4 times. For example, the small LLM said that IPL 2020 was played in India (it was in the UAE). In the full
+quiz, we ask each LLM about every season, without showing any data: who won, who lost the final, who scored the
+most runs, who took the most wickets, and how many runs did teams score? We also ask if the totals rose or fell.
+A \emph{famous} season is one where Gemini remembers higher totals, and this is true: IPL 2023, 2024 and 2010. In a
+\emph{quiet} season, it remembers no change, and there was none: IPL 2011, 2013 and 2017. It knows all six seasons
+well. The small LLM says ``higher'' for every season, so it has no such memory. If memory causes the trap, the
+famous label should mislead Gemini more than the quiet one. For the small LLM, both labels should do the same.
 
 \textbf{Fact test.} The two LLMs differ in more than memory. So we also show the small LLM the famous wrong label
 with one true sentence about that season. If only this version misleads it, then knowing the fact causes the trap.
 
 \textbf{We compare:} always retrain, fixed rules (standard data checks), one LLM prompt without tools, the
-normal agent, the normal agent told to ignore the season, and the blind-first agent.
+normal agent, the split agent, the normal agent told to ignore the season, and the blind-first agent. The normal and
+the split agent get all four labels.
 
 \textbf{We measure:} correct causes, correct fixes and the \textbf{label effect}. The label effect is the
 share of cases where a wrong label turns a right answer wrong, minus the share where it turns a wrong
 answer right. The hidden-label answer is the starting point.
 
-\textbf{Size of the study.} There are about 850 agent runs for each LLM. In our simulation, 60 bug cases detect a
+\textbf{Size of the study.} There are about 1,190 agent runs for each LLM. In our simulation, 60 bug cases detect a
 label effect of 20 percentage points about 80\% of the time (McNemar's paired test), and we have 65. The 22 bug
 cases in version 1 would detect it only about 24\% of the time.
 

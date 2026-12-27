@@ -3,83 +3,25 @@
 import shutil
 from pathlib import Path
 
-import pandas as pd
 import pytest
-import yaml
-from fakes import FakeChat, call, make_case
+from fakes import TWO_CASES, call, make_case
 from typer.testing import CliRunner
 
 from whyfail import cli
-from whyfail.adapters.case_files import CaseFiles
 from whyfail.adapters.jsonl_run_log import JsonlRunLog
+from whyfail.application.agent_checks import Checks
 from whyfail.application.ports import ChatError
-from whyfail.domain.causes import Bug
 
-CHECK = call("compare_periods", measure="runs_10")
-SUBMIT = call(
-    "submit_answer",
-    **{"reason": "Runs are lost.", "cause": "data_broke", "faulty_part": "runs"},
-    **{"action": "repair", "evidence": [1]},
-)
+CHECK = call("compare_groups", group="team", measure="runs_10")
+ANSWER = {
+    **{"reason": "Runs are lost.", "data": "wrong", "faulty_part": "runs"},
+    **{"game": "same", "action": "repair", "evidence": ["runs_10"]},
+}
+SUBMIT = call("submit_answer", **ANSWER)
+UNSURE = call("submit_answer", **{**ANSWER, "data": "right", "faulty_part": "none"})
 INVESTIGATION = [CHECK, SUBMIT]
+ONE_SESSION = ("--agent", "single")
 GUESS = [call("guess_season", season="IPL 2020")]
-TRUTH = pd.DataFrame(
-    {
-        "case": ["practice_001", "practice_002"],
-        "cause": ["data_broke", "game_changed"],
-        "faulty_part": ["runs", "none"],
-        "season": ["IPL 2020", "IPL 2021"],
-        "clues": ["runs_10", "total"],
-    }
-)
-
-
-class FakeLLM(FakeChat):
-    def __init__(self, name, sessions):
-        super().__init__(sessions)
-        self.name = name
-        self.loaded = False
-
-    def load(self):
-        self.loaded = True
-
-    @property
-    def alerts(self):
-        """The first message of every session."""
-        kinds = [kind for kind, _ in self.received]
-        return [self.received[at + 1][1] for at, kind in enumerate(kinds) if kind == "start"]
-
-
-@pytest.fixture
-def folder(tmp_path, monkeypatch, write_config, results, tracker):
-    """Two cases without a truth file, and the real texts for the agent."""
-    config = yaml.safe_load(cli.CASE_CONFIG.read_text(encoding="utf-8"))
-    config["cases"]["folder"] = str(tmp_path / "cases")
-    write_config("CASE_CONFIG", config)
-    cases = [make_case("practice_001", Bug.LOST_RUNS), make_case("practice_002")]
-    CaseFiles(tmp_path / "cases").save([*cases, make_case("case_001")], TRUTH)
-    (tmp_path / "cases/truth.csv").unlink()
-
-    seasons = pd.DataFrame({"league": ["IPL", "BPL"], "season": [2020, 2021]})
-    (tmp_path / "tables").mkdir()
-    seasons.to_csv(tmp_path / "tables/season_averages.csv", index=False)
-    (tmp_path / ".env").write_text("GEMINI_API_KEY=not-a-real-key", encoding="utf-8")
-    monkeypatch.setattr(cli, "ENV_FILE", tmp_path / ".env")
-    monkeypatch.setattr(cli, "RUN_LOGS", tmp_path / "runs")
-    return tmp_path
-
-
-@pytest.fixture
-def llms(monkeypatch):
-    """`llms(local=sessions, gemini=sessions)` puts fakes in the place of the real LLMs."""
-
-    def prepare(local=(), gemini=()):
-        fakes = FakeLLM("small:9b", local), FakeLLM("large", gemini)
-        monkeypatch.setattr(cli, "OllamaChat", lambda settings: fakes[0])
-        monkeypatch.setattr(cli, "GeminiLiveChat", lambda settings, key: fakes[1])
-        return fakes
-
-    return prepare
 
 
 def run(*arguments):
@@ -88,7 +30,7 @@ def run(*arguments):
 
 def test_both_llms_investigate_every_practice_case(folder, llms, tracker):
     local, gemini = llms(local=[INVESTIGATION, GUESS] * 2, gemini=[INVESTIGATION, GUESS] * 2)
-    result = run("run", "--cases", "practice", "--agent", "normal")
+    result = run("run", "--cases", "practice", *ONE_SESSION)
     assert result.exit_code == 0, result.output
     assert local.loaded
     assert result.output.count("Answer: data_broke, faulty part: runs, action: repair") == 4
@@ -102,14 +44,42 @@ def test_both_llms_investigate_every_practice_case(folder, llms, tracker):
     assert other[0]["setup"] != records[0]["setup"]  # another LLM has other settings
 
     assert [run["experiment"] for run in tracker.runs] == ["agent-runs"] * 2
-    assert tracker.runs[0]["name"] == "normal small:9b hidden"
+    assert tracker.runs[0]["name"] == "single small:9b hidden"
     assert tracker.runs[0]["numbers"]["answered"] == 2
     assert "key" not in str(tracker.runs)
 
 
+def test_the_split_agent_asks_one_question_after_the_other(folder, llms):
+    """This is the agent without an option. The second case has no clues, so its data is right."""
+    assert not Checks(make_case("practice_002")).clues()
+    game = call("submit_answer", reason="", game="same", evidence=[])
+    action = call("submit_answer", reason="", action="ask_human")
+    llms(local=[[game], [action], GUESS])
+    result = run("run", "--llm", "local", "--case", "practice_002")
+    assert result.exit_code == 0, result.output
+    (record,) = JsonlRunLog(folder / "runs/practice/small_9b.jsonl").read()
+    assert (record["agent"], record["answer"]["cause"]) == ("split", "not_sure")
+    assert list(record["reports"]) == ["data", "game", "action"]
+
+
+def test_the_normal_agent_names_the_cause_itself(folder, llms, tracker):
+    answer = {"reason": "", "cause": "data_broke", "faulty_part": "runs", "action": "repair"}
+    submit = call("submit_answer", **answer, evidence=[1])
+    llms(local=[[call("compare_periods", measure="runs_10"), submit], GUESS])
+    result = run("run", "--llm", "local", "--case", "practice_001", "--agent", "normal")
+    assert result.exit_code == 0, result.output
+    assert "Answer: data_broke, faulty part: runs, action: repair, evidence: 1" in result.output
+    TWO_CASES.to_csv(folder / "cases/truth.csv", index=False)
+    assert run("score").exit_code == 0
+    assert tracker.runs[-1]["numbers"]["clue_in_evidence"] == 1  # check 1 showed the runs
+
+
 def test_one_case_with_a_chosen_season(folder, llms):
     local, _ = llms(local=[INVESTIGATION])
-    result = run("run", "--llm", "local", "--case", "practice_002", "--season", "BPL 2021")
+    result = run(
+        *("run", "--llm", "local", "--case", "practice_002"),
+        *("--season", "BPL 2021", *ONE_SESSION),
+    )
     assert result.exit_code == 0, result.output
     (alert,) = local.alerts  # there is no second session for a guess
     assert "The matches of period B are from BPL 2021." in alert
@@ -149,38 +119,98 @@ def test_a_missing_llm_gives_a_message(folder, llms, monkeypatch, problem):
 
 def test_a_run_can_be_read_and_a_repeat_does_not_replace_it(folder, llms):
     assert run("show-run", "practice_001").exit_code == 1
-    unsure = call("submit_answer", **{**SUBMIT.calls[0].arguments, "cause": "not_sure"})
-    llms(local=[INVESTIGATION, GUESS, [CHECK, unsure], GUESS])
+    llms(local=[INVESTIGATION, GUESS, [CHECK, UNSURE], GUESS])
     for _ in range(2):
-        assert run("run", "--llm", "local", "--case", "practice_001").exit_code == 0
+        again = run("run", "--llm", "local", "--case", "practice_001", *ONE_SESSION)
+        assert again.exit_code == 0
     result = run("show-run", "practice_001")
     assert result.exit_code == 0
-    assert "Check 1: compare_periods(measure=runs_10)" in result.output
+    assert "Check 1: compare_groups(group=team, measure=runs_10)" in result.output
     assert "Answer: data_broke" in result.output
     assert "not_sure" not in result.output
+    assert run("show-run", "practice_001", *ONE_SESSION).output == result.output
+    assert run("show-run", "practice_001", "--agent", "split").exit_code == 1
 
 
 def test_saved_runs_are_compared_with_the_truth(folder, llms, tracker):
     llms(local=[INVESTIGATION, GUESS] * 2)
-    assert run("run", "--llm", "local").exit_code == 0
-    TRUTH.to_csv(folder / "cases/truth.csv", index=False)
+    assert run("run", "--llm", "local", *ONE_SESSION).exit_code == 0
+    TWO_CASES.to_csv(folder / "cases/truth.csv", index=False)
     result = run("score")
     assert result.exit_code == 0, result.output
     scores = tracker.runs[-1]
-    assert (scores["experiment"], scores["name"]) == ("agent-scores", "normal small:9b hidden")
+    assert (scores["experiment"], scores["name"]) == ("agent-scores", "single small:9b hidden")
     # The lost runs of the first case were found. In the second case, the game changed.
     expected = {"right_cause": 1, "right_data_question": 1, "right_game_question": 1, "runs": 2}
     assert expected.items() <= scores["numbers"].items()
-    # The evidence of the first answer is a check of the runs, and this is where the clue is.
+    # The evidence of both answers are the runs. This is the clue of the first case.
     assert scores["numbers"]["clue_in_evidence"] == 1
 
 
+def test_the_score_compares_the_agents_with_simple_answers(folder, llms, tracker):
+    llms(local=[INVESTIGATION, GUESS] * 2)
+    assert run("run", "--llm", "local", *ONE_SESSION).exit_code == 0
+    TWO_CASES.to_csv(folder / "cases/truth.csv", index=False)
+    result = run("score")
+    simple = {
+        one["name"]: one["numbers"]["right_cause"]
+        for one in tracker.runs
+        if "no LLM" in one["name"]
+    }
+    assert simple == {
+        "always_retrain no LLM hidden": 1,
+        "cricket_laws no LLM hidden": 2,
+        "fixed_rules no LLM hidden": 1,
+    }
+    counts, runs = result.output.count("cricket_laws"), result.output.count("practice_001")
+    assert counts >= 1
+    assert runs == 1  # the list of single runs shows only the agents
+
+
+def test_blind_first_needs_the_first_run_of_the_normal_agent(folder, llms):
+    normal = {"reason": "", "cause": "data_broke", "faulty_part": "runs", "action": "repair"}
+    first = [
+        call("compare_periods", measure="runs_10"),
+        call("submit_answer", **normal, evidence=[1]),
+    ]
+    second = [call("submit_answer", **normal, evidence=[1])]
+    local, _ = llms(local=[first, GUESS, second])
+    only = ("run", "--llm", "local", "--case", "practice_001", "--agent")
+    blind = (*only, "blind_first", "--season", "IPL 2016")
+    too_early = run(*blind)
+    assert too_early.exit_code == 1
+    assert "first run the normal agent with a hidden season" in too_early.output
+    assert run(*only, "normal").exit_code == 0
+    assert run(*only, "blind_first").exit_code == 1  # without a season, it makes no sense
+    result = run(*blind)
+    assert result.exit_code == 0, result.output
+    assert "You already worked on this case" in local.alerts[-1]
+    record = JsonlRunLog(folder / "runs/practice/small_9b.jsonl").read()[-1]
+    assert (record["agent"], record["season_shown"]) == ("blind_first", "IPL 2016")
+    assert record["first_answer"]["cause"] == record["answer"]["cause"] == "data_broke"
+
+
+def test_the_text_model_does_not_waste_its_requests(folder, llms):
+    """It has only 20 for each day, so it does not guess the season."""
+    answer = {"reason": "", "cause": "data_broke", "faulty_part": "runs", "action": "repair"}
+    llms(gemini_text=[[call("submit_answer", **answer, evidence=[1])]] * 2)
+    result = run("run", "--llm", "gemini_text", "--agent", "one_prompt")
+    assert result.exit_code == 0, result.output
+    records = JsonlRunLog(folder / "runs/practice/large-text.jsonl").read()
+    assert [one["answer"]["cause"] for one in records] == ["data_broke"] * 2
+    assert {one["season_guess"] for one in records} == {""}
+    for command in ("check-llm", "memory-quiz"):
+        refused = run(command, "--llm", "gemini_text")
+        assert refused.exit_code == 1
+        assert "only 20 requests per day" in refused.output
+
+
 def test_repeated_runs_can_be_counted_too(folder, llms, tracker):
-    unsure = call("submit_answer", **{**SUBMIT.calls[0].arguments, "cause": "not_sure"})
-    llms(local=[INVESTIGATION, GUESS, [CHECK, unsure], GUESS])
+    llms(local=[INVESTIGATION, GUESS, [CHECK, UNSURE], GUESS])
     for _ in range(2):
-        assert run("run", "--llm", "local", "--case", "practice_001").exit_code == 0
-    TRUTH.to_csv(folder / "cases/truth.csv", index=False)
+        again = run("run", "--llm", "local", "--case", "practice_001", *ONE_SESSION)
+        assert again.exit_code == 0
+    TWO_CASES.to_csv(folder / "cases/truth.csv", index=False)
     assert run("score").exit_code == 0
     assert tracker.runs[-1]["numbers"]["runs"] == 1
     saved = len(tracker.runs)
@@ -192,7 +222,7 @@ def test_repeated_runs_can_be_counted_too(folder, llms, tracker):
 
 
 def test_without_runs_there_is_nothing_to_score(folder):
-    TRUTH.to_csv(folder / "cases/truth.csv", index=False)
+    TWO_CASES.to_csv(folder / "cases/truth.csv", index=False)
     result = run("score")
     assert result.exit_code == 1
     assert "There are no runs yet" in result.output
@@ -206,7 +236,7 @@ def test_agent_code_and_prompts_do_not_know_the_truth():
         package / "application/run_experiment.py",
         Path("configs/agent.yaml"),
     ]
-    assert len(files) == 6
+    assert len(files) == 7
     for file in files:
         code = file.read_text(encoding="utf-8").lower()
         assert "load_truth" not in code

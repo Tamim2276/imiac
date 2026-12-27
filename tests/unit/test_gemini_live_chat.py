@@ -1,6 +1,7 @@
 """Test the Gemini adapter with a fake connection that sends the messages Google sends."""
 
 import asyncio
+import time
 from contextlib import asynccontextmanager
 
 import pytest
@@ -193,6 +194,25 @@ def test_a_silent_result_brings_the_tokens_when_the_last_reply_was_a_function_ca
     assert connection.silent == [True]
     assert (stats.replies, stats.input_tokens, stats.output_tokens) == (2, 500, 40)
     assert connection.closed == 1
+
+
+def test_a_connection_that_does_not_open_or_close_cannot_block_the_program():
+    class Stuck(FakeConnection):
+        @asynccontextmanager
+        async def connect(self, model, config):
+            self.messages = asyncio.Queue()
+            try:
+                yield self
+            finally:
+                await asyncio.sleep(60)
+
+    connection = Stuck([[speech("Hi"), GENERATED, TURN_DONE]])
+    chat = GeminiLiveChat(SETTINGS, "key", connection.connect)
+    chat.start("system text", [CHECK])
+    assert chat.send("go").text == "Hi"
+    started = time.monotonic()
+    assert chat.close().replies == 1
+    assert time.monotonic() - started < 5
 
 
 def test_a_missing_token_count_does_not_stop_the_run():

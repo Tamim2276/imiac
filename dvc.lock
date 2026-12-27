@@ -117,8 +117,8 @@ stages:
       size: 1693
     - path: src/whyfail/domain/intervals.py
       hash: md5
-      md5: 13a03941e73fa2efc1bbdef50e067eb3
-      size: 560
+      md5: 6111ab5130f1e1d994d5874e3bdeaa11
+      size: 1800
     outs:
     - path: results/figures/drift_bpl_2019.pdf
       hash: md5
@@ -141,8 +141,8 @@ stages:
     deps:
     - path: configs/cases.yaml
       hash: md5
-      md5: 8cdf1b73f6940786e41ad46a156aac37
-      size: 3785
+      md5: 2c94e8d9750a509e738352bc7c3f1068
+      size: 7971
     - path: configs/score_model.yaml
       hash: md5
       md5: f21d00621b58d1a70f9d5929cf711d85
@@ -185,8 +185,8 @@ stages:
       size: 2275
     - path: src/whyfail/domain/causes.py
       hash: md5
-      md5: 6214d287482e08b9002fcb0504d86b6d
-      size: 1312
+      md5: 1ae155948202003a760eb72ec48d7033
+      size: 2702
     - path: src/whyfail/domain/features.py
       hash: md5
       md5: 4f6f784e617a073e2b5eb270b50f5903
@@ -205,8 +205,8 @@ stages:
     deps:
     - path: configs/cases.yaml
       hash: md5
-      md5: 8cdf1b73f6940786e41ad46a156aac37
-      size: 3785
+      md5: 2c94e8d9750a509e738352bc7c3f1068
+      size: 7971
     - path: configs/score_model.yaml
       hash: md5
       md5: f21d00621b58d1a70f9d5929cf711d85
@@ -233,8 +233,8 @@ stages:
       size: 1410
     - path: src/whyfail/application/build_cases.py
       hash: md5
-      md5: 7bc17f47f5e627d55c28693fc7176768
-      size: 8358
+      md5: 61d6e54f1c96eaf474ebba92eac29d7f
+      size: 9376
     - path: src/whyfail/application/case_report.py
       hash: md5
       md5: 78dcc65364e22b788a50b48dfaa88812
@@ -265,12 +265,12 @@ stages:
       size: 2275
     - path: src/whyfail/domain/cases.py
       hash: md5
-      md5: 0af95bd500c6a0aabeb33f6487539c6c
-      size: 1312
+      md5: 4ec95fee09fb7a85f2dde5a71b43cc78
+      size: 1309
     - path: src/whyfail/domain/causes.py
       hash: md5
-      md5: 6214d287482e08b9002fcb0504d86b6d
-      size: 1312
+      md5: 1ae155948202003a760eb72ec48d7033
+      size: 2702
     - path: src/whyfail/domain/features.py
       hash: md5
       md5: 4f6f784e617a073e2b5eb270b50f5903
@@ -285,18 +285,18 @@ stages:
       size: 1709
     - path: src/whyfail/domain/intervals.py
       hash: md5
-      md5: 13a03941e73fa2efc1bbdef50e067eb3
-      size: 560
+      md5: 6111ab5130f1e1d994d5874e3bdeaa11
+      size: 1800
     - path: src/whyfail/domain/measures.py
       hash: md5
-      md5: da237174bebf5b513719a65bd23736b9
-      size: 4033
+      md5: 8c9264239b2356d06fc49af49299b6ed
+      size: 5470
     outs:
     - path: data/cases
       hash: md5
-      md5: f2e298026a0d35840469c0b9efa98b8c.dir
-      size: 2391011
-      nfiles: 191
+      md5: d0e905e15e6f42faa23b1086e40b3101.dir
+      size: 3387373
+      nfiles: 279
     - path: results/tables/cases.csv
       hash: md5
       md5: 3c869631bf2570a018e8a8fdbeca4e24
@@ -309,3 +309,32 @@ stages:
       hash: md5
       md5: 1901885a0e99c3cce0bbc0081e2b2979
       size: 262
+  make-labels:
+    cmd: whyfail make-labels
+    deps:
+    - path: configs/labels.yaml
+      hash: md5
+      md5: ac9aa5e787974463049e2e9d8719894d
+      size: 1704
+    - path: data/cases
+      hash: md5
+      md5: d0e905e15e6f42faa23b1086e40b3101.dir
+      size: 3387373
+      nfiles: 279
+    - path: src/whyfail/adapters/case_files.py
+      hash: md5
+      md5: 66e31dbb1b6e6b44ff4a1b5219190fdf
+      size: 1959
+    - path: src/whyfail/application/make_labels.py
+      hash: md5
+      md5: f3cd8fccf70db09894c5984c6ad90c0b
+      size: 3596
+    - path: src/whyfail/domain/labels.py
+      hash: md5
+      md5: 951213b840b9fecfb3bdbadc48725140
+      size: 1434
+    outs:
+    - path: data/labels.csv
+      hash: md5
+      md5: 74427b3ce599a3c130872c7c1c913b89
+      size: 35689
