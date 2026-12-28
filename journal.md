@@ -152,6 +152,8 @@ Notes for writing the paper. Add to it after every finished piece of work.
 | 27 Dec | Famous means: Gemini remembers higher totals, and it is true. Quiet means: it remembers no change, and there was none. The plan wanted to use only the score of the quiz | Gemini knows every IPL season until 2024 (4 or 5 of 5). So the score cannot separate them. Now both groups are known equally well, and differ only in the remembered change. A quiet label shows what any wrong label does, and a famous one adds the memory |
 | 27 Dec | This is the second version of the rule. We wrote it after the first quiz, but before the questions that it uses (`direction` and `reason`), and before any run with these labels | The first version asked for a number of runs. Gemini said "unknown" for 25 of 29 seasons, so only one season was quiet |
 | 27 Dec | On Gemini, the old agent does every main case three times with the hidden, famous wrong and quiet wrong season. The main result is still the first run of every case. The average of the three runs is a second look. Decided before any main run | In the practice runs, its cause changed in 2 of 10 repeated runs without any change of the text. The new agent and the local LLM are more stable |
+| 28 Dec | Add a ready-made agent from the web (smolagents 1.26.2) as a comparison, first on the practice cases only. **Decided after we saw the main results**, and the paper must say so | All our agents use checks that we chose. This one writes its own code and gets only the two tables, the alert and the list of answers. So it shows what happens without our help |
+| 28 Dec | The program with the three laws of cricket stays in the main table | It gets 74 of 85, as much as our new agent. Leaving it out would hide a result that goes against us |
 | 28 Dec | All comparisons and the limits of the predictions are in `configs/results.yaml`, and the results can only be made when every run is there | We fix how we count before we see the main results. So we cannot choose the comparison that looks best |
 | 27 Dec | A second score: does the chosen fix work (`fix_works`)? The agents were not changed for it | In unclear cases, the name of the cause depends on our rule. Whether a fix works was tested on the real data. A user of the model needs a fix that works |
 | 27 Dec | The six seasons for the wrong labels are confirmed: famous IPL 2023, 2024 and 2010, quiet IPL 2011, 2013 and 2017 | Checked before Day 8, and before any main run |
@@ -194,6 +196,9 @@ Notes for writing the paper. Add to it after every finished piece of work.
 - We added the score "does the chosen fix work?" after we saw the practice results, but before any main run.
 - The practice cases are unclear on purpose. In 4 of the 5 with a changed game, the change of the totals can be luck (its 95% range includes 0). So they cannot show how good an agent is on clear cases.
 
+- The ready-made agent (smolagents) was added after we saw the main results. Its texts and limits are chosen on the practice cases only.
+- We changed two things around smolagents, not its instructions or its loop: the LLM gives its thought and code in a function call (Gemini Live speaks, and speech cannot carry code), and the code runs in our own closed box. Like our own agents, it gets no extra chance after 20 steps.
+
 ## 4. AI help to report
 
 IEEE asks authors to report AI-generated text, figures, images and code in the acknowledgments: which system, which sections, and how much. Grammar help does not have to be reported, but IEEE recommends it. ([IEEE rules](https://conferences.ieeeauthorcenter.ieee.org/author-ethics/guidelines-and-policies/submission-policies/))
@@ -208,6 +213,7 @@ IEEE asks authors to report AI-generated text, figures, images and code in the a
 | 26 Dec | Wrote the Day 5 code and tests, suggested the rules for the test cases, built the cases | Yes: code, test cases and tables |
 | 26 Dec | Wrote the Day 6 code and tests, wrote the prompts, read the first runs | Yes: code and prompts |
 | 26 Dec | Searched for papers about better agents, tried many versions, wrote the new agents, their texts and tests, made the toy and exam cases | Yes: code, prompts and toy cases |
+| 28 Dec | Suggested smolagents, wrote the closed box, the connection to our LLMs, the task text and the tests | Yes, if the comparison goes into the paper |
 | 28 Dec | Wrote the code and tests for the results (tables, intervals, figure), and suggested the comparisons in `configs/results.yaml` | Yes: code, tables and figure |
 | 27 Dec | Wrote the Day 8 code and tests (freeze, score of the chosen fix), read the practice runs, wrote the questions for the predictions. The author chose the predictions | Yes: code and tables |
 | 27 Dec | Wrote the Day 7 code and tests, the quiz questions and the answer key, the rule for the famous and quiet seasons, and the three facts | Yes: code, quiz, labels and tables |
@@ -283,6 +289,27 @@ Without an LLM: always retrain 10, the fixed rules 47, the three laws of cricket
 - We made 12 comparisons and did not correct the intervals for that.
 - The old agent never finds "both" with Gemini (0 of 10 with every label). "Game changed" is right in 10 of 10, but these are only 10 cases.
 - How stable are the answers? Same cause in a repeated run: Gemini's old agent 142 of 170, local old agent 18 of 30, new agent 30 of 30 for both. Source: `uv run whyfail score --cases main`.
+
+**A ready-made agent: smolagents (practice cases)**
+
+- Why: our own agents get checks that we chose, and the new agent also gets our questions. The author asked for a comparison with an agent that somebody else built.
+- What it gets: the text of the old agent about the problem (`day_6`), the same alert, what each column means, and the list of possible answers. Not our checks, measures or questions. It writes its own Python code, at most 20 steps. Settings: `configs/outside_agent.yaml`.
+- The closed box (`tools/python_box`): Deno and Pyodide, so Docker is not needed. 8 tests try to break out: read `truth.csv` or `.env`, write a file, see the environment, start a program, use the internet. All are blocked (`tests/integration/test_python_box.py`).
+- The frozen files, cases and packages did not change (compared with `results/tables/frozen_setup.json`). The command refuses the main cases: this agent is not frozen yet.
+- Commands: `uv run whyfail run-outside --llm gemini`, `score-outside`, `show-outside practice_001`. The logs have their own folder, `results/runs/outside/`.
+- First round of Gemini on the 10 practice cases: 29 of 30 runs finished, 1 failed (Google was busy), and 3 had no answer. In 2 of these 3, Gemini had an answer, but spoke it instead of calling the function. That was a fault of our connection. So we added one sentence about the function call, and a spoken step counts now if it is complete.
+- Second round, with the better connection: 30 of 30 runs finished, none failed, about 24 seconds from one run to the next. 2 runs have no answer, because they reached 20 steps. Right causes, and fixes that work (of 10 cases for each label). Source: `uv run whyfail score-outside`.
+
+| Agent (Gemini) | Hidden | Famous wrong | Quiet wrong | Right causes together | The fix works |
+| --- | --- | --- | --- | --- | --- |
+| smolagents | 5 | 4 | 6 | 15 of 30 | 12 of 30 |
+| `normal` (old) | 7 | 6 | 6 | 19 of 30 | 11 of 30 |
+| `split` (new) | 6 | 6 | 7 | 19 of 30 | 29 of 30 |
+| `one_prompt` | 9 | 8 | 8 | 25 of 30 | 17 of 30 |
+
+- **The numbers of the first round were better** (right causes: 7 of 10, 5 of 10 and 6 of 9). We keep the second version because its connection is right, not because of its score. The difference shows how much is luck.
+- 10 practice cases cannot answer our questions. They only show that this agent works on our cases.
+- Still open: the local LLM (the GPU was busy). Then the author decides about a freeze and the main cases: 85 cases with 3 labels are 255 runs for each LLM. For Gemini, this is about 1.7 hours at 24 seconds for each run.
 
 ### 27 December 2026, Day 8 (in progress)
 

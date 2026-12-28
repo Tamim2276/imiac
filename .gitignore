@@ -15,6 +15,9 @@ data/**
 !data/**/*.dvc
 results/runs/
 
+# The closed box for code of an LLM (tools/python_box)
+node_modules/
+
 # MLflow notebook (stays on this computer)
 mlflow.db*
 mlruns/

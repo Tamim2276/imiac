@@ -1,0 +1,13 @@
+{
+  "name": "python-box",
+  "description": "A closed box for Python code that an LLM has written. See box.mjs",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "packages": "node get_packages.mjs"
+  },
+  "dependencies": {
+    "deno": "2.9.10",
+    "pyodide": "314.0.8"
+  }
+}

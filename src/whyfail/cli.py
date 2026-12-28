@@ -43,6 +43,7 @@ from whyfail.adapters.settings import (
     load_label_settings,
     load_llm_settings,
     load_memory_quiz,
+    load_outside_agent_settings,
     load_quiz,
     load_result_settings,
     load_score_model_settings,
@@ -86,11 +87,14 @@ from whyfail.application.memory_quiz import (
     run_quiz,
     season_scores,
 )
+from whyfail.application.outside_agent import OutsideAgent, count_with_others
+from whyfail.application.outside_agent import everything_said as everything_said_outside
 from whyfail.application.ports import ChatError, ChatModel, RunStats, ScoreModel
 from whyfail.application.prepare_data import DataError, Names, prepare, season_averages
 from whyfail.application.run_experiment import (
     NoAnswerError,
     PlannedRun,
+    RunStep,
     find_first_run,
     finished_part,
     left_to_do,
@@ -124,6 +128,7 @@ LABEL_CONFIG = Path("configs/labels.yaml")
 EXPERIMENT_CONFIG = Path("configs/experiment.yaml")
 FREEZE_CONFIG = Path("configs/freeze.yaml")
 RESULT_CONFIG = Path("configs/results.yaml")
+OUTSIDE_CONFIG = Path("configs/outside_agent.yaml")
 ENV_FILE = Path(".env")
 LABELS = Path("data/labels.csv")
 TABLES = Path("results/tables")
@@ -133,6 +138,8 @@ CHECK_DETAILS = Path("results/runs/llm_check")
 QUIZ_TABLE = "memory_quiz.csv"
 FROZEN = "frozen_setup"
 RUN_LOGS = Path("results/runs")
+BOX_FILES = ["box.mjs", "box.py", "package-lock.json"]
+OUTSIDE = "outside"  # its logs have their own folder, so the main results never change
 MLFLOW_DATABASE = Path("mlflow.db")
 MLFLOW_FILES = Path("mlruns")
 
@@ -781,6 +788,87 @@ def make_all_results(
     typer.echo(f"\nSaved {len(results)} tables in {TABLES / cases}, and {figure}")
 
 
+@app.command("run-outside")
+def run_outside_agent(
+    llm: Annotated[LLMChoice, typer.Option(help="Which LLM. Use one window for each LLM.")],
+    cases: Annotated[CaseSet, typer.Option(help="Which test cases.")] = CaseSet.PRACTICE,
+    case: Annotated[
+        list[str] | None, typer.Option(help="Only this case. Use it again for more cases.")
+    ] = None,
+) -> None:
+    """After Day 9: a ready-made agent (smolagents) on our cases. Finished runs are skipped."""
+    _refuse_main_cases(cases)
+    _refuse_text_model(llm)
+    settings, texts = load_outside_agent_settings(OUTSIDE_CONFIG), load_agent_settings(AGENT_CONFIG)
+    files = CaseFiles(load_case_settings(CASE_CONFIG).cases.folder)
+    names, labels = _choose_cases(files.names(cases.prefix), case or []), _read_labels()
+    from whyfail.adapters import smolagents_agent  # it needs some seconds to load
+    from whyfail.adapters.python_box import PythonBox
+
+    step = RunStep((OutsideAgent.SMOLAGENTS,), tuple(settings.labels), tuple(_chosen(llm)))
+    for name in _chosen(llm):
+        chat, llm_settings = _connect(name, settings.local)
+        said = everything_said_outside(texts, settings.agent)
+        parts = [settings.box.folder / name for name in BOX_FILES]
+        code = [fingerprint(path) for path in [*parts, Path(smolagents_agent.__file__)]]
+        versions = package_versions(["smolagents"])
+        setups = {OutsideAgent.SMOLAGENTS: setup_name(said, versions, code, llm_settings)}
+        agent = smolagents_agent.SmolagentsAgent(
+            chat,
+            texts,
+            settings.agent,
+            lambda: PythonBox(settings.box.folder, settings.box.seconds),
+        )
+        log = _outside_log(cases, chat.name)
+        records, plan = log.read(), plan_runs([step], name, names, labels)
+        left = left_to_do(plan, records, setups)
+        typer.echo(f"\n{chat.name}: {len(plan) - len(left)} of {len(plan)} runs are finished")
+        investigate = _investigate({OutsideAgent.SMOLAGENTS: agent}, files, chat.name)
+        try:
+            for record in run_plan(left, investigate, setups, log, settings.pauses, time.sleep):
+                records.append(record)
+                season = record["season_shown"] or "hidden"
+                typer.echo(f"  {season}  {_describe_result(record)}")
+        except NoAnswerError as error:
+            typer.echo(f"Stopped: {error}. Start this command again later, to go on")
+            raise typer.Exit(code=1) from None
+        typer.echo(_describe_progress(show_progress(plan, records, setups)))
+
+
+def _refuse_main_cases(cases: CaseSet) -> None:
+    if cases is CaseSet.MAIN:
+        typer.echo("Stopped: the outside agent is not frozen yet, so it may not see the main cases")
+        raise typer.Exit(code=1)
+
+
+@app.command("score-outside")
+def score_outside_agent(
+    cases: Annotated[CaseSet, typer.Option(help="Which test cases.")] = CaseSet.PRACTICE,
+) -> None:
+    """How many answers of the ready-made agent are right, next to our own agents?"""
+    outside = [record for llm in _logs_in(RUN_LOGS / OUTSIDE / cases) for record in llm]
+    if not outside:
+        typer.echo("There are no runs yet")
+        raise typer.Exit(code=1)
+    truth = CaseFiles(load_case_settings(CASE_CONFIG).cases.folder).load_truth()
+    typer.echo(f"\n{count_with_others(outside, _read_logs(cases), truth).to_string(index=False)}")
+
+
+@app.command("show-outside")
+def show_outside_run(
+    case: Annotated[str, typer.Argument(help="For example practice_001.")],
+    cases: Annotated[CaseSet, typer.Option(help="Which test cases.")] = CaseSet.PRACTICE,
+) -> None:
+    """Read the runs of the ready-made agent on one case: its thoughts, its code and its output."""
+    logs = _logs_in(RUN_LOGS / OUTSIDE / cases)
+    runs = [one for records in logs for one in first_runs(records) if one["case"] == case]
+    if not runs:
+        typer.echo(f"There is no run of {case} yet")
+        raise typer.Exit(code=1)
+    for record in runs:
+        typer.echo(f"\n{describe_run(record)}\n")
+
+
 def _read_complete_runs(cases: CaseSet) -> list[dict[str, object]]:
     """The runs of both LLMs with the present texts and settings. Stop if one is missing."""
     settings, llms = load_agent_settings(AGENT_CONFIG), load_llm_settings(LLM_CONFIG)
@@ -802,14 +890,17 @@ def _chosen(llm: LLMChoice) -> list[LLMChoice]:
     return [LLMChoice.LOCAL, LLMChoice.GEMINI] if llm is LLMChoice.BOTH else [llm]
 
 
-def _connect(llm: LLMChoice) -> tuple[ChatModel, dict[str, object]]:
+def _connect(
+    llm: LLMChoice, local_changes: Mapping[str, int] | None = None
+) -> tuple[ChatModel, dict[str, object]]:
     """One LLM with its settings, ready to use. Without it, the program stops with a message."""
     settings = load_llm_settings(LLM_CONFIG)
     try:
         if llm is LLMChoice.LOCAL:
-            local = OllamaChat(settings.local)
+            own = settings.local.model_copy(update=local_changes)
+            local = OllamaChat(own)
             local.load()
-            return local, settings.local.model_dump()
+            return local, own.model_dump()
         key = read_gemini_key(ENV_FILE)
     except (ChatError, MissingKeyError) as error:
         typer.echo(f"Stopped: {error}")
@@ -844,9 +935,17 @@ def _run_log(cases: CaseSet, llm: str) -> JsonlRunLog:
     return JsonlRunLog(RUN_LOGS / cases / f"{file_name(llm)}.jsonl")
 
 
+def _outside_log(cases: CaseSet, llm: str) -> JsonlRunLog:
+    return JsonlRunLog(RUN_LOGS / OUTSIDE / cases / f"{file_name(llm)}.jsonl")
+
+
 def _read_logs(cases: CaseSet) -> list[dict[str, object]]:
-    files = sorted((RUN_LOGS / cases).glob("*.jsonl"))
-    return [record for file in files for record in JsonlRunLog(file).read()]
+    return [record for records in _logs_in(RUN_LOGS / cases) for record in records]
+
+
+def _logs_in(folder: Path) -> list[list[dict[str, object]]]:
+    """One list of runs for each LLM."""
+    return [JsonlRunLog(file).read() for file in sorted(folder.glob("*.jsonl"))]
 
 
 def _load_leagues(settings: CaseSettings) -> dict[str, League]:

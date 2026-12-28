@@ -19,6 +19,7 @@ dependencies = [
   "python-dotenv",
   "mlflow",
   "langgraph>=1.3.6",
+  "smolagents==1.26.2",
 ]
 
 [project.scripts]
@@ -72,5 +73,5 @@ type = "forbidden"
 source_modules = ["whyfail.domain", "whyfail.application"]
 forbidden_modules = [
   "lightgbm", "httpx", "matplotlib", "typer", "google", "dotenv", "mlflow",
-  "langgraph", "langchain_core", "langsmith",
+  "langgraph", "langchain_core", "langsmith", "smolagents",
 ]

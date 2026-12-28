@@ -24,8 +24,10 @@ from whyfail.application.memory_quiz import (
     SeasonRules,
     direction_of,
 )
+from whyfail.application.outside_agent import OutsideSettings
 from whyfail.application.run_experiment import RunStep
 from whyfail.application.try_pairs import Pair
+from whyfail.domain.labels import LabelKind
 
 KEY_NAME = "GEMINI_API_KEY"
 PLACEHOLDER = "put-your-key-here"
@@ -240,6 +242,23 @@ class ExperimentSettings(_Settings):
     pauses: list[float]
 
 
+class BoxSettings(_Settings):
+    """The closed box for the code of an LLM. `seconds` is the limit for one piece of code."""
+
+    folder: Path
+    seconds: float
+
+
+class OutsideAgentSettings(_Settings):
+    """The ready-made agent. `local` replaces some settings of the local LLM."""
+
+    agent: OutsideSettings
+    box: BoxSettings
+    local: dict[str, int]
+    labels: list[LabelKind]
+    pauses: list[float]
+
+
 class FreezeSettings(_Settings):
     """What must not change during the main runs, besides the test cases."""
 
@@ -274,6 +293,10 @@ def load_label_settings(path: Path) -> WrongSeasons:
 
 def load_experiment_settings(path: Path) -> ExperimentSettings:
     return ExperimentSettings.model_validate(_read_yaml(path))
+
+
+def load_outside_agent_settings(path: Path) -> OutsideAgentSettings:
+    return OutsideAgentSettings.model_validate(_read_yaml(path))
 
 
 def load_freeze_settings(path: Path) -> FreezeSettings:

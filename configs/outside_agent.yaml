@@ -1,0 +1,54 @@
+# A ready-made agent from the web, for a comparison: smolagents 1.26.2 by Hugging Face.
+# We added it on 28 December 2026, after the main results. Its settings are chosen only on the
+# practice cases. The files of the main experiment do not change.
+#
+#     uv run whyfail run-outside --llm gemini
+#     uv run whyfail score-outside
+
+agent:
+  max_steps: 20 # the standard value of smolagents, and also the limit of our own agents
+  most_printed: 8000 # letters that the agent sees from one output of its code
+  packages: [numpy, pandas, scipy]
+
+  # The background is the text of the normal agent (`day_6` in configs/agent.yaml). New are only the
+  # columns of the tables, and how to give the answer.
+  task: |
+    {background}
+
+    The data is in two pandas tables.
+
+    innings: one row for each match.
+    - match, period (A or B), venue, batting_team, bowling_team
+    - runs_10, wickets_10: runs and wickets after 10 overs
+    - total: the final total after 20 overs
+    - predicted: what the model predicted for the total
+
+    balls: one row for each ball of the first 10 overs.
+    - match, over, ball (1, 2, 3 ... in the order bowled), batter, bowler
+    - runs: all runs of the ball
+    - extras: the runs of the ball that the batter did not score
+    - legal: False for a wide or a no-ball
+    - wicket: True if a batter is out
+
+    {alert}
+    {find_cause}
+
+    When you know the answer, call final_answer with a dictionary with these keys:
+    - cause: one of {cause}
+    - faulty_part: one of {faulty_part}
+    - action: one of {action}
+    - reason: one or two short sentences
+
+# The closed box for the code of the agent
+box:
+  folder: tools/python_box
+  seconds: 60 # for one piece of code
+
+# The agent writes code, so the local LLM needs more room than for our own agents.
+local:
+  context_tokens: 32768
+  max_output_tokens: 4096
+
+# Every case with these labels, on both LLMs. The pauses are like in configs/experiment.yaml.
+labels: [hidden, famous_wrong, quiet_wrong]
+pauses: [60, 60, 300, 900, 1800]
