@@ -1,0 +1,58 @@
+llm,agent,label,truth,answer,runs
+gemini-3.8-live,normal,hidden,data_broke,data_broke,25
+gemini-3.8-live,normal,hidden,data_broke,game_changed,8
+gemini-3.8-live,normal,hidden,game_changed,game_changed,8
+gemini-3.8-live,normal,famous_wrong,data_broke,data_broke,21
+gemini-3.8-live,normal,famous_wrong,data_broke,game_changed,12
+gemini-3.8-live,normal,famous_wrong,game_changed,game_changed,8
+gemini-3.8-live,normal,quiet_wrong,data_broke,data_broke,18
+gemini-3.8-live,normal,quiet_wrong,data_broke,game_changed,15
+gemini-3.8-live,normal,quiet_wrong,game_changed,game_changed,8
+gemini-3.8-live,split,hidden,data_broke,data_broke,32
+gemini-3.8-live,split,hidden,data_broke,not_sure,1
+gemini-3.8-live,split,hidden,game_changed,game_changed,8
+gemini-3.8-live,split,famous_wrong,data_broke,data_broke,31
+gemini-3.8-live,split,famous_wrong,data_broke,game_changed,1
+gemini-3.8-live,split,famous_wrong,data_broke,not_sure,1
+gemini-3.8-live,split,famous_wrong,game_changed,game_changed,7
+gemini-3.8-live,split,famous_wrong,game_changed,not_sure,1
+gemini-3.8-live,split,quiet_wrong,data_broke,data_broke,31
+gemini-3.8-live,split,quiet_wrong,data_broke,not_sure,2
+gemini-3.8-live,split,quiet_wrong,game_changed,game_changed,7
+gemini-3.8-live,split,quiet_wrong,game_changed,not_sure,1
+no LLM,always_retrain,hidden,data_broke,game_changed,33
+no LLM,always_retrain,hidden,game_changed,game_changed,8
+no LLM,fixed_rules,hidden,data_broke,data_broke,18
+no LLM,fixed_rules,hidden,data_broke,game_changed,15
+no LLM,fixed_rules,hidden,game_changed,game_changed,8
+no LLM,cricket_laws,hidden,data_broke,data_broke,32
+no LLM,cricket_laws,hidden,data_broke,not_sure,1
+no LLM,cricket_laws,hidden,game_changed,game_changed,4
+no LLM,cricket_laws,hidden,game_changed,not_sure,4
+qwen3.5:9b,normal,hidden,data_broke,both,1
+qwen3.5:9b,normal,hidden,data_broke,data_broke,7
+qwen3.5:9b,normal,hidden,data_broke,game_changed,25
+qwen3.5:9b,normal,hidden,game_changed,game_changed,8
+qwen3.5:9b,normal,famous_wrong,data_broke,data_broke,5
+qwen3.5:9b,normal,famous_wrong,data_broke,game_changed,28
+qwen3.5:9b,normal,famous_wrong,game_changed,game_changed,8
+qwen3.5:9b,normal,quiet_wrong,data_broke,both,1
+qwen3.5:9b,normal,quiet_wrong,data_broke,data_broke,9
+qwen3.5:9b,normal,quiet_wrong,data_broke,game_changed,23
+qwen3.5:9b,normal,quiet_wrong,game_changed,data_broke,1
+qwen3.5:9b,normal,quiet_wrong,game_changed,game_changed,7
+qwen3.5:9b,split,hidden,data_broke,both,1
+qwen3.5:9b,split,hidden,data_broke,data_broke,31
+qwen3.5:9b,split,hidden,data_broke,not_sure,1
+qwen3.5:9b,split,hidden,game_changed,game_changed,5
+qwen3.5:9b,split,hidden,game_changed,not_sure,3
+qwen3.5:9b,split,famous_wrong,data_broke,data_broke,31
+qwen3.5:9b,split,famous_wrong,data_broke,no answer,1
+qwen3.5:9b,split,famous_wrong,data_broke,not_sure,1
+qwen3.5:9b,split,famous_wrong,game_changed,game_changed,3
+qwen3.5:9b,split,famous_wrong,game_changed,not_sure,5
+qwen3.5:9b,split,quiet_wrong,data_broke,data_broke,31
+qwen3.5:9b,split,quiet_wrong,data_broke,no answer,1
+qwen3.5:9b,split,quiet_wrong,data_broke,not_sure,1
+qwen3.5:9b,split,quiet_wrong,game_changed,game_changed,3
+qwen3.5:9b,split,quiet_wrong,game_changed,not_sure,5

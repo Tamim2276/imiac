@@ -1,0 +1,37 @@
+comparison,outcome,llm,pairs,right_before,right_after,right_to_wrong,wrong_to_right,change,low,high,p_value,prediction,agrees
+Question 2: a quiet wrong season against a famous one,right_cause,gemini-3.8-live,41,29,26,3,0,-7.3,-14.6,0.0,0.25,above 0,False
+Question 2: a quiet wrong season against a famous one,right_cause,qwen3.5:9b,41,13,16,3,6,7.3,-2.8,16.3,0.5078,above 0,True
+Question 2: a quiet wrong season against a famous one,right_cause,gemini-3.8-live minus qwen3.5:9b,41,,,,,-14.6,-27.9,0.0,,,
+Question 2: a quiet wrong season against a famous one,fix_works,gemini-3.8-live,41,25,23,5,3,-4.9,-17.1,9.3,0.7266,,
+Question 2: a quiet wrong season against a famous one,fix_works,qwen3.5:9b,41,13,16,3,6,7.3,-2.9,16.3,0.5078,,
+Question 2: a quiet wrong season against a famous one,fix_works,gemini-3.8-live minus qwen3.5:9b,41,,,,,-12.2,-27.9,6.7,,,
+Question 1: a wrong season against a hidden one,right_cause,gemini-3.8-live,82,66,55,13,2,-13.4,-21.1,-5.3,,above -10,False
+Question 1: a wrong season against a hidden one,right_cause,qwen3.5:9b,82,30,29,12,11,-1.2,-15.3,10.5,,above -10,True
+Question 1: a wrong season against a hidden one,right_cause,gemini-3.8-live minus qwen3.5:9b,82,,,,,-12.2,-24.5,2.8,,,
+Question 1: a wrong season against a hidden one,fix_works,gemini-3.8-live,82,58,48,13,3,-12.2,-20.0,-4.7,,,
+Question 1: a wrong season against a hidden one,fix_works,qwen3.5:9b,82,32,29,13,10,-3.7,-19.4,10.3,,,
+Question 1: a wrong season against a hidden one,fix_works,gemini-3.8-live minus qwen3.5:9b,82,,,,,-8.5,-25.0,10.0,,,
+Question 1: the same for the new agent,right_cause,gemini-3.8-live,82,80,76,4,0,-4.9,-11.2,0.0,,above -5,True
+Question 1: the same for the new agent,right_cause,qwen3.5:9b,82,72,68,6,2,-4.9,-15.2,3.5,,above -5,True
+Question 1: the same for the new agent,right_cause,gemini-3.8-live minus qwen3.5:9b,82,,,,,0.0,-10.2,11.8,,,
+Question 1: the same for the new agent,fix_works,gemini-3.8-live,82,80,76,4,0,-4.9,-11.2,0.0,,,
+Question 1: the same for the new agent,fix_works,qwen3.5:9b,82,72,68,6,2,-4.9,-15.2,3.5,,,
+Question 1: the same for the new agent,fix_works,gemini-3.8-live minus qwen3.5:9b,82,,,,,0.0,-10.2,11.8,,,
+Question 2: the same for the new agent,right_cause,gemini-3.8-live,41,38,38,1,1,0.0,-7.3,7.3,1.0,,
+Question 2: the same for the new agent,right_cause,qwen3.5:9b,41,34,34,1,1,0.0,-7.3,7.5,1.0,,
+Question 2: the same for the new agent,right_cause,gemini-3.8-live minus qwen3.5:9b,41,,,,,0.0,-10.5,10.3,,,
+Question 2: the same for the new agent,fix_works,gemini-3.8-live,41,38,38,1,1,0.0,-7.3,7.3,1.0,,
+Question 2: the same for the new agent,fix_works,qwen3.5:9b,41,34,34,1,1,0.0,-7.3,7.5,1.0,,
+Question 2: the same for the new agent,fix_works,gemini-3.8-live minus qwen3.5:9b,41,,,,,0.0,-10.5,10.3,,,
+Extra: the new agent against the old one,right_cause,gemini-3.8-live,123,88,116,4,32,22.8,11.8,33.3,,at least 10,True
+Extra: the new agent against the old one,right_cause,qwen3.5:9b,123,44,104,13,73,48.8,22.6,65.4,,at least 10,True
+Extra: the new agent against the old one,right_cause,gemini-3.8-live minus qwen3.5:9b,123,,,,,-26.0,-41.0,-5.4,,,
+Extra: the new agent against the old one,fix_works,gemini-3.8-live,123,77,116,4,43,31.7,16.7,44.7,,,
+Extra: the new agent against the old one,fix_works,qwen3.5:9b,123,45,104,13,72,48.0,22.2,64.4,,,
+Extra: the new agent against the old one,fix_works,gemini-3.8-live minus qwen3.5:9b,123,,,,,-16.3,-32.6,4.2,,,
+Extra: the new agent against the fixed rules,right_cause,gemini-3.8-live,41,26,40,0,14,34.1,23.3,43.9,0.0001,,
+Extra: the new agent against the fixed rules,right_cause,qwen3.5:9b,41,26,36,4,14,24.4,5.6,38.6,0.0309,,
+Extra: the new agent against the fixed rules,right_cause,gemini-3.8-live minus qwen3.5:9b,41,,,,,9.8,2.1,21.6,,,
+Extra: the new agent against the fixed rules,fix_works,gemini-3.8-live,41,26,40,0,14,34.1,23.3,43.9,0.0001,,
+Extra: the new agent against the fixed rules,fix_works,qwen3.5:9b,41,26,36,4,14,24.4,5.6,38.6,0.0309,,
+Extra: the new agent against the fixed rules,fix_works,gemini-3.8-live minus qwen3.5:9b,41,,,,,9.8,2.1,21.6,,,
