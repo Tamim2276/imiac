@@ -153,6 +153,7 @@ Notes for writing the paper. Add to it after every finished piece of work.
 | 27 Dec | This is the second version of the rule. We wrote it after the first quiz, but before the questions that it uses (`direction` and `reason`), and before any run with these labels | The first version asked for a number of runs. Gemini said "unknown" for 25 of 29 seasons, so only one season was quiet |
 | 27 Dec | On Gemini, the old agent does every main case three times with the hidden, famous wrong and quiet wrong season. The main result is still the first run of every case. The average of the three runs is a second look. Decided before any main run | In the practice runs, its cause changed in 2 of 10 repeated runs without any change of the text. The new agent and the local LLM are more stable |
 | 28 Dec | Add a ready-made agent from the web (smolagents 1.26.2) as a comparison, first on the practice cases only. **Decided after we saw the main results**, and the paper must say so | All our agents use checks that we chose. This one writes its own code and gets only the two tables, the alert and the list of answers. So it shows what happens without our help |
+| 28 Dec | smolagents runs on all 85 main cases, with both LLMs. Its setup is frozen before the first of these runs | 10 practice cases cannot show a difference. With both LLMs, the comparison is complete. The local LLM needs about 16 hours, and there is time |
 | 28 Dec | The program with the three laws of cricket stays in the main table | It gets 74 of 85, as much as our new agent. Leaving it out would hide a result that goes against us |
 | 28 Dec | All comparisons and the limits of the predictions are in `configs/results.yaml`, and the results can only be made when every run is there | We fix how we count before we see the main results. So we cannot choose the comparison that looks best |
 | 27 Dec | A second score: does the chosen fix work (`fix_works`)? The agents were not changed for it | In unclear cases, the name of the cause depends on our rule. Whether a fix works was tested on the real data. A user of the model needs a fix that works |
@@ -198,7 +199,8 @@ Notes for writing the paper. Add to it after every finished piece of work.
 - The practice cases are unclear on purpose. In 4 of the 5 with a changed game, the change of the totals can be luck (its 95% range includes 0). So they cannot show how good an agent is on clear cases.
 
 - The second test (Big Bash and PSL) was added after we saw the main results. Its plan was written before its runs.
-- The ready-made agent (smolagents) was added after we saw the main results. Its texts and limits are chosen on the practice cases only.
+- **The famous season did more harm than a quiet one in the main cases, but not in the second test.** The paper must report both. It can say that a wrong season harms Gemini's old agent, but not that the memory of the famous season is the reason.
+- The ready-made agent (smolagents) was added after we saw the main results. Its texts and limits are chosen on the practice cases only. Its main cases are the same 85, so we knew the results of our own agents on them when we planned its runs.
 - We changed two things around smolagents, not its instructions or its loop: the LLM gives its thought and code in a function call (Gemini Live speaks, and speech cannot carry code), and the code runs in our own closed box. Like our own agents, it gets no extra chance after 20 steps.
 
 ## 4. AI help to report
@@ -216,7 +218,7 @@ IEEE asks authors to report AI-generated text, figures, images and code in the a
 | 26 Dec | Wrote the Day 6 code and tests, wrote the prompts, read the first runs | Yes: code and prompts |
 | 26 Dec | Searched for papers about better agents, tried many versions, wrote the new agents, their texts and tests, made the toy and exam cases | Yes: code, prompts and toy cases |
 | 28 Dec | Suggested the second test on new leagues, wrote its code, settings and tests | Yes, if the second test goes into the paper |
-| 28 Dec | Suggested smolagents, wrote the closed box, the connection to our LLMs, the task text and the tests | Yes, if the comparison goes into the paper |
+| 28 Dec | Suggested smolagents, wrote the closed box, the connection to our LLMs, the task text, the freeze, the comparisons in `configs/outside_results.yaml` and the tests | Yes, if the comparison goes into the paper |
 | 28 Dec | Wrote the code and tests for the results (tables, intervals, figure), and suggested the comparisons in `configs/results.yaml` | Yes: code, tables and figure |
 | 27 Dec | Wrote the Day 8 code and tests (freeze, score of the chosen fix), read the practice runs, wrote the questions for the predictions. The author chose the predictions | Yes: code and tables |
 | 27 Dec | Wrote the Day 7 code and tests, the quiz questions and the answer key, the rule for the famous and quiet seasons, and the three facts | Yes: code, quiz, labels and tables |
@@ -312,7 +314,29 @@ Without an LLM: always retrain 10, the fixed rules 47, the three laws of cricket
 
 - **The numbers of the first round were better** (right causes: 7 of 10, 5 of 10 and 6 of 9). We keep the second version because its connection is right, not because of its score. The difference shows how much is luck.
 - 10 practice cases cannot answer our questions. They only show that this agent works on our cases.
-- Still open: the local LLM (the GPU was busy). Then the author decides about a freeze and the main cases: 85 cases with 3 labels are 255 runs for each LLM. For Gemini, this is about 1.7 hours at 24 seconds for each run.
+- The local LLM, evening of 28 December: 30 of 30 runs finished, none failed, 221 seconds per run on average. 6 runs have no answer: 5 reached 20 steps, and in 1 the memory for the conversation (32,768 tokens) was full after 17 steps. They count as wrong. Source: `uv run whyfail score-outside`.
+
+| Agent (local LLM) | Hidden | Famous wrong | Quiet wrong | Right causes together | The fix works |
+| --- | --- | --- | --- | --- | --- |
+| smolagents | 4 | 5 | 4 | 13 of 30 | 11 of 30 |
+| `normal` (old) | 4 | 4 | 3 | 11 of 30 | 10 of 30 |
+| `split` (new) | 7 | 7 | 7 | 21 of 30 | 27 of 30 |
+| `one_prompt` | 6 | 4 | 4 | 14 of 30 | 11 of 30 |
+
+
+**smolagents on the main cases: the plan (written before its first main case)**
+
+- The author decided on 28 December: all 85 main cases, with both LLMs. **The results of our own agents on these cases were known already**, and the paper must say so.
+- Runs: 85 cases with 3 labels (hidden, famous wrong, quiet wrong), every run once: 255 for each LLM. At the speed of the practice runs, this is about 1.7 hours for Gemini (24 seconds for each run) and about 16 hours for the local LLM (221 seconds).
+- Nothing changes after the practice cases: not the task text, the limits, the connection or the box. `uv run whyfail freeze-outside` saves fingerprints of them (`configs/outside_freeze.yaml`, `results/tables/outside/frozen_setup.json`). The program also checks the freeze of the main runs.
+- **What we expect** (`configs/outside_results.yaml`), from the results of our own agents: smolagents is right more often with a quiet wrong season than with a famous one. A wrong season costs less than 10 points. Our new agent is at least 10 points better than smolagents. We predict nothing for the old agent and for one prompt against smolagents, because on the practice cases they were not far apart.
+- A run without an answer after 20 steps, or with a full memory, counts as wrong. The number of these runs is reported.
+- `uv run whyfail make-outside-results` makes the tables only when all 510 runs are there. Nobody counts right answers before. **We report the results also if they go against us.**
+
+**smolagents on the main cases: the runs**
+
+- Frozen on 28 December at 23:16. Before the freeze, all 619 unit tests and the 15 tests of the closed box passed, and the codes of the setups were the same as in the practice runs.
+- Gemini started right after that. The local LLM started at 23:56, after its second test.
 
 **The second test, on two new leagues: the plan (written before any run)**
 
@@ -329,6 +353,41 @@ Without an LLM: always retrain 10, the fixed rules 47, the three laws of cricket
   - 4 of the 8 real changes are not clear when part B is compared with part A (in the main cases: 1 of 10). There, "not sure" is an understandable answer. A program that knows the laws of cricket solves 36 of 41.
   - In one case (`new_025`), the clue of the repeated wickets is weaker than in all main cases: 0.19 in a match, against at most 0.04 in clean data. It stays in, because no case is chosen by hand.
   - At the end, an agent guesses the season from a list with IPL and BPL seasons only, because the agents are frozen. So the guesses mean nothing here.
+
+**The second test: the runs**
+
+- Gemini: 246 of 246 runs, 28 December, 20:22 to 21:15. None failed, and every run has an answer. Source: `uv run whyfail progress --cases new_leagues`.
+- The local LLM: 246 of 246 runs, 28 December, 21:55 to 23:56. None failed. 2 runs of the new agent have no answer and count as wrong.
+- Nobody counted right answers before all runs were finished. Then: `uv run whyfail make-results --cases new_leagues`.
+
+**The second test: the results (28 December). The most important expectation was wrong**
+
+Right causes of 41 cases (`results/tables/new_leagues/right_answers.csv`):
+
+| Agent | LLM | Hidden | Famous wrong | Quiet wrong |
+| --- | --- | --- | --- | --- |
+| `normal` (old) | Gemini | 33 | 29 | 26 |
+| `split` (new) | Gemini | 40 | 38 | 38 |
+| `normal` (old) | local LLM | 15 | 13 | 16 |
+| `split` (new) | local LLM | 36 | 34 | 34 |
+| Always retrain, fixed rules, laws of cricket | none | 8, 26, 36 | - | - |
+
+What we expected, in percentage points with 95% intervals (`predictions.csv`):
+
+| Comparison | Expected | Gemini | Local LLM |
+| --- | --- | --- | --- |
+| Old agent: quiet wrong minus famous wrong | above 0 | **-7.3 (-14.6 to 0.0), wrong** | 7.3 (-2.8 to 16.3), not clear |
+| Old agent: wrong season minus hidden | above -10 | **-13.4 (-21.1 to -5.3), wrong** | -1.2 (-15.3 to 10.5) |
+| New agent: wrong season minus hidden | above -5 | -4.9 (-11.2 to 0.0) | -4.9 (-15.2 to 3.5) |
+| New agent minus old agent | at least 10 | 22.8 (11.8 to 33.3) | 48.8 (22.6 to 65.4) |
+
+- **The special effect of a famous season did not come back.** In the main cases, the famous season did more harm than the quiet one. Here, the quiet one did more harm. So we cannot say that the memory of a famous season is the reason.
+- **A wrong season does harm to Gemini's old agent, and here this is clear.** Against the hidden season, the famous one costs 9.8 points (2.6 to 17.1; 5 answers lost, 1 won; p = 0.22) and the quiet one 17.1 points (7.1 to 26.5; 8 lost, 1 won; p = 0.04). In the main cases, it was 8.2 for the famous one and 0 for the quiet one.
+- The answers that changed do not name the season. In the 8 cases that the quiet season turned wrong, Gemini explains the broken data as a new way to play, for example "fewer runs in the first 10 overs but more runs in the last 10".
+- **The new agent is much better than the old one again, with both LLMs.** But two of its expectations were met only just: -4.9, and the limit was -5.
+- The new agent with Gemini finds 40 of 41 with a hidden season, and the laws of cricket 36. The difference is in the real changes: 8 of 8 against 4 of 8. For the local LLM: 36, the same as the laws, with 5 of 8 real changes. This is a look afterwards, and there are only 8 real changes.
+- Limits: 41 cases from 18 half-seasons, every run only once, so luck is not measured here. In the main cases, luck alone changed 16 of 85 answers of this agent.
+- Checked: a separate script without the project code counted 20 rows again, and all agree.
 
 ### 27 December 2026, Day 8 (in progress)
 

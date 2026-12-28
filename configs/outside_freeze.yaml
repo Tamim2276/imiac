@@ -1,0 +1,16 @@
+# The ready-made agent on the main cases needs everything that was frozen for the main runs
+# (configs/freeze.yaml), and these files too. `uv run whyfail freeze-outside` saves their
+# fingerprints.
+files:
+  - configs/outside_agent.yaml
+  - configs/outside_results.yaml
+  - src/whyfail/adapters/python_box.py
+  - src/whyfail/adapters/smolagents_agent.py
+  - src/whyfail/application/outside_agent.py
+  # The closed box. The lock file has the versions of Deno and Pyodide.
+  - tools/python_box/box.mjs
+  - tools/python_box/box.py
+  - tools/python_box/get_packages.mjs
+  - tools/python_box/package-lock.json
+
+packages: [smolagents]

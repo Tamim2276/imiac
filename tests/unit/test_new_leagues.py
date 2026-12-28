@@ -197,4 +197,4 @@ def test_a_change_in_either_list_stops_the_new_runs(second_test, llms, name):
 def test_the_outside_agent_may_not_see_the_new_cases(second_test):
     result = run("run-outside", "--llm", "local", "--cases", "new_leagues")
     assert result.exit_code == 1
-    assert "the outside agent is not frozen" in result.output
+    assert "the plan has no runs of the outside agent" in result.output

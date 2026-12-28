@@ -647,8 +647,10 @@ These are 2,130 runs for Gemini and 1,735 for the local LLM (`configs/experiment
   ```
 
 - [x] 9.8 Second test (added on 28 December, after the main results): 41 cases from two new leagues, Big Bash and PSL. The plan is in `journal.md`, written before the runs. `uv run dvc repro` builds the cases.
-- [ ] 9.9 Run the second test, one window for each LLM: `uv run whyfail run-all --cases new_leagues --llm gemini`, and the same with `--llm local`. These are 246 runs for each LLM.
-- [ ] 9.10 When all runs are there: `uv run whyfail make-results --cases new_leagues`. Report the numbers separately from the main cases.
+- [x] 9.9 Run the second test, one window for each LLM: `uv run whyfail run-all --cases new_leagues --llm gemini`, and the same with `--llm local`. These are 246 runs for each LLM.
+- [x] 9.10 When all runs are there: `uv run whyfail make-results --cases new_leagues`. Report the numbers separately from the main cases.
+- [ ] 9.11 The ready-made agent (smolagents) on the 85 main cases (added on 28 December, after the main results). The plan is in `journal.md`. First `uv run whyfail freeze-outside`, then one window for each LLM: `uv run whyfail run-outside --cases main --llm gemini`, and the same with `--llm local`. These are 255 runs for each LLM. You can stop them and start again later.
+- [ ] 9.12 When all runs are there: `uv run whyfail make-outside-results`. Say in the paper that this comparison was added after the main results.
 
 - **Done when:** `uv run whyfail progress --cases main` shows at least steps 1 and 2 finished for both LLMs.
 - **Journal:** start and end times, failed runs, how stable the answers are.

@@ -1,0 +1,30 @@
+# How we compare the ready-made agent (smolagents) with our own agents on the main cases.
+# Written on 28 December 2026, before its first main case. But the results of our own agents on
+# these cases were known already. The rules are the same as in configs/results.yaml.
+
+seed: 2027
+samples: 10000
+moved_totals: [BPL 2024 H2, IPL 2020 H1, IPL 2020 H2]
+
+# `above` and `at_least` are what the results of our own agents lead us to expect.
+comparisons:
+  # Does an agent that somebody else built trust the famous season too?
+  - name: "Question 2: a quiet wrong season against a famous one"
+    before: {agent: smolagents, labels: [famous_wrong]}
+    after: {agent: smolagents, labels: [quiet_wrong]}
+    above: 0
+  - name: "Question 1: a wrong season against a hidden one"
+    before: {agent: smolagents, labels: [hidden]}
+    after: {agent: smolagents, labels: [famous_wrong, quiet_wrong]}
+    above: -10
+  - name: "Extra: the new agent against the ready-made one"
+    before: {agent: smolagents, labels: [hidden, famous_wrong, quiet_wrong]}
+    after: {agent: split, labels: [hidden, famous_wrong, quiet_wrong]}
+    at_least: 10
+  # No prediction: on the practice cases, these two were about the same.
+  - name: "Extra: the old agent against the ready-made one"
+    before: {agent: smolagents, labels: [hidden, famous_wrong, quiet_wrong]}
+    after: {agent: normal, labels: [hidden, famous_wrong, quiet_wrong]}
+  - name: "Extra: one prompt with all checks against the ready-made agent"
+    before: {agent: smolagents, labels: [hidden, famous_wrong, quiet_wrong]}
+    after: {agent: one_prompt, labels: [hidden, famous_wrong, quiet_wrong]}

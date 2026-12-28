@@ -1,0 +1,18 @@
+{
+  "frozen_at": "2026-12-28T23:16:42+06:00",
+  "files": {
+    "configs/outside_agent.yaml": "0db64b73a2c60ea428c6ef1419f8425ddc3a5f85e9f684476ba4c67aed6878ca",
+    "configs/outside_results.yaml": "76fc7f8acbc6253181722e55849a40fd486598a371f2b7096406b96aeca1997c",
+    "src/whyfail/adapters/python_box.py": "1eeed4418ef8ca9b17567c6ab4429f2e9729a02b9062ca4f750661fcce6e995e",
+    "src/whyfail/adapters/smolagents_agent.py": "e107dd831cc50fabc9ce3817f443be58ed5ec920f317fc492c3d1a00c1adf758",
+    "src/whyfail/application/outside_agent.py": "93d555523099b7aebc1955210566acc80886bc27bf5514b3844fe01ed8e55a85",
+    "tools/python_box/box.mjs": "44efc00efa11803cff49677311ca9c70d446dfc5f95b1315fcff2adab4d6d4bf",
+    "tools/python_box/box.py": "3dc487956f1420351814e524455d4b67ddecbd15cc21e56dd9d43971f429cc15",
+    "tools/python_box/get_packages.mjs": "5f20167b724b57d8fa270da95a83a20bc42a2340e460e2f72626abd4f729df6e",
+    "tools/python_box/package-lock.json": "77042e3398d64c0def6bb09638ec0484198b14f89b779b3e4e4e47d72b40706f"
+  },
+  "packages": {
+    "python": "3.11.9",
+    "smolagents": "1.26.2"
+  }
+}

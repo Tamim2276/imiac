@@ -35,6 +35,7 @@ from whyfail.adapters.settings import (
     DataSettings,
     LLMSettings,
     MissingKeyError,
+    OutsideAgentSettings,
     ScoreModelSettings,
     load_agent_settings,
     load_case_settings,
@@ -132,6 +133,8 @@ EXPERIMENT_CONFIG = Path("configs/experiment.yaml")
 FREEZE_CONFIG = Path("configs/freeze.yaml")
 RESULT_CONFIG = Path("configs/results.yaml")
 OUTSIDE_CONFIG = Path("configs/outside_agent.yaml")
+OUTSIDE_FREEZE_CONFIG = Path("configs/outside_freeze.yaml")
+OUTSIDE_RESULT_CONFIG = Path("configs/outside_results.yaml")
 NEW_LEAGUES = Path("configs/new_leagues")  # the second test has its own settings and labels
 NEW_LABELS = Path("data/new_leagues/labels.csv")
 ENV_FILE = Path(".env")
@@ -145,6 +148,7 @@ FROZEN = "frozen_setup"
 RUN_LOGS = Path("results/runs")
 BOX_FILES = ["box.mjs", "box.py", "package-lock.json"]
 OUTSIDE = "outside"  # its logs have their own folder, so the main results never change
+OUTSIDE_TABLES = ["right_answers", "answers", "label_effect", "comparisons", "predictions", "costs"]
 MLFLOW_DATABASE = Path("mlflow.db")
 MLFLOW_FILES = Path("mlruns")
 
@@ -582,10 +586,7 @@ def freeze(
     The second test has its own list. It also needs the frozen setup of the main runs.
     """
     folder = _frozen_folder(cases)
-    path = folder / f"{FROZEN}.json"
-    if path.exists():
-        typer.echo(f"Stopped: {path} is there already. After the freeze, nothing may change")
-        raise typer.Exit(code=1)
+    _refuse_second_freeze(folder)
     if cases is CaseSet.NEW_LEAGUES:
         _require_frozen(CaseSet.MAIN, LLMChoice.BOTH)
     try:
@@ -593,9 +594,40 @@ def freeze(
     except ChatError as error:
         typer.echo(f"Stopped: {error}")
         raise typer.Exit(code=1) from None
+    typer.echo(f"Saved in {_save_frozen(folder, setup)}. From now on, the {cases} cases can run")
+
+
+@app.command("freeze-outside")
+def freeze_outside_agent() -> None:
+    """The same for the ready-made agent, before it sees the first main case.
+
+    The cases, the LLMs and our texts are in the frozen setup of the main runs already.
+    """
+    folder = TABLES / OUTSIDE
+    _refuse_second_freeze(folder)
+    _require_frozen(CaseSet.MAIN, LLMChoice.BOTH)
+    path = _save_frozen(folder, _files_and_packages(OUTSIDE_FREEZE_CONFIG))
+    typer.echo(f"Saved in {path}. From now on, the ready-made agent can run on the main cases")
+
+
+def _refuse_second_freeze(folder: Path) -> None:
+    path = folder / f"{FROZEN}.json"
+    if path.exists():
+        typer.echo(f"Stopped: {path} is there already. After the freeze, nothing may change")
+        raise typer.Exit(code=1)
+
+
+def _save_frozen(folder: Path, setup: Mapping[str, object]) -> Path:
     now = datetime.now().astimezone().isoformat(timespec="seconds")
-    save_json(folder, FROZEN, {"frozen_at": now, **setup})
-    typer.echo(f"Saved in {path}. From now on, the {cases} cases can run")
+    return save_json(folder, FROZEN, {"frozen_at": now, **setup})
+
+
+def _files_and_packages(freeze_list: Path) -> dict[str, object]:
+    settings = load_freeze_settings(freeze_list)
+    return {
+        "files": {path.as_posix(): fingerprint(path) for path in settings.files},
+        "packages": package_versions(settings.packages),
+    }
 
 
 def _frozen_folder(cases: CaseSet) -> Path:
@@ -605,16 +637,14 @@ def _frozen_folder(cases: CaseSet) -> Path:
 def _present_setup(llms: list[LLMChoice], cases: CaseSet) -> dict[str, object]:
     """Everything that is frozen, as it is now. Without the local LLM, Ollama is not needed."""
     own_list = NEW_LEAGUES / "freeze.yaml" if cases is CaseSet.NEW_LEAGUES else FREEZE_CONFIG
-    settings, llm_settings = load_freeze_settings(own_list), load_llm_settings(LLM_CONFIG)
-    agents = load_agent_settings(AGENT_CONFIG)
+    llm_settings, agents = load_llm_settings(LLM_CONFIG), load_agent_settings(AGENT_CONFIG)
     folder = load_case_settings(_files_of(cases).cases).cases.folder
     setup: dict[str, object] = {
         "cases": {
             cases.value: len(CaseFiles(folder).names(cases.prefix)),
             "fingerprint": fingerprint_of_folder(folder),
         },
-        "files": {path.as_posix(): fingerprint(path) for path in settings.files},
-        "packages": package_versions(settings.packages),
+        **_files_and_packages(own_list),
     }
     for llm in llms:
         own = getattr(llm_settings, llm).model_dump()
@@ -630,14 +660,24 @@ def _require_frozen(cases: CaseSet, llm: LLMChoice) -> None:
         return
     if cases is CaseSet.NEW_LEAGUES:
         _require_frozen(CaseSet.MAIN, llm)
-    path = _frozen_folder(cases) / f"{FROZEN}.json"
+    command = "freeze" + (f" --cases {cases}" * (cases is not CaseSet.MAIN))
+    _compare_with_frozen(
+        _frozen_folder(cases),
+        lambda: _present_setup(_chosen(llm), cases),
+        f"the {cases} cases are locked until the freeze (uv run whyfail {command})",
+    )
+
+
+def _compare_with_frozen(
+    folder: Path, present: Callable[[], Mapping[str, object]], locked: str
+) -> None:
+    path = folder / f"{FROZEN}.json"
     if not path.exists():
-        command = "uv run whyfail freeze" + (f" --cases {cases}" * (cases is not CaseSet.MAIN))
-        typer.echo(f"Stopped: the {cases} cases are locked until the freeze ({command})")
+        typer.echo(f"Stopped: {locked}")
         raise typer.Exit(code=1)
     frozen = json.loads(path.read_text(encoding="utf-8"))
     try:
-        changes = find_changes(frozen, _present_setup(_chosen(llm), cases))
+        changes = find_changes(frozen, present())
     except ChatError as error:
         typer.echo(f"Stopped: {error}")
         raise typer.Exit(code=1) from None
@@ -905,7 +945,7 @@ def run_outside_agent(
     ] = None,
 ) -> None:
     """After Day 9: a ready-made agent (smolagents) on our cases. Finished runs are skipped."""
-    _refuse_main_cases(cases)
+    _require_outside_frozen(cases, llm)
     _refuse_text_model(llm)
     settings, texts = load_outside_agent_settings(OUTSIDE_CONFIG), load_agent_settings(AGENT_CONFIG)
     files = _case_files(cases)
@@ -913,14 +953,9 @@ def run_outside_agent(
     from whyfail.adapters import smolagents_agent  # it needs some seconds to load
     from whyfail.adapters.python_box import PythonBox
 
-    step = RunStep((OutsideAgent.SMOLAGENTS,), tuple(settings.labels), tuple(_chosen(llm)))
     for name in _chosen(llm):
         chat, llm_settings = _connect(name, settings.local)
-        said = everything_said_outside(texts, settings.agent)
-        parts = [settings.box.folder / name for name in BOX_FILES]
-        code = [fingerprint(path) for path in [*parts, Path(smolagents_agent.__file__)]]
-        versions = package_versions(["smolagents"])
-        setups = {OutsideAgent.SMOLAGENTS: setup_name(said, versions, code, llm_settings)}
+        setups = _outside_setups(settings, texts, llm_settings)
         agent = smolagents_agent.SmolagentsAgent(
             chat,
             texts,
@@ -928,7 +963,7 @@ def run_outside_agent(
             lambda: PythonBox(settings.box.folder, settings.box.seconds),
         )
         log = _outside_log(cases, chat.name)
-        records, plan = log.read(), plan_runs([step], name, names, labels)
+        records, plan = log.read(), plan_runs([_outside_step(settings)], name, names, labels)
         left = left_to_do(plan, records, setups)
         typer.echo(f"\n{chat.name}: {len(plan) - len(left)} of {len(plan)} runs are finished")
         investigate = _investigate({OutsideAgent.SMOLAGENTS: agent}, files, chat.name)
@@ -943,10 +978,39 @@ def run_outside_agent(
         typer.echo(_describe_progress(show_progress(plan, records, setups)))
 
 
-def _refuse_main_cases(cases: CaseSet) -> None:
-    if cases in (CaseSet.MAIN, CaseSet.NEW_LEAGUES):
-        typer.echo(f"Stopped: the outside agent is not frozen, so it may not see the {cases} cases")
+def _outside_step(settings: OutsideAgentSettings) -> RunStep:
+    return RunStep(
+        (OutsideAgent.SMOLAGENTS,), tuple(settings.labels), tuple(_chosen(LLMChoice.BOTH))
+    )
+
+
+def _outside_setups(
+    settings: OutsideAgentSettings, texts: AgentSettings, llm_settings: dict[str, object]
+) -> dict[OutsideAgent, str]:
+    """A code for the texts, the limits, the connection and the box, like for our own agents."""
+    from whyfail.adapters import smolagents_agent  # it needs some seconds to load
+
+    said = everything_said_outside(texts, settings.agent)
+    parts = [settings.box.folder / name for name in BOX_FILES]
+    code = [fingerprint(path) for path in [*parts, Path(smolagents_agent.__file__)]]
+    versions = package_versions(["smolagents"])
+    return {OutsideAgent.SMOLAGENTS: setup_name(said, versions, code, llm_settings)}
+
+
+def _require_outside_frozen(cases: CaseSet, llm: LLMChoice) -> None:
+    """For the main cases, it needs the setup of the main runs and its own one."""
+    if cases is CaseSet.NEW_LEAGUES:
+        typer.echo(f"Stopped: the plan has no runs of the outside agent on the {cases} cases")
         raise typer.Exit(code=1)
+    if cases is not CaseSet.MAIN:
+        return
+    _require_frozen(cases, llm)
+    _compare_with_frozen(
+        TABLES / OUTSIDE,
+        lambda: _files_and_packages(OUTSIDE_FREEZE_CONFIG),
+        "the outside agent is not frozen, so it may not see the main cases"
+        " (uv run whyfail freeze-outside)",
+    )
 
 
 @app.command("score-outside")
@@ -960,6 +1024,27 @@ def score_outside_agent(
         raise typer.Exit(code=1)
     truth = _case_files(cases).load_truth()
     typer.echo(f"\n{count_with_others(outside, _read_logs(cases), truth).to_string(index=False)}")
+
+
+@app.command("make-outside-results")
+def make_outside_results(
+    cases: Annotated[CaseSet, typer.Option(help="Which test cases.")] = CaseSet.MAIN,
+) -> None:
+    """The ready-made agent next to our own agents. Every planned run must exist, for all of them.
+
+    The tables have their own folder, so the main results never change.
+    """
+    records = [*_read_complete_runs(cases), *_read_complete_outside_runs(cases)]
+    files = _case_files(cases)
+    truth = files.load_truth()
+    truth = truth[truth["case"].isin(files.names(cases.prefix))]
+    results = make_results(records, [], truth, load_result_settings(OUTSIDE_RESULT_CONFIG))
+    folder = TABLES / OUTSIDE / cases
+    for name in OUTSIDE_TABLES:
+        save_table(folder / f"{name}.csv", results[name])
+    track_results(results, f"{OUTSIDE} {cases}", MlflowTracker(MLFLOW_DATABASE, MLFLOW_FILES))
+    typer.echo(f"\n{results['predictions'].to_string(index=False)}")
+    typer.echo(f"\nSaved {len(OUTSIDE_TABLES)} tables in {folder}")
 
 
 @app.command("show-outside")
@@ -991,6 +1076,26 @@ def _read_complete_runs(cases: CaseSet) -> list[dict[str, object]]:
             typer.echo(f"Stopped: {len(left)} runs of {llm_settings['model']} are missing")
             raise typer.Exit(code=1)
         complete += [one for one in records if one["setup"] == setups.get(one["agent"])]
+    return complete
+
+
+def _read_complete_outside_runs(cases: CaseSet) -> list[dict[str, object]]:
+    settings, texts = load_outside_agent_settings(OUTSIDE_CONFIG), load_agent_settings(AGENT_CONFIG)
+    llms = load_llm_settings(LLM_CONFIG)
+    names, labels, complete = _case_files(cases).names(cases.prefix), _read_labels(cases), []
+    for llm in _chosen(LLMChoice.BOTH):
+        own = getattr(llms, llm)
+        if llm is LLMChoice.LOCAL:
+            own = own.model_copy(update=settings.local)
+        setups = _outside_setups(settings, texts, own.model_dump())
+        records = _outside_log(cases, own.model).read()
+        plan = plan_runs([_outside_step(settings)], llm, names, labels)
+        if left := left_to_do(plan, records, setups):
+            typer.echo(
+                f"Stopped: {len(left)} runs of the outside agent with {own.model} are missing"
+            )
+            raise typer.Exit(code=1)
+        complete += [one for one in records if one["setup"] == setups[OutsideAgent.SMOLAGENTS]]
     return complete
 
 
