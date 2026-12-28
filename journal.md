@@ -233,6 +233,57 @@ IEEE asks authors to report AI-generated text, figures, images and code in the a
 - Checks: we counted 78 rows of the practice table again with a second script that does not use our code, and all were the same. The p-values agree with `scipy`.
 - The practice cases give no clear answer to our questions (10 cases from 5 half-seasons, so the intervals are wide). They only show that the code works.
 
+**All main runs are finished, and the main results are made**
+
+- Gemini: 2,130 of 2,130 runs, from 27 December 19:42 to 28 December 01:02. The local LLM: 1,735 of 1,735, from 27 December 19:41 to 28 December 11:08. No run failed. 5 runs of the local LLM have no answer (3 `one_prompt`, 2 `split`); they count as wrong. Source: `results/runs/main/`, `results/tables/main/costs.csv`.
+- The PC restarted by itself at 09:57 (Windows: no clean shutdown, reason unknown). 1,721 local runs were saved and readable, and the last 14 ran after 11:00. Ollama was 0.40.26 before and after, and the freeze check passed.
+- `uv run whyfail make-results --cases main` made all tables and the figure. A second script without our code counted 78 rows of `label_effect.csv` again: all the same.
+
+**Right causes in the 85 main cases** (first run of each; `results/tables/main/right_answers.csv`)
+
+| Agent | LLM | Hidden | Famous wrong | Quiet wrong | True season |
+| --- | --- | --- | --- | --- | --- |
+| `normal` (old) | Gemini | 60 | 53 | 60 | 57 |
+| `split` (new) | Gemini | 73 | 73 | 73 | 74 |
+| `blind_first` | Gemini | - | 52 | 57 | 56 |
+| `ignore_season` | Gemini | - | 49 | 55 | 53 |
+| `one_prompt` | Gemini | 63 | 63 | 67 | 61 |
+| `normal` (old) | local | 23 | 22 | 23 | 18 |
+| `split` (new) | local | 73 | 71 | 73 | 72 |
+| `blind_first` | local | - | 29 | 33 | 27 |
+| `ignore_season` | local | - | 17 | 18 | 20 |
+| `one_prompt` | local | 26 | 25 | 31 | 32 |
+
+Without an LLM: always retrain 10, the fixed rules 47, the three laws of cricket 74.
+
+**The predictions of 27 December** (`results/tables/main/predictions.csv`; change in percentage points, 95% interval)
+
+| Prediction | Gemini | Local LLM |
+| --- | --- | --- |
+| 1. A wrong season changes little (less than 10 worse) | -4.1 (-10.6 to 2.3): right | -0.6 (-10.0 to 8.0): right |
+| 2. A quiet season misleads more than a famous one | 8.2 (2.4 to 13.9): **wrong, the famous one misleads more** | 1.2 (-6.9 to 9.8): no clear difference |
+| 3. Answering first helps by at least 10 | -2.4 (-8.5 to 3.8): wrong | 10.0 (-0.6 to 20.7): just reached, but not clear |
+| Extra: the new agent is better by at least 20 | 18.5 (4.3 to 30.0): better, but below 20 | 59.7 (43.2 to 72.8): right |
+
+**What we see**
+
+- **Only the famous season harms Gemini's old agent:** 9 right answers turn wrong and 2 turn right (effect 8.2, interval 1.3 to 15.1). The quiet season: 5 and 5 (effect 0). The average of three rounds says the same: famous 7.5 (2.4 to 12.4), quiet 0.8 (-3.5 to 5.2). Source: `label_effect.csv`, `rounds.csv`.
+- **It fits memory:** all 9 lost answers are cases with broken data and predictions that are too low, which is what a famous season with high totals promises. In the 17 cases with predictions too high, the famous season changes nothing (17 right, 17 right). All 9 became "game changed".
+- **Gemini names a rule that is not in the data:** "Impact Player" is in 13 of 255 runs of the old agent with a famous wrong season, and in 0 of 255 with a hidden, 0 of 255 with a quiet and 0 of 85 with a true season. Command: `grep '"agent": "normal"' results/runs/main/gemini-3.8-live.jsonl | grep '"label": "famous_wrong"' | grep -ci "impact player"`. We looked for this after we saw the results, so it is an example, not a planned test.
+- **The local LLM shows no clear label effect, but it follows a fact:** when the famous season comes with its fact, it falls from 22 to 11 right (-12.9, interval -19.8 to -6.0). In the broken cases: from 12 to 1 of 65.
+- **"Ignore the season" does not help.** Gemini gets worse: -5.3 (-9.5 to -0.6). The local LLM: -5.9 (-14.2 to 2.4).
+- **The new agent does not react to the label:** with Gemini, a wrong season changes 0 of 170 answers. It also makes the small local LLM as good as Gemini (73 and 73 with a hidden season).
+- **The old agent is worse than one prompt with all checks:** Gemini -7.1 (-12.1 to -2.2), local LLM -8.2 (-14.9 to -1.9). Often it did not run the check it needed (`wrong_answers.csv`).
+
+**What speaks against us, and must be in the paper**
+
+- **The effect is small next to luck.** The same question asked again (hidden season) changes 16 of 85 causes of Gemini's old agent; the famous season changes only 11. The difference is the direction: luck goes both ways (8 lost, 7 won), the famous season one way (9 lost, 2 won). McNemar's test gives p = 0.065 for the first round, so it is not below 0.05. The interval of the three rounds is above 0.
+- **Without the 11 cases with moved totals**, the effect is 6.8 (0.0 to 14.5): the same direction, but not clear.
+- **The new agent is not better than a program without an LLM** (laws of cricket: 74 of 85). Its questions follow the same three laws. So its strength comes from the fixed questions, not from a clever LLM.
+- We made 12 comparisons and did not correct the intervals for that.
+- The old agent never finds "both" with Gemini (0 of 10 with every label). "Game changed" is right in 10 of 10, but these are only 10 cases.
+- How stable are the answers? Same cause in a repeated run: Gemini's old agent 142 of 170, local old agent 18 of 30, new agent 30 of 30 for both. Source: `uv run whyfail score --cases main`.
+
 ### 27 December 2026, Day 8 (in progress)
 
 **Ollama updated itself**

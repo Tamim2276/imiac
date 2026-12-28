@@ -1,0 +1,4 @@
+llm,agent,label,cases,right_round_1,right_round_2,right_round_3,average_percent,effect,low,high
+gemini-3.8-live,normal,hidden,85,60,59,59,69.8,,,
+gemini-3.8-live,normal,famous_wrong,85,53,54,52,62.4,7.5,2.4,12.4
+gemini-3.8-live,normal,quiet_wrong,85,60,58,58,69.0,0.8,-3.5,5.2
