@@ -1,0 +1,44 @@
+{
+  "frozen_at": "2026-12-28T20:22:04+06:00",
+  "cases": {
+    "new_leagues": 41,
+    "fingerprint": "3c6aa3acac14f98d3d0424ca9380935b9d54efd1a94f1fd4ba44c96a68e8b975"
+  },
+  "files": {
+    "configs/new_leagues/cases.yaml": "c5be46b7761dccc882866101ba719bbfa590c36911a17ff72c9baea6f0e675a9",
+    "configs/new_leagues/data.yaml": "b8ed1b32ea63fcc2ac7d783d47e5651edf135f15e6c5d7556a50848705aa7f13",
+    "configs/new_leagues/experiment.yaml": "8fa13f8f1bafe21cc5c68235044c6d7c4a1aea1cacb9e8c5ac2a36a2eb4c291e",
+    "configs/new_leagues/results.yaml": "e42cbd7c5ef09140cbbd11124ac178cd3748f25d39b02b46ec774d74b24b4266",
+    "data/new_leagues/labels.csv": "a2773d7d5f15bd97bf6cf040caf759df9c1ee04012e0a6104096b8508ecc7ec9"
+  },
+  "packages": {
+    "python": "3.11.9"
+  },
+  "local": {
+    "model": "qwen3.5:9b",
+    "setups": {
+      "normal": "4c4e0328",
+      "ignore_season": "7ae6280a",
+      "blind_first": "3d330970",
+      "one_prompt": "1c10307f",
+      "single": "961c9486",
+      "split": "98909407"
+    }
+  },
+  "gemini": {
+    "model": "gemini-3.8-live",
+    "setups": {
+      "normal": "a8066b69",
+      "ignore_season": "2b38c44e",
+      "blind_first": "320454aa",
+      "one_prompt": "8c7764ad",
+      "single": "a7df77ea",
+      "split": "55feed4c"
+    }
+  },
+  "ollama": {
+    "ollama": "0.40.26",
+    "digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+    "parameters": "presence_penalty 1.5 temperature 1 top_k 20 top_p 0.95"
+  }
+}

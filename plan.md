@@ -646,6 +646,10 @@ These are 2,130 runs for Gemini and 1,735 for the local LLM (`configs/experiment
   uv run dvc push
   ```
 
+- [x] 9.8 Second test (added on 28 December, after the main results): 41 cases from two new leagues, Big Bash and PSL. The plan is in `journal.md`, written before the runs. `uv run dvc repro` builds the cases.
+- [ ] 9.9 Run the second test, one window for each LLM: `uv run whyfail run-all --cases new_leagues --llm gemini`, and the same with `--llm local`. These are 246 runs for each LLM.
+- [ ] 9.10 When all runs are there: `uv run whyfail make-results --cases new_leagues`. Report the numbers separately from the main cases.
+
 - **Done when:** `uv run whyfail progress --cases main` shows at least steps 1 and 2 finished for both LLMs.
 - **Journal:** start and end times, failed runs, how stable the answers are.
 - **Commit:** `git commit -m "Add results code"`

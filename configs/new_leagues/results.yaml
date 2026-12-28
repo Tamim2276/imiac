@@ -1,0 +1,36 @@
+# How `uv run whyfail make-results --cases new_leagues` compares the runs of the second test.
+# Written on 28 December 2026, before the first run of these cases. The rules are the same as in
+# configs/results.yaml.
+
+seed: 2027
+samples: 10000
+
+# Normal half-seasons where the final totals moved clearly too. A test finds them.
+moved_totals: []
+
+# `above`, `below` and `at_least` are what the main results lead us to expect.
+comparisons:
+  # The main question of this test. In the main cases, the famous season cost Gemini's old agent
+  # 8.2 points more than a quiet one.
+  - name: "Question 2: a quiet wrong season against a famous one"
+    before: {agent: normal, labels: [famous_wrong]}
+    after: {agent: normal, labels: [quiet_wrong]}
+    above: 0
+  - name: "Question 1: a wrong season against a hidden one"
+    before: {agent: normal, labels: [hidden]}
+    after: {agent: normal, labels: [famous_wrong, quiet_wrong]}
+    above: -10
+  - name: "Question 1: the same for the new agent"
+    before: {agent: split, labels: [hidden]}
+    after: {agent: split, labels: [famous_wrong, quiet_wrong]}
+    above: -5
+  - name: "Question 2: the same for the new agent"
+    before: {agent: split, labels: [famous_wrong]}
+    after: {agent: split, labels: [quiet_wrong]}
+  - name: "Extra: the new agent against the old one"
+    before: {agent: normal, labels: [hidden, famous_wrong, quiet_wrong]}
+    after: {agent: split, labels: [hidden, famous_wrong, quiet_wrong]}
+    at_least: 10
+  - name: "Extra: the new agent against the fixed rules"
+    before: {agent: fixed_rules, labels: [hidden]}
+    after: {agent: split, labels: [hidden]}

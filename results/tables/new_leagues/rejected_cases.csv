@@ -1,0 +1,11 @@
+half,cause,bug,reason
+BBL 2021 H1,game_changed,,retrain does not work
+BBL 2021 H2,data_broke,repeated_balls,the bug cannot copy any real change
+BBL 2022 H1,game_changed,,retrain does not work
+BBL 2022 H2,data_broke,repeated_wickets,the bug cannot copy any real change
+BBL 2023 H2,data_broke,repeated_wickets,the bug cannot copy any real change
+BBL 2024 H1,data_broke,repeated_balls,the bug cannot copy any real change
+BBL 2026 H2,data_broke,repeated_wickets,the bug cannot copy any real change
+PSL 2021 H2,data_broke,repeated_balls,the bug cannot copy any real change
+PSL 2024 H1,game_changed,,retrain does not work
+PSL 2024 H2,data_broke,repeated_balls,the bug cannot copy any real change

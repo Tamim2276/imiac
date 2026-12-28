@@ -127,3 +127,75 @@ stages:
       - src/whyfail/domain/labels.py
     outs:
       - data/labels.csv
+
+  # The second test: two leagues that the main cases never use (added after the main results).
+  prepare-new-leagues:
+    desc: The same clean tables for Big Bash and PSL (second test)
+    cmd: whyfail prepare-new-leagues
+    deps:
+      - configs/new_leagues/data.yaml
+      - data/raw/bbl_json.zip
+      - data/raw/psl_json.zip
+      - src/whyfail/adapters/cricsheet_source.py
+      - src/whyfail/adapters/parquet_store.py
+      - src/whyfail/application/new_leagues.py
+      - src/whyfail/application/prepare_data.py
+      - src/whyfail/domain/innings.py
+    outs:
+      - data/new_leagues/processed/balls.parquet
+      - data/new_leagues/processed/innings.parquet
+      - results/tables/new_leagues/matches_kept.csv:
+          cache: false
+      - results/tables/new_leagues/season_averages.csv:
+          cache: false
+
+  build-new-cases:
+    desc: The test cases of the new leagues, with the rules of the main cases (second test)
+    cmd: whyfail build-new-cases
+    deps:
+      - configs/cases.yaml
+      - configs/new_leagues/cases.yaml
+      - configs/score_model.yaml
+      - data/new_leagues/processed/balls.parquet
+      - data/new_leagues/processed/innings.parquet
+      - data/processed/balls.parquet
+      - data/processed/innings.parquet
+      - src/whyfail/adapters/case_files.py
+      - src/whyfail/adapters/parquet_store.py
+      - src/whyfail/adapters/score_models.py
+      - src/whyfail/application/build_cases.py
+      - src/whyfail/application/case_report.py
+      - src/whyfail/application/check_fix.py
+      - src/whyfail/application/half_seasons.py
+      - src/whyfail/application/leagues.py
+      - src/whyfail/application/match_bugs.py
+      - src/whyfail/application/new_leagues.py
+      - src/whyfail/application/score_errors.py
+      - src/whyfail/domain/bugs.py
+      - src/whyfail/domain/cases.py
+      - src/whyfail/domain/causes.py
+      - src/whyfail/domain/features.py
+      - src/whyfail/domain/hidden_names.py
+      - src/whyfail/domain/innings.py
+      - src/whyfail/domain/intervals.py
+      - src/whyfail/domain/measures.py
+    outs:
+      - data/new_leagues/cases
+      - results/tables/new_leagues/cases.csv:
+          cache: false
+      - results/tables/new_leagues/half_seasons.csv:
+          cache: false
+      - results/tables/new_leagues/rejected_cases.csv:
+          cache: false
+
+  make-new-labels:
+    desc: Which season does an agent see in the cases of the new leagues? (second test)
+    cmd: whyfail make-labels --cases new_leagues
+    deps:
+      - configs/labels.yaml
+      - data/new_leagues/cases
+      - src/whyfail/adapters/case_files.py
+      - src/whyfail/application/make_labels.py
+      - src/whyfail/domain/labels.py
+    outs:
+      - data/new_leagues/labels.csv

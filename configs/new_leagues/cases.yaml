@@ -1,0 +1,33 @@
+# The cases of the second test. All rules are the same as in configs/cases.yaml (a test checks it).
+# New are only the leagues, the years of the old models, and the folder.
+
+seed: 2027
+
+# Like in the main cases, the first season is only used for the first averages. BBL learns from the
+# same years as BPL. PSL started in 2016, so its old model has only four seasons.
+old_models:
+  BBL: [2013, 2019]
+  PSL: [2017, 2020]
+
+rule_tolerance: 0.01
+
+bugs:
+  size_step: 0.01
+  largest_size:
+    missing_balls: 0.5
+    repeated_balls: 0.5
+    lost_runs: 0.5
+    repeated_wickets: 1.0
+  closest: 1.0
+
+pairs: []
+
+cases:
+  folder: data/new_leagues/cases
+  normal_limit: 6.0
+  rules:
+    halves_before: 2
+    bug_share: 0.5
+  # In the main cases, we chose the "both" cases by hand. Here, nothing is chosen by hand.
+  both: []
+  practice_sets: {}

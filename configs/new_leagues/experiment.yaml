@@ -1,0 +1,9 @@
+# The runs of the second test (new leagues). Every run once, in this order.
+#     uv run whyfail run-all --cases new_leagues --llm gemini
+#     uv run whyfail run-all --cases new_leagues --llm local
+steps:
+  - agents: [normal, split]
+    labels: [hidden, famous_wrong, quiet_wrong]
+    llms: [local, gemini]
+
+pauses: [60, 60, 300, 900, 1800, 1800, 3600, 3600]

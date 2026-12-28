@@ -1,0 +1,42 @@
+# The second test: two leagues that the main cases never use. Added on 28 December 2026, after the
+# main results. The files of the main experiment do not change.
+# Source: https://cricsheet.org/downloads/ (free to use, credit needed)
+
+# The program stops if a file is not exactly the one we used.
+sources:
+  BBL: # Big Bash League, Australia
+    file: data/raw/bbl_json.zip
+    sha256: 4124a7b6d36798b70ae461c234b83acdd55dcc20e2e77908a4a996b6a6d5e92e
+  PSL: # Pakistan Super League
+    file: data/raw/psl_json.zip
+    sha256: 59222dd5bec34d7a1d4510f49bbfad3a98bed21582865afe061c91defeeabef0
+
+processed_folder: data/new_leagues/processed
+
+# Cricsheet uses the match numbers of ESPNcricinfo, so every match has a scorecard there.
+scorecard_link: https://www.espncricinfo.com/ci/engine/match/{match}.html
+
+choice:
+  # The Big Bash 2026/27 is still being played.
+  left_out_seasons:
+    BBL: ["2026/27"]
+  # The other team got 5 penalty runs, so our balls cannot add up to the official target.
+  left_out_matches: ["1386128"]
+  # Cricsheet has two names for the PSL 2021, and one of them also has the last 4 matches of 2020.
+  # Both seasons were stopped by Covid. The year of the match is right for every PSL season.
+  season_is_year: [PSL]
+
+# Old name: name that we use. A name that is not in the list stays as it is.
+teams:
+  BBL: {}
+  PSL: {}
+
+# Grounds that only got a new name from a sponsor, or that have two names in the files.
+venues:
+  BBL:
+    Etihad Stadium, Melbourne: Marvel Stadium, Melbourne
+    GMHBA Stadium, South Geelong, Victoria: Geelong Cricket Ground
+    Metricon Stadium, Carrara: Heritage Bank Stadium, Carrara
+    Sydney Showground Stadium: ENGIE Stadium, Sydney
+  PSL:
+    National Stadium, Karachi: National Bank Cricket Arena, Karachi

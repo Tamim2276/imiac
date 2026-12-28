@@ -1,0 +1,5 @@
+outs:
+- md5: d966ae49bd17fa88e300c844e00ac835
+  size: 2753982
+  hash: md5
+  path: bbl_json.zip

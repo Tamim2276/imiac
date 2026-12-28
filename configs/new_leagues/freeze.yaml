@@ -1,0 +1,10 @@
+# The second test needs everything that was frozen for the main runs (configs/freeze.yaml), and
+# these files too. `uv run whyfail freeze --cases new_leagues` saves their fingerprints.
+files:
+  - configs/new_leagues/cases.yaml
+  - configs/new_leagues/data.yaml
+  - configs/new_leagues/experiment.yaml
+  - configs/new_leagues/results.yaml
+  - data/new_leagues/labels.csv
+
+packages: []

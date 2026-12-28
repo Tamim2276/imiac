@@ -6,7 +6,7 @@ import sys
 import time
 from collections.abc import Callable, Mapping
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import asdict
+from dataclasses import asdict, dataclass
 from datetime import datetime
 from enum import StrEnum
 from pathlib import Path
@@ -32,6 +32,7 @@ from whyfail.adapters.score_models import AverageModel, LightGBMModel, LinearMod
 from whyfail.adapters.settings import (
     CaseSettings,
     CheckSettings,
+    DataSettings,
     LLMSettings,
     MissingKeyError,
     ScoreModelSettings,
@@ -43,6 +44,7 @@ from whyfail.adapters.settings import (
     load_label_settings,
     load_llm_settings,
     load_memory_quiz,
+    load_new_league_settings,
     load_outside_agent_settings,
     load_quiz,
     load_result_settings,
@@ -87,9 +89,10 @@ from whyfail.application.memory_quiz import (
     run_quiz,
     season_scores,
 )
+from whyfail.application.new_leagues import build_new_cases, choose_matches
 from whyfail.application.outside_agent import OutsideAgent, count_with_others
 from whyfail.application.outside_agent import everything_said as everything_said_outside
-from whyfail.application.ports import ChatError, ChatModel, RunStats, ScoreModel
+from whyfail.application.ports import ChatError, ChatModel, MatchRecord, RunStats, ScoreModel
 from whyfail.application.prepare_data import DataError, Names, prepare, season_averages
 from whyfail.application.run_experiment import (
     NoAnswerError,
@@ -129,6 +132,8 @@ EXPERIMENT_CONFIG = Path("configs/experiment.yaml")
 FREEZE_CONFIG = Path("configs/freeze.yaml")
 RESULT_CONFIG = Path("configs/results.yaml")
 OUTSIDE_CONFIG = Path("configs/outside_agent.yaml")
+NEW_LEAGUES = Path("configs/new_leagues")  # the second test has its own settings and labels
+NEW_LABELS = Path("data/new_leagues/labels.csv")
 ENV_FILE = Path(".env")
 LABELS = Path("data/labels.csv")
 TABLES = Path("results/tables")
@@ -156,17 +161,42 @@ class LLMChoice(StrEnum):
 
 
 class CaseSet(StrEnum):
-    """`main` runs only after the freeze on Day 8. The other names are like in `cases.yaml`."""
+    """`main` runs only after the freeze on Day 8, and `new_leagues` only after its own freeze.
+
+    The other names are like in `cases.yaml`.
+    """
 
     PRACTICE = "practice"
     TOY = "toy"
     EXAM = "exam"
     MAIN = "main"
+    NEW_LEAGUES = "new_leagues"
 
     @property
     def prefix(self) -> str:
         """The names of the cases start with this."""
-        return "case" if self is CaseSet.MAIN else self.value
+        return {CaseSet.MAIN: "case", CaseSet.NEW_LEAGUES: "new"}.get(self, self.value)
+
+
+@dataclass(frozen=True)
+class StudyFiles:
+    """The settings and the labels that belong to a set of cases."""
+
+    cases: Path
+    experiment: Path
+    results: Path
+    labels: Path
+
+
+def _files_of(cases: CaseSet) -> StudyFiles:
+    if cases is CaseSet.NEW_LEAGUES:
+        own = (NEW_LEAGUES / f"{name}.yaml" for name in ("cases", "experiment", "results"))
+        return StudyFiles(*own, NEW_LABELS)
+    return StudyFiles(CASE_CONFIG, EXPERIMENT_CONFIG, RESULT_CONFIG, LABELS)
+
+
+def _case_files(cases: CaseSet) -> CaseFiles:
+    return CaseFiles(load_case_settings(_files_of(cases).cases).cases.folder)
 
 
 @app.callback()
@@ -272,28 +302,50 @@ def prepare_data() -> None:
     """Day 2: build the clean tables `balls` and `innings` from the Cricsheet files."""
     settings = load_data_settings(DATA_CONFIG)
     try:
-        matches = [
-            match
-            for league, source in settings.sources.items()
-            for match in CricsheetSource(league, source.file, source.sha256).read()
-        ]
-        data = prepare(matches, Names(settings.teams, settings.venues))
+        _save_matches(_read_matches(settings), settings, TABLES)
     except (SourceError, DataError) as error:
         typer.echo(f"Stopped: {error}")
         raise typer.Exit(code=1) from None
 
+
+@app.command("prepare-new-leagues")
+def prepare_new_leagues() -> None:
+    """Second test: build the same clean tables for the two new leagues."""
+    settings = load_new_league_settings(NEW_LEAGUES / "data.yaml")
+    try:
+        matches = _read_matches(settings)
+        _save_matches(choose_matches(matches, settings.choice), settings, _new_tables())
+    except (SourceError, DataError) as error:
+        typer.echo(f"Stopped: {error}")
+        raise typer.Exit(code=1) from None
+
+
+def _new_tables() -> Path:
+    return TABLES / CaseSet.NEW_LEAGUES
+
+
+def _read_matches(settings: DataSettings) -> list[MatchRecord]:
+    return [
+        match
+        for league, source in settings.sources.items()
+        for match in CricsheetSource(league, source.file, source.sha256).read()
+    ]
+
+
+def _save_matches(matches: list[MatchRecord], settings: DataSettings, tables: Path) -> None:
+    data = prepare(matches, Names(settings.teams, settings.venues))
     store = ParquetStore(settings.processed_folder)
     store.save("balls", data.balls)
     store.save("innings", data.innings)
     averages = season_averages(data.innings)
-    save_table(TABLES / "matches_kept.csv", data.counts)
-    save_table(TABLES / "season_averages.csv", averages)
+    save_table(tables / "matches_kept.csv", data.counts)
+    save_table(tables / "season_averages.csv", averages)
 
     typer.echo(f"\nMatches\n{data.counts.to_string(index=False)}")
     typer.echo(f"\nAverage first innings\n{averages.to_string(index=False)}")
     typer.echo(
         f"\nSaved {len(data.innings)} innings and {len(data.balls)} balls"
-        f" in {settings.processed_folder}, and two tables in {TABLES}"
+        f" in {settings.processed_folder}, and two tables in {tables}"
     )
 
 
@@ -426,6 +478,41 @@ def build_test_cases() -> None:
     typer.echo(f"\nSaved these and {len(practice)} practice cases in {cases.folder}")
 
 
+@app.command("build-new-cases")
+def build_new_league_cases() -> None:
+    """Second test: build its cases with the same rules, and try every fix in every case."""
+    settings = load_case_settings(_files_of(CaseSet.NEW_LEAGUES).cases)
+    old, seed, cases = load_case_settings(CASE_CONFIG), settings.seed, settings.cases
+    files = CaseFiles(cases.folder)
+    try:
+        files.require_empty()
+    except CasesExistError as error:
+        typer.echo(f"Stopped: {error}")
+        raise typer.Exit(code=1) from None
+
+    leagues = _load_leagues(settings, load_new_league_settings(NEW_LEAGUES / "data.yaml"))
+    halves = find_half_seasons(leagues, settings.old_models, cases.normal_limit, seed)
+    old_halves = find_half_seasons(
+        _load_leagues(old), old.old_models, old.cases.normal_limit, old.seed
+    )
+    old_models = {name: league.predict for name, league in leagues.items()}
+    builder = CaseBuilder(
+        {**old_halves, **halves}, old_models, LinearModel(), settings.bugs, cases.rules
+    )
+    built, rejected = build_new_cases(builder, leagues, CaseSet.NEW_LEAGUES.prefix, seed)
+    truth, halves_table = truth_table(built), table_of_halves(halves)
+    files.save([one.case for one in built], truth.round(2))
+
+    tables = _new_tables()
+    save_table(tables / "half_seasons.csv", halves_table.round(2))
+    save_table(tables / "cases.csv", summarise_cases(truth).drop(columns="ipl_cases").round(2))
+    save_table(tables / "rejected_cases.csv", rejected)
+    tracker = MlflowTracker(MLFLOW_DATABASE, MLFLOW_FILES)
+    track_cases(truth, rejected, seed, "new leagues", tracker)
+    typer.echo(f"\n{describe_cases(halves_table, truth, rejected)}")
+    typer.echo(f"\nSaved in {cases.folder}")
+
+
 @app.command("memory-quiz")
 def memory_quiz(
     llm: Annotated[LLMChoice, typer.Option(help="Which LLM.")] = LLMChoice.BOTH,
@@ -471,42 +558,59 @@ def _save_quiz(table: pd.DataFrame, stats: RunStats) -> None:
 
 
 @app.command("make-labels")
-def make_season_labels() -> None:
+def make_season_labels(
+    cases: Annotated[
+        CaseSet, typer.Option(help="`new_leagues`, or anything else for all other cases.")
+    ] = CaseSet.MAIN,
+) -> None:
     """Day 7: which season does an agent see, for every case and every label?"""
-    truth = CaseFiles(load_case_settings(CASE_CONFIG).cases.folder).load_truth()
+    truth, labels = _case_files(cases).load_truth(), _files_of(cases).labels
     table = make_labels(truth, load_label_settings(LABEL_CONFIG))
-    save_table(LABELS, table)
+    save_table(labels, table)
     wrong = table[table["label"].str.contains("wrong")]
     counts = pd.crosstab(wrong["season"], wrong["label"])
     typer.echo(f"\nHow many cases get which wrong season?\n{counts.to_string()}")
-    typer.echo(f"\nSaved in {LABELS}")
+    typer.echo(f"\nSaved in {labels}")
 
 
 @app.command("freeze")
-def freeze() -> None:
-    """Day 8: save a fingerprint of everything that must not change during the main runs."""
-    path = TABLES / f"{FROZEN}.json"
+def freeze(
+    cases: Annotated[CaseSet, typer.Option(help="`main` or `new_leagues`.")] = CaseSet.MAIN,
+) -> None:
+    """Day 8: save a fingerprint of everything that must not change during the main runs.
+
+    The second test has its own list. It also needs the frozen setup of the main runs.
+    """
+    folder = _frozen_folder(cases)
+    path = folder / f"{FROZEN}.json"
     if path.exists():
         typer.echo(f"Stopped: {path} is there already. After the freeze, nothing may change")
         raise typer.Exit(code=1)
+    if cases is CaseSet.NEW_LEAGUES:
+        _require_frozen(CaseSet.MAIN, LLMChoice.BOTH)
     try:
-        setup = _present_setup([LLMChoice.LOCAL, LLMChoice.GEMINI])
+        setup = _present_setup([LLMChoice.LOCAL, LLMChoice.GEMINI], cases)
     except ChatError as error:
         typer.echo(f"Stopped: {error}")
         raise typer.Exit(code=1) from None
     now = datetime.now().astimezone().isoformat(timespec="seconds")
-    save_json(TABLES, FROZEN, {"frozen_at": now, **setup})
-    typer.echo(f"Saved in {path}. From now on, the main cases can run")
+    save_json(folder, FROZEN, {"frozen_at": now, **setup})
+    typer.echo(f"Saved in {path}. From now on, the {cases} cases can run")
 
 
-def _present_setup(llms: list[LLMChoice]) -> dict[str, object]:
+def _frozen_folder(cases: CaseSet) -> Path:
+    return _new_tables() if cases is CaseSet.NEW_LEAGUES else TABLES
+
+
+def _present_setup(llms: list[LLMChoice], cases: CaseSet) -> dict[str, object]:
     """Everything that is frozen, as it is now. Without the local LLM, Ollama is not needed."""
-    settings, llm_settings = load_freeze_settings(FREEZE_CONFIG), load_llm_settings(LLM_CONFIG)
+    own_list = NEW_LEAGUES / "freeze.yaml" if cases is CaseSet.NEW_LEAGUES else FREEZE_CONFIG
+    settings, llm_settings = load_freeze_settings(own_list), load_llm_settings(LLM_CONFIG)
     agents = load_agent_settings(AGENT_CONFIG)
-    folder = load_case_settings(CASE_CONFIG).cases.folder
+    folder = load_case_settings(_files_of(cases).cases).cases.folder
     setup: dict[str, object] = {
         "cases": {
-            "main": len(CaseFiles(folder).names(CaseSet.MAIN.prefix)),
+            cases.value: len(CaseFiles(folder).names(cases.prefix)),
             "fingerprint": fingerprint_of_folder(folder),
         },
         "files": {path.as_posix(): fingerprint(path) for path in settings.files},
@@ -521,16 +625,19 @@ def _present_setup(llms: list[LLMChoice]) -> dict[str, object]:
 
 
 def _require_frozen(cases: CaseSet, llm: LLMChoice) -> None:
-    """The main cases run only with exactly the frozen setup."""
-    if cases is not CaseSet.MAIN:
+    """The main cases run only with exactly the frozen setup. The new leagues need both setups."""
+    if cases not in (CaseSet.MAIN, CaseSet.NEW_LEAGUES):
         return
-    path = TABLES / f"{FROZEN}.json"
+    if cases is CaseSet.NEW_LEAGUES:
+        _require_frozen(CaseSet.MAIN, llm)
+    path = _frozen_folder(cases) / f"{FROZEN}.json"
     if not path.exists():
-        typer.echo("Stopped: the main cases are locked until the freeze (uv run whyfail freeze)")
+        command = "uv run whyfail freeze" + (f" --cases {cases}" * (cases is not CaseSet.MAIN))
+        typer.echo(f"Stopped: the {cases} cases are locked until the freeze ({command})")
         raise typer.Exit(code=1)
     frozen = json.loads(path.read_text(encoding="utf-8"))
     try:
-        changes = find_changes(frozen, _present_setup(_chosen(llm)))
+        changes = find_changes(frozen, _present_setup(_chosen(llm), cases))
     except ChatError as error:
         typer.echo(f"Stopped: {error}")
         raise typer.Exit(code=1) from None
@@ -556,7 +663,7 @@ def run_agent(
     """Day 6: an agent investigates test cases. This never opens the file with the truth."""
     _require_frozen(cases, llm)
     settings = load_agent_settings(AGENT_CONFIG)
-    files = CaseFiles(load_case_settings(CASE_CONFIG).cases.folder)
+    files = _case_files(cases)
     names = _choose_cases(files.names(cases.prefix), case or [])
     label = Label(LabelKind.CHOSEN, season) if season else Label(LabelKind.HIDDEN)
     for chat, llm_settings in [_connect(name) for name in _chosen(llm)]:
@@ -593,9 +700,9 @@ def run_whole_plan(
     """
     _require_frozen(cases, llm)
     settings = load_agent_settings(AGENT_CONFIG)
-    experiment = load_experiment_settings(EXPERIMENT_CONFIG)
-    files = CaseFiles(load_case_settings(CASE_CONFIG).cases.folder)
-    names, labels = _choose_cases(files.names(cases.prefix), case or []), _read_labels()
+    experiment = load_experiment_settings(_files_of(cases).experiment)
+    files = _case_files(cases)
+    names, labels = _choose_cases(files.names(cases.prefix), case or []), _read_labels(cases)
     for name, (chat, llm_settings) in {one: _connect(one) for one in _chosen(llm)}.items():
         setups, log = _setups(settings, llm_settings), _run_log(cases, chat.name)
         records, plan = log.read(), plan_runs(experiment.steps, name, names, labels)
@@ -628,9 +735,9 @@ def progress(
 ) -> None:
     """Days 8 and 9: how many runs are finished, and how long will the others take?"""
     settings, llms = load_agent_settings(AGENT_CONFIG), load_llm_settings(LLM_CONFIG)
-    steps = load_experiment_settings(EXPERIMENT_CONFIG).steps
-    names = CaseFiles(load_case_settings(CASE_CONFIG).cases.folder).names(cases.prefix)
-    labels = _read_labels()
+    steps = load_experiment_settings(_files_of(cases).experiment).steps
+    names = _case_files(cases).names(cases.prefix)
+    labels = _read_labels(cases)
     for name in _chosen(LLMChoice.BOTH):
         llm_settings = getattr(llms, name).model_dump()
         records = _run_log(cases, llm_settings["model"]).read()
@@ -680,12 +787,13 @@ def _describe_progress(table: pd.DataFrame) -> str:
     return f"{shown}\n{finished} of {planned} runs are finished, {time_left}"
 
 
-def _read_labels() -> Callable[[str, LabelKind], Label]:
+def _read_labels(cases: CaseSet) -> Callable[[str, LabelKind], Label]:
     """The season for every case and label. This list says nothing about the causes."""
-    if not LABELS.exists():
+    labels = _files_of(cases).labels
+    if not labels.exists():
         typer.echo("Stopped: there are no labels yet. Make them with: uv run dvc repro")
         raise typer.Exit(code=1)
-    table = pd.read_csv(LABELS, keep_default_na=False)
+    table = pd.read_csv(labels, keep_default_na=False)
     return lambda case, kind: find_label(table, case, kind)
 
 
@@ -745,7 +853,7 @@ def score(
     every_run: Annotated[bool, typer.Option(help="Count repeated runs too.")] = False,
 ) -> None:
     """Compare the saved runs with the truth. Of repeated runs, only the first one counts."""
-    settings = load_case_settings(CASE_CONFIG)
+    settings = load_case_settings(_files_of(cases).cases)
     files = CaseFiles(settings.cases.folder)
     records = _read_logs(cases)
     if not records:
@@ -768,7 +876,7 @@ def make_all_results(
     So nobody sees a part of the results, and then changes something.
     """
     records = _read_complete_runs(cases)
-    settings = load_case_settings(CASE_CONFIG)
+    settings = load_case_settings(_files_of(cases).cases)
     files = CaseFiles(settings.cases.folder)
     names = files.names(cases.prefix)
     truth = files.load_truth()
@@ -776,7 +884,7 @@ def make_all_results(
         records,
         simple_records(map(files.load, names), settings.rule_tolerance),
         truth[truth["case"].isin(names)],
-        load_result_settings(RESULT_CONFIG),
+        load_result_settings(_files_of(cases).results),
     )
     for name, table in results.items():
         save_table(TABLES / cases / f"{name}.csv", table)
@@ -800,8 +908,8 @@ def run_outside_agent(
     _refuse_main_cases(cases)
     _refuse_text_model(llm)
     settings, texts = load_outside_agent_settings(OUTSIDE_CONFIG), load_agent_settings(AGENT_CONFIG)
-    files = CaseFiles(load_case_settings(CASE_CONFIG).cases.folder)
-    names, labels = _choose_cases(files.names(cases.prefix), case or []), _read_labels()
+    files = _case_files(cases)
+    names, labels = _choose_cases(files.names(cases.prefix), case or []), _read_labels(cases)
     from whyfail.adapters import smolagents_agent  # it needs some seconds to load
     from whyfail.adapters.python_box import PythonBox
 
@@ -836,8 +944,8 @@ def run_outside_agent(
 
 
 def _refuse_main_cases(cases: CaseSet) -> None:
-    if cases is CaseSet.MAIN:
-        typer.echo("Stopped: the outside agent is not frozen yet, so it may not see the main cases")
+    if cases in (CaseSet.MAIN, CaseSet.NEW_LEAGUES):
+        typer.echo(f"Stopped: the outside agent is not frozen, so it may not see the {cases} cases")
         raise typer.Exit(code=1)
 
 
@@ -850,7 +958,7 @@ def score_outside_agent(
     if not outside:
         typer.echo("There are no runs yet")
         raise typer.Exit(code=1)
-    truth = CaseFiles(load_case_settings(CASE_CONFIG).cases.folder).load_truth()
+    truth = _case_files(cases).load_truth()
     typer.echo(f"\n{count_with_others(outside, _read_logs(cases), truth).to_string(index=False)}")
 
 
@@ -872,9 +980,9 @@ def show_outside_run(
 def _read_complete_runs(cases: CaseSet) -> list[dict[str, object]]:
     """The runs of both LLMs with the present texts and settings. Stop if one is missing."""
     settings, llms = load_agent_settings(AGENT_CONFIG), load_llm_settings(LLM_CONFIG)
-    steps = load_experiment_settings(EXPERIMENT_CONFIG).steps
-    names = CaseFiles(load_case_settings(CASE_CONFIG).cases.folder).names(cases.prefix)
-    labels, complete = _read_labels(), []
+    steps = load_experiment_settings(_files_of(cases).experiment).steps
+    names = _case_files(cases).names(cases.prefix)
+    labels, complete = _read_labels(cases), []
     for llm in _chosen(LLMChoice.BOTH):
         llm_settings = getattr(llms, llm).model_dump()
         setups = _setups(settings, llm_settings)
@@ -948,17 +1056,19 @@ def _logs_in(folder: Path) -> list[list[dict[str, object]]]:
     return [JsonlRunLog(file).read() for file in sorted(folder.glob("*.jsonl"))]
 
 
-def _load_leagues(settings: CaseSettings) -> dict[str, League]:
-    """Both leagues with their old models."""
+def _load_leagues(settings: CaseSettings, data: DataSettings | None = None) -> dict[str, League]:
+    """Two leagues with their old models: IPL and BPL, or the leagues in `data`."""
     model_settings = load_score_model_settings(SCORE_MODEL_CONFIG)
-    balls = ParquetStore(load_data_settings(DATA_CONFIG).processed_folder).load("balls")
+    data = data or load_data_settings(DATA_CONFIG)
+    balls = ParquetStore(data.processed_folder).load("balls")
     main_model = _main_models(model_settings)[0]
-    return make_leagues(_load_matches(model_settings), balls, main_model, settings.old_models)
+    matches = _load_matches(model_settings, data)
+    return make_leagues(matches, balls, main_model, settings.old_models)
 
 
-def _load_matches(settings: ScoreModelSettings) -> pd.DataFrame:
+def _load_matches(settings: ScoreModelSettings, data: DataSettings | None = None) -> pd.DataFrame:
     """All first innings, with the inputs of the score model."""
-    store = ParquetStore(load_data_settings(DATA_CONFIG).processed_folder)
+    store = ParquetStore((data or load_data_settings(DATA_CONFIG)).processed_folder)
     return add_averages(store.load("innings"), settings.prior_matches)
 
 

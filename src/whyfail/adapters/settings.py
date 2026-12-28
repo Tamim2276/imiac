@@ -24,6 +24,7 @@ from whyfail.application.memory_quiz import (
     SeasonRules,
     direction_of,
 )
+from whyfail.application.new_leagues import MatchChoice
 from whyfail.application.outside_agent import OutsideSettings
 from whyfail.application.run_experiment import RunStep
 from whyfail.application.try_pairs import Pair
@@ -98,6 +99,12 @@ class DataSettings(_Settings):
     scorecard_link: str
     teams: dict[str, dict[str, str]]
     venues: dict[str, dict[str, str]]
+
+
+class NewLeagueSettings(DataSettings):
+    """The leagues of the second test."""
+
+    choice: MatchChoice
 
 
 class ChoiceSettings(_Settings):
@@ -272,6 +279,10 @@ def load_llm_settings(path: Path) -> LLMSettings:
 
 def load_data_settings(path: Path) -> DataSettings:
     return DataSettings.model_validate(_read_yaml(path))
+
+
+def load_new_league_settings(path: Path) -> NewLeagueSettings:
+    return NewLeagueSettings.model_validate(_read_yaml(path))
 
 
 def load_score_model_settings(path: Path) -> ScoreModelSettings:

@@ -163,6 +163,7 @@ Notes for writing the paper. Add to it after every finished piece of work.
 | 27 Dec | Compare the famous label in two groups of broken-data cases: 48 where the predictions are too low, and 17 where they are too high | Higher totals explain only the first group. So the second group is a control: there, the famous label should mislead no more than the quiet one. We decided this before any main run. A test counts the two groups (`tests/integration/test_cases.py`) |
 | 27 Dec | The words of `blind_first` and `one_prompt` do not ask for a short reason, and the limit for one reply of the local LLM stays at 1,024 tokens | The local LLM thinks in its reason. With a short one, `one_prompt` was fast but wrong. With more room, it went in circles. After a cut-off, it simply starts again |
 | 27 Dec | A program that knows the three laws of cricket is in the comparison, but not as a rival | It shows how much the data can tell. We wrote it for our bugs, so it would not find a new kind of fault |
+| 28 Dec | A second test on two new leagues, Big Bash and PSL, reported separately. The main cases stay as they are | 27 half-seasons are few. Adding cases to the main test after seeing its results would not be fair |
 | 26 Dec | A session that is too long for the local LLM is an error | Ollama would silently cut off the beginning, and the answer would look normal |
 
 ## 3. Limits to mention in the paper
@@ -196,6 +197,7 @@ Notes for writing the paper. Add to it after every finished piece of work.
 - We added the score "does the chosen fix work?" after we saw the practice results, but before any main run.
 - The practice cases are unclear on purpose. In 4 of the 5 with a changed game, the change of the totals can be luck (its 95% range includes 0). So they cannot show how good an agent is on clear cases.
 
+- The second test (Big Bash and PSL) was added after we saw the main results. Its plan was written before its runs.
 - The ready-made agent (smolagents) was added after we saw the main results. Its texts and limits are chosen on the practice cases only.
 - We changed two things around smolagents, not its instructions or its loop: the LLM gives its thought and code in a function call (Gemini Live speaks, and speech cannot carry code), and the code runs in our own closed box. Like our own agents, it gets no extra chance after 20 steps.
 
@@ -213,6 +215,7 @@ IEEE asks authors to report AI-generated text, figures, images and code in the a
 | 26 Dec | Wrote the Day 5 code and tests, suggested the rules for the test cases, built the cases | Yes: code, test cases and tables |
 | 26 Dec | Wrote the Day 6 code and tests, wrote the prompts, read the first runs | Yes: code and prompts |
 | 26 Dec | Searched for papers about better agents, tried many versions, wrote the new agents, their texts and tests, made the toy and exam cases | Yes: code, prompts and toy cases |
+| 28 Dec | Suggested the second test on new leagues, wrote its code, settings and tests | Yes, if the second test goes into the paper |
 | 28 Dec | Suggested smolagents, wrote the closed box, the connection to our LLMs, the task text and the tests | Yes, if the comparison goes into the paper |
 | 28 Dec | Wrote the code and tests for the results (tables, intervals, figure), and suggested the comparisons in `configs/results.yaml` | Yes: code, tables and figure |
 | 27 Dec | Wrote the Day 8 code and tests (freeze, score of the chosen fix), read the practice runs, wrote the questions for the predictions. The author chose the predictions | Yes: code and tables |
@@ -310,6 +313,22 @@ Without an LLM: always retrain 10, the fixed rules 47, the three laws of cricket
 - **The numbers of the first round were better** (right causes: 7 of 10, 5 of 10 and 6 of 9). We keep the second version because its connection is right, not because of its score. The difference shows how much is luck.
 - 10 practice cases cannot answer our questions. They only show that this agent works on our cases.
 - Still open: the local LLM (the GPU was busy). Then the author decides about a freeze and the main cases: 85 cases with 3 labels are 255 runs for each LLM. For Gemini, this is about 1.7 hours at 24 seconds for each run.
+
+**The second test, on two new leagues: the plan (written before any run)**
+
+- Why: the 85 main cases come from only 27 half-seasons of two leagues, and the effect of the famous season on Gemini's old agent is close to the limit (8.2 points, p = 0.065). More cases from the same matches would add little. So we test again on matches that no main case uses. The author chose this on 28 December, after the main results.
+- **We report it separately, also if it goes against us.** The 85 main cases and their results stay as they are.
+- Leagues: Big Bash (BBL, Australia) and PSL (Pakistan), downloaded from Cricsheet on 28 December. The files are fixed with SHA-256 (`configs/new_leagues/data.yaml`). Left out: the BBL season 2026/27 (not finished), and one BBL match with 5 penalty runs. The season of a PSL match is its year, because Cricsheet mixes two seasons that Covid stopped.
+- 953 normal first innings: 610 BBL and 343 PSL (`results/tables/new_leagues/matches_kept.csv`). The old model learns from BBL 2013-2019 (250 matches, the same years as BPL) and PSL 2017-2020 (113 matches, because PSL started in 2016).
+- The rules for the cases are the same as for the main cases (`tests/integration/test_new_league_cases.py` checks it). No case is chosen by hand, so there are no "both" cases. A bug may copy the real changes of all four leagues.
+- **41 cases from 18 half-seasons:** 33 with broken data (27 BBL, 6 PSL) and 8 with a changed game (1 BBL, 7 PSL). In 27 of the 33, the predictions are too low. 10 plans were rejected by the rules (`results/tables/new_leagues/rejected_cases.csv`).
+- Runs: old and new agent (`normal`, `split`), 3 labels (hidden, famous wrong, quiet wrong), both LLMs, every run once: 246 runs for each LLM. The same six seasons for the wrong labels. No prompt, setting or agent code changes: the program checks the freeze of the main runs and a second one for the new files (`results/tables/new_leagues/frozen_setup.json`).
+- **What we expect from the main results** (`configs/new_leagues/results.yaml`): the old agent is right more often with a quiet wrong season than with a famous one. The new agent loses less than 5 points through a wrong season, and it is at least 10 points better than the old one.
+- Known before the runs:
+  - It is a small test. Even if the effect is as large as before, it can fail to be clear.
+  - 4 of the 8 real changes are not clear when part B is compared with part A (in the main cases: 1 of 10). There, "not sure" is an understandable answer. A program that knows the laws of cricket solves 36 of 41.
+  - In one case (`new_025`), the clue of the repeated wickets is weaker than in all main cases: 0.19 in a match, against at most 0.04 in clean data. It stays in, because no case is chosen by hand.
+  - At the end, an agent guesses the season from a list with IPL and BPL seasons only, because the agents are frozen. So the guesses mean nothing here.
 
 ### 27 December 2026, Day 8 (in progress)
 

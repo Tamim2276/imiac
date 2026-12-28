@@ -47,7 +47,7 @@ def test_every_case_runs_with_every_label_and_only_once(ready, llms):
 def test_the_main_cases_are_locked(ready, llms):
     result = run("run-outside", "--llm", "gemini", "--cases", "main")
     assert result.exit_code == 1
-    assert "not frozen yet" in result.output
+    assert "the outside agent is not frozen" in result.output
 
 
 def test_a_failed_run_is_repeated(ready, llms, monkeypatch):
