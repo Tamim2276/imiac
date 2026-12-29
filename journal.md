@@ -154,6 +154,7 @@ Notes for writing the paper. Add to it after every finished piece of work.
 | 27 Dec | On Gemini, the old agent does every main case three times with the hidden, famous wrong and quiet wrong season. The main result is still the first run of every case. The average of the three runs is a second look. Decided before any main run | In the practice runs, its cause changed in 2 of 10 repeated runs without any change of the text. The new agent and the local LLM are more stable |
 | 28 Dec | Add a ready-made agent from the web (smolagents 1.26.2) as a comparison, first on the practice cases only. **Decided after we saw the main results**, and the paper must say so | All our agents use checks that we chose. This one writes its own code and gets only the two tables, the alert and the list of answers. So it shows what happens without our help |
 | 28 Dec | smolagents runs on all 85 main cases, with both LLMs. Its setup is frozen before the first of these runs | 10 practice cases cannot show a difference. With both LLMs, the comparison is complete. The local LLM needs about 16 hours, and there is time |
+| 29 Dec, later | The main message of the paper: agents that choose their own checks often miss the cause. Fixed checks and small questions fix this, even with a small LLM. The famous season stays as a question that we tested but could not confirm | It is what both tests show. The famous season did more harm than the quiet one in the main cases, but not in the second test |
 | 29 Dec, later | The paper compares only LLM agents: the old agent, the new agent, one prompt and smolagents. No program without an LLM is in the paper: not the three laws of cricket, not the fixed rules, not "always retrain". This replaces the row below | The goal is to compare with existing agents and to make a good one. The program with the laws works because we know the faults that we made. All three go, because showing only the weaker ones would give a wrong picture. The results stay in this journal and in `results/`. So the paper must not say that an LLM is needed, or that simpler ways fail |
 | 29 Dec | The paper shows the program with the three laws of cricket as a reference with expert knowledge, not as a rival: one row in the table and one or two sentences. Its numbers stand there for both tests | We wrote it for our own bugs, so it knows what to look for. The new agent gets as far: 73 and 73 against 74 of 85, and 40 (Gemini) and 36 (local LLM) against 36 of 41. We do not call it an upper limit, because Gemini goes past it in the second test |
 | 28 Dec | The program with the three laws of cricket stays in the main table | It gets 74 of 85, as much as our new agent. Leaving it out would hide a result that goes against us |
@@ -231,6 +232,10 @@ IEEE asks authors to report AI-generated text, figures, images and code in the a
 ## 5. Daily log
 
 ### 29 December 2026, Day 9 (in progress)
+
+**Backup (step 9.7)**
+
+- One zip file with all logs and data (41.6 MB, 1,381 files), made on 29 December at 17:29. Every file was compared with the original after packing. The user uploaded it to a private online folder. It replaces the DVC remote on a USB drive, because one file is simpler. A new zip follows at the end of Day 10.
 
 **Reading 5 logs (step 9.1): 5 of 5 read, two of them `case_010`**
 

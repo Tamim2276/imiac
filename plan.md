@@ -638,14 +638,7 @@ These are 2,130 runs for Gemini and 1,735 for the local LLM (`configs/experiment
 - [x] 9.4 Look at the luck test (step 7 in the table): 30 hidden-label cases once more with the same text, and once with another neutral sentence, "We do not know the season of period B." `uv run whyfail score --cases main` shows how often the answer stays the same. The label must change more answers than this.
 - [x] 9.5 Look at the answers without an LLM: always retrain, the fixed rules and the laws of cricket. `uv run whyfail score --cases main` shows them for all cases.
 - [x] 9.6 While the runs continue, write `make_results.py` using the practice runs. Use it with `uv run whyfail make-results --cases main`. It stops if a run is missing.
-- [ ] 9.7 Let DVC keep the logs, then copy all data and logs to a second place, such as a USB drive (here `F:`, because `E:` is the CD drive of this PC):
-
-  ```bash
-  uv run dvc add results/runs
-  uv run dvc remote add -d backup F:/imiac-data
-  uv run dvc push
-  ```
-
+- [x] 9.7 Copy all data and logs to a second place. Done on 29 December as a zip file in a private online folder, not with a DVC remote: `results/runs`, `data`, `.dvc/cache`, `mlruns` and `mlflow.db`. Make a new zip at the end of Day 10.
 - [x] 9.8 Second test (added on 28 December, after the main results): 41 cases from two new leagues, Big Bash and PSL. The plan is in `journal.md`, written before the runs. `uv run dvc repro` builds the cases.
 - [x] 9.9 Run the second test, one window for each LLM: `uv run whyfail run-all --cases new_leagues --llm gemini`, and the same with `--llm local`. These are 246 runs for each LLM.
 - [x] 9.10 When all runs are there: `uv run whyfail make-results --cases new_leagues`. Report the numbers separately from the main cases.
@@ -670,7 +663,7 @@ These are 2,130 runs for Gemini and 1,735 for the local LLM (`configs/experiment
 - [ ] 10.6 Report the 10 "both" cases and the season guesses separately. Also show the main results without the 11 bug cases where the final totals moved too (BPL 2024 H2, IPL 2020 H1 and H2). There, "both" is an understandable answer.
 - [ ] 10.7 Figures as PDF, readable in one IEEE column: error by season, and label effect by agent and LLM.
 - [ ] 10.8 Add the step `make-results` to `dvc.yaml`. `uv run dvc repro` must rebuild every table and figure from the saved runs.
-- [ ] 10.9 Write the README. Test it in a fresh copy of the project: `uv sync`, `uv run dvc pull` (gets the data from the second place), `uv run dvc repro`.
+- [ ] 10.9 Write the README. Test it in a fresh copy of the project: `uv sync`, unpack the backup zip (data and logs, see 9.7), `uv run dvc repro`.
 - [ ] 10.10 Put the IEEE template in `paper/` with section headings only.
 
 - **Journal:** the 5 most important findings, each with its number and file name. Were your predictions right?
