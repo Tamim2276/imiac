@@ -187,6 +187,7 @@ Notes for writing the paper. Add to it after every finished piece of work.
 - The split agent is more than an LLM. The program finds the measures that differ, asks the questions, and joins the answers. The LLM decides what the numbers mean.
 - We chose the measures for these 4 bugs. A program that knows which three measures are laws of cricket solves all toy and exam cases without an LLM (`tests/integration/test_cases.py`). The agents are not told this, they must know the laws. A new kind of fault may need another measure.
 - The split agent looks for wrong grounds or teams only if a rule of cricket is broken.
+- The split agent has better tools than the normal agent and `one_prompt`: all measures in one table with 95% ranges, one more measure (the same batter after a wicket), and clearer texts. So a part of its lead can come from these, and not from the small questions.
 - With broken data, only the final totals can show that the game changed, too. If they do not move clearly, no agent can find the second problem.
 - Gemini thinks a little before it replies, and we cannot switch this off. The local LLM does not think. So the two LLMs differ in this too.
 - LightGBM is not better than a linear model with 3 inputs (16.06 against 16.04 runs on old seasons).
@@ -225,6 +226,7 @@ IEEE asks authors to report AI-generated text, figures, images and code in the a
 | 28 Dec | Suggested smolagents, wrote the closed box, the connection to our LLMs, the task text, the freeze, the comparisons in `configs/outside_results.yaml` and the tests | Yes, if the comparison goes into the paper |
 | 28 Dec | Wrote the code and tests for the results (tables, intervals, figure), and suggested the comparisons in `configs/results.yaml` | Yes: code, tables and figure |
 | 27 Dec | Wrote the Day 8 code and tests (freeze, score of the chosen fix), read the practice runs, wrote the questions for the predictions. The author chose the predictions | Yes: code and tables |
+| 30 Dec | Wrote the guide for the writer of the paper, checked the references, drew the figure with the steps of the new agent | Yes: figure and references. The text of the guide must not be copied |
 | 27 Dec | Wrote the Day 7 code and tests, the quiz questions and the answer key, the rule for the famous and quiet seasons, and the three facts | Yes: code, quiz, labels and tables |
 
 ---
@@ -232,6 +234,15 @@ IEEE asks authors to report AI-generated text, figures, images and code in the a
 ## 5. Daily log
 
 ### 30 December 2026, Day 10 (100% done)
+
+**A package for the person who writes the paper**
+
+- It has a guide (PDF), an Overleaf project with the figures, tables and references, all result tables, five logs, the texts of the agents and this journal. The proposal is not in it, because it has a name in it.
+- **Architecture figures** for the paper, in `paper/figures` (PDF and LaTeX source): the system (`fig_system`), the new agent as a graph (`fig_agent_graph`), one real example, case_010 (`fig_new_agent`), and the four ways to use an LLM (`fig_four_agents`).
+- The three result figures have clearer texts now (axis names, legends, "predictions too high/low"). Only the drawing code changed. `dvc repro` changed the 5 figure files and no table.
+- `references.bib`: authors, titles and years compared with arXiv, Crossref and the NeurIPS page on 30 December. The papers themselves must still be read.
+- **For the caption of the direction figure:** its old models learned until 2019 in both leagues. The IPL cases use an old model that learned until 2015. So the direction in 2023-2026 is -11.3 in the figure and -15.5 for the model of the cases (`results/tables/drift.csv`).
+- **Right causes by kind of fault**, hidden season, counted after the results. Source: `uv run python tests/integration/count_right_by_fault.py`. On Gemini, the new agent has 10 more right causes than one prompt, and 5 of them are repeated wickets (13 against 8 of 15). Only the new agent has the measure that shows this fault directly. Against the old agent, the largest difference is lost runs (16 against 8 of 19).
 
 **README and the test in a fresh copy (step 10.9)**
 

@@ -90,13 +90,17 @@ def draw_directions(tables: Sequence[pd.DataFrame], rule_change: int, path: Path
         note = {"color": QUIET, "fontsize": 6.5, "va": "top"}
         panels[0].text(rule_change - 0.4, top, "new rule in IPL", **note)
         seasons = pd.concat(tables)["season"].astype(int)
+        for axes in panels:
+            place = {"x": seasons.min() - 0.4, "color": QUIET, "fontsize": 6, "va": "center"}
+            axes.text(y=15, s="predictions too high", **place)
+            axes.text(y=-15, s="predictions too low", **place)
         panels[-1].set_xticks(range(seasons.min(), seasons.max() + 1))
-        figure.supylabel("direction of the error (runs)", fontsize=7, color=INK)
+        figure.supylabel("predicted minus real total (runs)", fontsize=7, color=INK)
         handles = [
             Line2D([], [], color=colour, marker="o", markersize=4.5, linewidth=1.2, label=name)
             for name, colour in (
-                ("old model", COLOURS["old"]),
-                ("fresh model", COLOURS["fresh"]),
+                ("old model, never updated", COLOURS["old"]),
+                ("fresh model, last 3 seasons", COLOURS["fresh"]),
             )
         ]
         figure.legend(handles=handles, loc="outside upper left", ncols=2, frameon=False)

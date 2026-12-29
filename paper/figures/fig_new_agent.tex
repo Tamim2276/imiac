@@ -1,0 +1,42 @@
+% The new agent with a real example (case_010, Gemini, hidden season). Two columns wide (181 mm).
+\documentclass[border=0.5pt]{standalone}
+\input{paperstyle.tex}
+\begin{document}
+\begin{tikzpicture}
+\useasboundingbox (0,-4) rectangle (181,66);
+\stage{0}{37}{2}{66}{prgc}{1}{Find clues}
+\stage{41}{81}{2}{66}{llmc}{2}{Clue questions}
+\stage{85}{114}{2}{66}{llmc}{3}{Data question}
+\stage{118}{147}{2}{66}{llmc}{4}{Game question}
+\stage{151}{181}{2}{66}{llmc}{5}{Action}
+\tikzset{t/.style={minimum height=20mm}}
+\node[prg,t,text width=32mm](a) at (18.5,47.8){\textcolor{prgc}{\ig{\faSearch}}\\[1pt]Compare all measures of\\period A and B, keep the\\clear differences};
+\node[llm,t,text width=35mm](b) at (61,47.8){\textcolor{llmc}{\ig{\faQuestionCircle}}\\[1pt]One session per clue:\\\textbf{real cricket or\\a broken rule?}};
+\node[llm,t,text width=24.5mm](c) at (99.5,47.8){\textcolor{llmc}{\ig{\faDatabase}}\\[1pt]If a rule is broken:\\\textbf{which part of the\\data is wrong?}};
+\node[llm,t,text width=24.5mm](d) at (132.5,47.8){\textcolor{llmc}{\ig{\faChartLine}}\\[1pt]\textbf{Is the game\\still the same?}};
+\node[llm,t,text width=25.5mm](e) at (166,47.8){\textcolor{llmc}{\ig{\faWrench}}\\[1pt]\textbf{What must\\be done?}};
+\foreach \p/\q in {a/b,b/c,c/d,d/e} \draw[ar](\p)--(\q);
+% the real example: white cards
+\node[fill=black!78,text=white,rounded corners=1.6pt,minimum width=177mm,minimum height=4.6mm,inner sep=0,font=\s] at (90.5,34.1){\textbf{Real example:} in period B, some runs were wrongly recorded as 0. The agent is not told this. It sees that the predictions are 20 runs too low.};
+\tikzset{card/.style={fill=white,draw=black!25,rounded corners=1.6pt,line width=0.4pt}}
+\draw[card](2,4.5) rectangle (35,30.8);\draw[card](43,4.5) rectangle (79,30.8);
+\draw[card](87,4.5) rectangle (112,30.8);\draw[card](120,4.5) rectangle (145,30.8);
+\node[right,inner sep=0,font=\s\itshape,text=black!60] at (3.6,28.8){Measure};\node[left,inner sep=0,font=\s\itshape,text=black!60] at (33.6,28.8){A\arr B};
+\foreach \y/\t/\v in {24.6/wickets/{2.39\arr 3.12},20.4/batters/{4.34\arr 5.00},16.2/dot balls/{26.3\arr 31.2}}{
+ \node[right,inner sep=0,font=\s] at (3.6,\y){\t};\node[left,inner sep=0,font=\s] at (33.6,\y){\v};}
+\node[right,inner sep=0,font=\s,align=left] at (3.6,9.6){ends changed\\without a run};\node[left,inner sep=0,font=\s\bfseries,text=badc] at (33.6,9.6){0\arr 3};
+\foreach \y in {24.6,20.4,16.2}{\node[text=resc,font=\fontsize{8}{8}\selectfont] at (46.5,\y){\faCheckCircle};\node[right,inner sep=0,font=\s] at (49.6,\y){real cricket};}
+\node[text=badc,font=\fontsize{8}{8}\selectfont] at (46.5,9.6){\faTimesCircle};\node[right,inner sep=0,font=\s\bfseries,text=badc] at (49.6,9.6){broken rule};
+\draw[black!30,densely dotted,line width=0.5pt](35,24.6)--(43.6,24.6) (35,20.4)--(43.6,20.4) (35,16.2)--(43.6,16.2) (35,9.6)--(43.6,9.6);
+\node[font=\s,align=center,text width=23mm] at (99.5,18){\textcolor{badc}{\ig{\faBug}}\\data: \textbf{wrong}\\part: \textbf{runs}\\[2pt]batters change ends\\only after a run};
+\node[font=\s,align=center,text width=23mm] at (132.5,18){\textcolor{resc}{\ig{\faEquals}}\\game: \textbf{same}\\[2pt]total 159.6\arr 161.7,\\no clear change};
+\node[res,text width=24mm,minimum height=26.3mm,font=\s] at (166,17.65){\textcolor{resc}{\ig{\faClipboardCheck}}\\\textbf{Final answer}\\the data broke\\part: runs\\action: repair\\[1pt]\textcolor{resc}{\faCheck\ all correct}};
+% which questions show the season label
+\foreach \x in {110.8,143.8}{\node[circle,fill=keyc,text=white,inner sep=0,minimum size=4.4mm,font=\fontsize{6.5}{6.5}\selectfont] at (\x,57){\faTag};}
+% legend
+\node[prg,minimum width=4mm,minimum height=2.6mm,inner sep=0] at (2,-1.8){};\node[right,font=\s] at (4,-1.8){program};
+\node[llm,minimum width=4mm,minimum height=2.6mm,inner sep=0] at (21,-1.8){};\node[right,font=\s] at (23,-1.8){LLM, a new session for every question};
+\node[circle,fill=keyc,text=white,inner sep=0,minimum size=3.8mm,font=\fontsize{5.5}{5.5}\selectfont] at (78,-1.8){\faTag};\node[right,font=\s] at (80,-1.8){sees the alert with the season label};
+\node[left,inner sep=0,font=\s] at (181,-1.8){\textbf{A} = normal period \ \ \textbf{B} = period with the alert};
+\end{tikzpicture}
+\end{document}

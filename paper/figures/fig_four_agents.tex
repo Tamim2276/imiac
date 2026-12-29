@@ -1,0 +1,26 @@
+% The four agents side by side. One column wide (88 mm). Use it in figure with width=\columnwidth
+\documentclass[border=0.5pt]{standalone}
+\input{paperstyle.tex}
+\begin{document}
+\begin{tikzpicture}
+\useasboundingbox (0,-6.4) rectangle (88,66.5);
+\node[font=\s\bfseries,text=prgc] at (28.7,62.6){Program};\node[font=\s\bfseries,text=llmc] at (57,62.6){LLM};
+\node[font=\s\bfseries,align=center] at (79.4,63){Who chooses\\the checks?};
+\foreach \y/\c in {45/prgc,30.4/prgc,15.8/prgc,1.2/llmc}{
+ \fill[\c!7,rounded corners=3pt](0,\y) rectangle (88,\y+13.4);
+ \begin{scope}\clip[rounded corners=3pt](0,\y) rectangle (88,\y+13.4);\fill[\c](0,\y) rectangle (14.5,\y+13.4);\end{scope}
+ \draw[\c!70,rounded corners=3pt,line width=0.5pt](0,\y) rectangle (88,\y+13.4);}
+\foreach \y/\i/\t in {51.7/\faCode/{smol-\\agents},37.1/\faEnvelopeOpenText/{One\\prompt},22.5/\faTools/{Old\\agent},7.9/\faPuzzlePiece/{New\\agent}}
+ \node[text=white,align=center,font=\s\bfseries] at (7.25,\y){{\fontsize{8.5}{9}\selectfont\i}\\\t};
+\tikzset{r/.style={minimum height=9.8mm,font=\s,text width=22.5mm}}
+\node[prg,r](a1) at (28.7,51.7){runs the code in\\a closed box};\node[llm,r](a2) at (57,51.7){writes its own\\Python code};
+\node[prg,r](b1) at (28.7,37.1){runs all 12\\comparisons};\node[llm,r](b2) at (57,37.1){reads all results\\in one message};
+\node[prg,r](c1) at (28.7,22.5){runs one of 5\\prepared checks};\node[llm,r](c2) at (57,22.5){asks for the\\next check};
+\node[prg,r](d1) at (28.7,7.9){finds the clear\\differences};\node[llm,r](d2) at (57,7.9){answers one small\\question at a time};
+\foreach \p in {a,c}{\draw[ar]([yshift=1.5mm]\p1.east)--([yshift=1.5mm]\p2.west);\draw[ar]([yshift=-1.5mm]\p2.west)--([yshift=-1.5mm]\p1.east);}
+\foreach \p in {b,d} \draw[ar](\p1)--(\p2);
+\foreach \y in {51.7,22.5} \node[font=\s\bfseries,text=llmc,align=center] at (79.4,\y){\ig{\faRobot}\\the LLM};
+\foreach \y/\t in {37.1/the program,7.9/mostly the\\program} \node[font=\s\bfseries,text=prgc,align=center] at (79.4,\y){\ig{\faCogs}\\\t};
+\node[res,minimum width=87.4mm,minimum height=5mm,inner sep=0,font=\s] at (44,-3){\textcolor{resc}{\faClipboardCheck}\ All four give the same kind of answer: cause, faulty part, action};
+\end{tikzpicture}
+\end{document}

@@ -1,0 +1,65 @@
+% The new agent as a graph, in the style of LangGraph. Two columns wide (181 mm).
+% (a) comes from application/agent_questions.py, (b) from adapters/langgraph_agents.py.
+\documentclass[border=0.5pt]{standalone}
+\input{paperstyle.tex}
+\usetikzlibrary{shapes.geometric}
+\newcommand{\sm}{\fontsize{6.6}{7.7}\selectfont}
+% \card{name}{x}{y}{width}{colour}{icon}{title}{second line}
+\newcommand{\card}[8]{%
+ \fill[black!14,rounded corners=2mm]($(#2,#3)+(-#4/2+0.5,-7.6)$) rectangle ($(#2,#3)+(#4/2+0.5,6.4)$);
+ \node[draw=#5,fill=white,line width=0.8pt,rounded corners=2mm,minimum width=#4mm,minimum height=14mm,inner sep=0](#1) at (#2,#3){};
+ \node[circle,fill=#5,text=white,inner sep=0,minimum size=6mm,draw=white,line width=0.8pt,font=\fontsize{7.5}{7.5}\selectfont] at (#2,#3+7){#6};
+ \node[inner sep=0,font=\f\bfseries] at (#2,#3+1.6){#7};
+ \node[inner sep=0,align=center,font=\sm,text=black!70] at (#2,#3-3.2){#8};}
+\begin{document}
+\begin{tikzpicture}
+\useasboundingbox (0,-4) rectangle (181,71);
+\tikzset{pill/.style={rounded corners=2.7mm,fill=black!78,text=white,font=\s\bfseries,minimum height=5.6mm,minimum width=14mm,inner sep=0},
+ cond/.style={->,densely dashed,line width=0.9pt,keyc},ar/.style={->,line width=0.9pt,black!72},
+ lb/.style={font=\sm\bfseries,text=keyc,align=center,inner sep=0.8pt},
+ lane/.style={rounded corners=2.5mm}}
+% headings
+\node[right,inner sep=0,font=\fontsize{8.5}{9}\selectfont\bfseries] at (0.5,68.6){(a) The new agent};
+\node[right,inner sep=0,font=\fontsize{8.5}{9}\selectfont\bfseries] at (127.5,68.6){(b) Inside every LLM node};
+% lanes
+\fill[llmc!9,lane](0,34) rectangle (122,65.5);\fill[black!6,lane](0,10.5) rectangle (122,32.5);
+\node[rotate=90,text=llmc,font=\f\bfseries] at (3,49){LLM};
+\node[rotate=90,text=prgc,font=\f\bfseries] at (3,21.5){Program};
+% (a)
+\card{cl}{20}{45}{20.6}{llmc}{\faQuestion}{Clue question}{real cricket or\\broken rule?}
+\card{da}{50}{45}{20.6}{llmc}{\faDatabase}{Data question}{which part\\is wrong?}
+\card{ga}{80}{45}{20.6}{llmc}{\faChartLine}{Game question}{is the game\\the same?}
+\card{ac}{109}{45}{21}{llmc}{\faWrench}{Action}{repair, retrain,\\both or nothing?}
+\card{fi}{20}{20.5}{20.6}{prgc}{\faSearch}{Find clues}{what differs\\between A and B?}
+\card{ch}{65}{20.5}{50.6}{prgc}{\faTools}{Check tools}{compare A and B, show balls, worst matches}
+\card{jo}{109}{20.5}{21}{prgc}{\faPuzzlePiece}{Join answers}{cause, part,\\action}
+\node[pill](st) at (20,4){start};\node[pill](en) at (109,4){end};
+\node[draw=black!30,fill=white,rounded corners=1.5mm,minimum width=69mm,minimum height=6.2mm,inner sep=0,font=\sm] at (65,4){\textcolor{prgc}{\faLayerGroup}\ \,\textbf{State} (shared memory): case, alert, clues, answers};
+\draw[ar](st)--(fi);\draw[ar](20,30.8)--(cl.south);
+\draw[cond](cl)--node[lb,above=0.5mm]{broken\\rule}(da);
+\draw[ar](da)--(ga);\draw[ar](ga)--(ac);\draw[ar](ac.south)--(109,31);\draw[ar](jo)--(en);
+\draw[cond,rounded corners=1.5mm](27,52)--(27,61.5)--node[lb,fill=llmc!9,pos=0.5]{no broken rule}(73,61.5)--(73,52.2);
+\draw[cond,rounded corners=1.5mm](13,52)--(13,58.5)--(6.3,58.5)--(6.3,45)--(9.6,45);
+\node[lb,right] at (5.6,61.2){next clue};
+\foreach \x in {50,80}{\draw[cond](\x-2,38)--(\x-2,27.6);\draw[ar](\x+2,27.5)--(\x+2,37.9);}
+\foreach \x in {59.4,89.4}{\node[circle,fill=keyc,text=white,inner sep=0,minimum size=4.6mm,draw=white,line width=0.6pt,font=\fontsize{6}{6}\selectfont] at (\x,51.2){\faTag};}
+% (b)
+\draw[llmc!60,line width=0.8pt,fill=llmc!4,lane](127,0.8) rectangle (181,65.5);
+\card{op}{154}{52}{27}{llmc}{\faCommentDots}{Open session}{LLM gets the question}
+\node[diamond,aspect=1.45,draw=keyc,fill=keyc!12,line width=0.8pt,inner sep=0,minimum width=17mm,minimum height=11.6mm,font=\f\bfseries](re) at (154,34){reply?};
+\card{ru}{138.6}{17.5}{20}{prgc}{\faTools}{Run checks}{send results\\back}
+\card{rm}{169.4}{17.5}{20}{prgc}{\faBell}{Remind}{ask for a\\function call}
+\node[pill,fill=resc,minimum width=33mm](co) at (154,4.8){\faCheck\ \ close session};
+\draw[ar](op)--(re);
+\draw[cond,rounded corners=1.2mm](re.west)-|node[lb,above=0.4mm,pos=0.25,xshift=-0.6mm]{asks for\\a check}(133.8,24.7);
+\draw[cond,rounded corners=1.2mm](re.east)-|node[lb,above=0.4mm,pos=0.27,xshift=1mm]{only talks}(174.2,24.7);
+\draw[ar,rounded corners=1.2mm](143.4,24.5)|-(149.3,30.2);
+\draw[ar,rounded corners=1.2mm](164.6,24.5)|-(158.7,30.2);
+\draw[cond](re.south)--node[lb,fill=llmc!4,pos=0.55]{answers}(co);
+% legend
+\draw[ar](1,-1.9)--(8,-1.9);\node[right,font=\s] at (8.6,-1.9){always};
+\draw[cond](22,-1.9)--(29,-1.9);\node[right,font=\s] at (29.6,-1.9){depends on the reply};
+\node[circle,fill=keyc,text=white,inner sep=0,minimum size=4mm,font=\fontsize{5.5}{5.5}\selectfont] at (60,-1.9){\faTag};\node[right,font=\s] at (62.2,-1.9){sees the alert with the season label};
+\node[left,inner sep=0,font=\s] at (181,-1.9){\textbf{A} = normal period \quad \textbf{B} = period with the alert};
+\end{tikzpicture}
+\end{document}

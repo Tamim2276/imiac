@@ -1,0 +1,29 @@
+% Shared style of the three architecture figures. Icons: Font Awesome 5 Free (free to use).
+\usepackage[T1]{fontenc}
+\usepackage[scaled=0.92]{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{lmodern}\renewcommand{\sfdefault}{phv}
+\usepackage{fontawesome5}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc,backgrounds}
+\definecolor{llmc}{HTML}{2A6FBB}\definecolor{prgc}{HTML}{5B6470}\definecolor{keyc}{HTML}{C96A12}\definecolor{resc}{HTML}{2E7D4F}\definecolor{badc}{HTML}{B3362B}
+\newcommand{\f}{\fontsize{7.5}{8.8}\selectfont}
+\newcommand{\s}{\fontsize{7}{8.3}\selectfont}
+\newcommand{\ig}[1]{{\fontsize{11}{11}\selectfont #1}}
+\newcommand{\arr}{{\fontsize{6}{6}\selectfont\,\faLongArrowAlt@Right\,}}
+\makeatletter\renewcommand{\arr}{\,{\fontsize{6}{6}\selectfont\faIcon{long-arrow-alt-right}}\,}\makeatother
+\tikzset{>={Latex[length=1.8mm,width=1.6mm]},x=1mm,y=1mm,
+ every node/.append style={font=\f},
+ b/.style={rounded corners=1.6pt,align=center,inner sep=1.8pt,line width=0.6pt},
+ prg/.style={b,draw=prgc,fill=white},
+ llm/.style={b,draw=llmc,fill=llmc!12},
+ key/.style={b,draw=keyc,fill=keyc!12},
+ res/.style={b,draw=resc,fill=resc!12},
+ ar/.style={->,line width=0.8pt,black!70}}
+% \stage{left}{right}{bottom}{top}{colour}{number}{title}
+\newcommand{\stage}[7]{%
+ \fill[#5!6,rounded corners=3pt](#1,#3) rectangle (#2,#4);
+ \begin{scope}\clip[rounded corners=3pt](#1,#3) rectangle (#2,#4);\fill[#5](#1,#4-7) rectangle (#2,#4);\end{scope}
+ \draw[#5!70,rounded corners=3pt,line width=0.6pt](#1,#3) rectangle (#2,#4);
+ \node[circle,fill=white,text=#5,inner sep=0.5pt,minimum size=4.4mm,font=\fontsize{8}{8}\selectfont\bfseries] at (#1+4.2,#4-3.5){#6};
+ \node[right,text=white,font=\fontsize{8}{9}\selectfont\bfseries,inner sep=0pt] at (#1+7.6,#4-3.5){#7};}

@@ -26,9 +26,9 @@ AGENTS = {
 }
 # The marks of the season labels in the figure of the right causes.
 SEASONS = {
-    "hidden": ("season hidden", "#191919", "D", -0.22),
-    "famous_wrong": ("famous wrong", "#257de0", "o", 0.0),
-    "quiet_wrong": ("quiet wrong", "#f47230", "s", 0.22),
+    "hidden": ("season: hidden", "#191919", "D", -0.22),
+    "famous_wrong": ("famous (wrong)", "#257de0", "o", 0.0),
+    "quiet_wrong": ("quiet (wrong)", "#f47230", "s", 0.22),
 }
 
 
@@ -56,7 +56,10 @@ def draw_label_effects(
             _draw_one_llm(axes, shown[shown["llm"] == llm], agents)
             axes.set_title(llm, loc="left")
             axes.set_xlim(-furthest - 3, furthest + 3)
-        panels[-1, 0].set_xlabel("label effect in percentage points (above 0 = harm)")
+        panels[-1, 0].set_xlabel(
+            "right causes lost by a wrong season (points)\n"
+            "\u2190 fewer mistakes      0 = no effect      more mistakes \u2192"
+        )
         handles = [
             Line2D([], [], color=colour, marker=marker, markersize=4.5, linewidth=1.2, label=name)
             for name, colour, marker, _ in LABELS.values()
@@ -121,7 +124,7 @@ def draw_right_causes(shares: pd.DataFrame, path: Path, agents: Sequence[str]) -
             axes.set_xlim(0, 100)
         panels[0, 0].set_yticks(range(len(agents)), agents, color=INK)
         panels[0, 0].set_ylim(len(agents) - 0.5, -0.5)  # the first agent is at the top
-        figure.supxlabel("right causes (% of the cases)", fontsize=7, color=INK)
+        figure.supxlabel("cases where the agent found the true cause (%)", fontsize=7, color=INK)
         handles, names = panels[0, 0].get_legend_handles_labels()
         legend = {"ncols": 3, "frameon": False, "handletextpad": 0.1, "columnspacing": 0.8}
         figure.legend(handles, names, loc="outside upper left", **legend)

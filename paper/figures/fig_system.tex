@@ -1,0 +1,53 @@
+% System overview. Two columns wide (181 mm). Use it in figure* with width=\textwidth
+\documentclass[border=0.5pt]{standalone}
+\input{paperstyle.tex}
+\begin{document}
+\begin{tikzpicture}
+\useasboundingbox (0,-10.2) rectangle (181,62);
+\stage{0}{38}{7}{62}{prgc}{1}{Data and model}
+\stage{44}{88}{7}{62}{keyc}{2}{85 + 41 test cases}
+\stage{94}{142}{7}{62}{llmc}{3}{Diagnosis}
+\stage{148}{181}{7}{62}{resc}{4}{Evaluation}
+% 1
+\node[prg,text width=32mm,minimum height=12mm](d) at (19,47){\textcolor{prgc}{\ig{\faDatabase}}\\T20 cricket, ball by ball};
+\node[prg,text width=32mm,minimum height=12mm](m) at (19,31.5){\textcolor{prgc}{\ig{\faChartLine}}\\Model predicts the total};
+\node[prg,text width=32mm,minimum height=12mm](h) at (19,16){\textcolor{prgc}{\ig{\faCalendar*}}\\Which periods changed?};
+\draw[ar](d)--(m);\draw[ar](m)--(h);
+% 2
+\foreach \y/\t/\i/\u in {49.5/Game changed/\faTrophy/{real change},42/Data broke/\faBug/{normal + fault},34.5/Both/{\faTrophy\,\faBug}/{change + fault}}{
+ \node[prg,draw=keyc,minimum width=39mm,minimum height=6.6mm] at (66,\y){};
+ \node[text=keyc,font=\fontsize{8}{8}\selectfont] at (50.8,\y){\i};
+ \node[right,align=left,inner sep=0pt,font=\s] at (54.6,\y){\textbf{\t}: \u};}
+\draw[ar](66,30.9)--(66,27.6);
+% alert with a small sketch
+\node[prg,draw=badc,fill=white,minimum width=39mm,minimum height=17mm] (al) at (66,18.8){};
+\node[text=badc,font=\fontsize{8}{8}\selectfont] at (50,24.6){\faBell};
+\node[right,inner sep=0pt,font=\s] at (52.6,24.6){\textbf{Alert}, here: too low};
+\draw[black!45,line width=0.4pt](49.5,20.7)--(63.5,20.7);
+\foreach \x/\y in {50.5/21.2,52.6/20.3,54.7/21}{\fill[prgc](\x,\y) circle(0.65);}
+\foreach \x/\y in {57.4/15.6,59.5/14.2,61.6/15}{\fill[badc](\x,\y) circle(0.65);}
+\draw[black!45,dashed,line width=0.4pt](56.1,12.6)--(56.1,22.4);
+\node[font=\fontsize{6.5}{6.5}\selectfont,text=prgc,inner sep=0] at (52.6,12.9){A};\node[font=\fontsize{6.5}{6.5}\selectfont,text=badc,inner sep=0] at (59.6,12.0){B};
+\node[right,align=left,inner sep=0pt,font=\s] at (65.3,16.8){\faEyeSlash\ names are\\codes, no dates};
+% 3
+\node[key,text width=42mm](la) at (118,48.7){\textcolor{keyc}{\faTag}\ \textbf{Season label}\\hidden, true or wrong};
+\node[llm,text width=42mm,minimum height=16mm](ag) at (118,32){\textcolor{llmc}{\ig{\faRobot}}\ \textbf{Agent}\\finds out why the\\predictions became bad};
+\node[llm,text width=42mm](ll) at (118,14.5){\textcolor{llmc}{\ig{\faBrain}}\ \textbf{LLM}\\Gemini 3.8 Live or Qwen 3.5 9B};
+\draw[ar](la)--(ag);\draw[ar,<->](ag)--(ll);
+% 4
+\node[res,text width=27mm,minimum height=13mm](an) at (164.5,46.5){\textcolor{resc}{\ig{\faClipboardCheck}}\ \textbf{Answer}\\cause, part, action};
+\node[prg,text width=27mm,minimum height=11mm](sc) at (164.5,31){\textcolor{prgc}{\faBalanceScale}\ Compare with\\the true cause};
+\node[res,text width=27mm,minimum height=13mm](re) at (164.5,15.3){\textcolor{resc}{\ig{\faChartBar}}\\Right causes, effect of\\the season label};
+\draw[ar](an)--(sc);\draw[ar](sc)--(re);
+% between the stages
+\draw[ar](h.east)--(41,16)|-(46.3,42);
+\draw[ar](al.east)--(91,18.8)|-(ag.west);
+\draw[ar](ag.east)--(145,32)|-(an.west);
+\node[key,minimum width=137mm,minimum height=6.4mm,inner sep=0,font=\s] at (112.5,-0.6){\textcolor{keyc}{\faLock}\ \ \textbf{True cause:} known to us, because we built the case. It goes only to the evaluation. The agents never see it.};
+\draw[ar,keyc](66,7)--(66,2.7);\draw[ar,keyc](164.5,2.7)--(164.5,7);
+% legend
+\foreach \x/\st/\t in {2/prg/{program or data},30/llm/{LLM (AI model)},58/key/{set by us},78/res/result}{
+ \node[\st,minimum width=4mm,minimum height=2.6mm,inner sep=0] at (\x,-7.6){};\node[right,font=\s] at (\x+2,-7.6){\t};}
+\node[left,inner sep=0,font=\s] at (181,-7.6){\textbf{A} = normal period \quad \textbf{B} = period with the alert \quad dots: prediction errors (sketch)};
+\end{tikzpicture}
+\end{document}
