@@ -1,0 +1,9 @@
+LLM,Agent,Cause|data broke /65,Cause|game changed /10,Cause|both /10,Question|data /85,Question|game /85,Other|part /85,Other|fix /85,Other|no answer /85
+Gemini,smolagents,28,10,0,46,40,46,40,6
+Gemini,One prompt,53,10,0,74,65,73,60,0
+Gemini,Old agent,50,10,0,67,63,67,52,0
+Gemini,New agent,57,9,7,84,73,83,73,0
+Qwen,smolagents,16,3,4,36,24,31,25,34
+Qwen,One prompt,15,10,1,36,33,30,26,2
+Qwen,Old agent,14,9,0,26,32,17,23,0
+Qwen,New agent,58,9,6,85,73,65,73,0

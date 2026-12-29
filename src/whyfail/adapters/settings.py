@@ -26,6 +26,7 @@ from whyfail.application.memory_quiz import (
 )
 from whyfail.application.new_leagues import MatchChoice
 from whyfail.application.outside_agent import OutsideSettings
+from whyfail.application.paper_tables import PaperSettings
 from whyfail.application.run_experiment import RunStep
 from whyfail.application.try_pairs import Pair
 from whyfail.domain.labels import LabelKind
@@ -316,6 +317,10 @@ def load_freeze_settings(path: Path) -> FreezeSettings:
 
 def load_result_settings(path: Path) -> ResultSettings:
     return TypeAdapter(ResultSettings).validate_python(_read_yaml(path))
+
+
+def load_paper_settings(path: Path) -> PaperSettings:
+    return TypeAdapter(PaperSettings).validate_python(_read_yaml(path))
 
 
 def load_quiz(path: Path) -> list[QuizQuestion]:

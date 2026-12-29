@@ -11,6 +11,7 @@ import pandas as pd
 matplotlib.use("Agg")  # draw into files, without a window
 from matplotlib import pyplot as plt
 from matplotlib.axes import Axes
+from matplotlib.lines import Line2D
 
 COLOURS = {"old": "#257de0", "fresh": "#f47230"}  # colour-blind people can tell them apart
 SHIFT = {"old": -0.14, "fresh": 0.14}  # side by side, so that the intervals do not overlap
@@ -72,6 +73,36 @@ def draw_drift(tables: Sequence[pd.DataFrame], rule_change: int, folder: Path) -
             plt.close(figure)
         paths.append(path)
     return paths
+
+
+def draw_directions(tables: Sequence[pd.DataFrame], rule_change: int, path: Path) -> Path:
+    """One panel for each league: the direction of the error in every season, on one scale."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with plt.rc_context(STYLE):
+        figure, panels = plt.subplots(
+            len(tables), sharex=True, sharey=True, figsize=(3.5, 2.9), layout="constrained"
+        )
+        for axes, table in zip(panels, tables, strict=True):
+            _draw_directions(axes, table)
+            axes.set_title(table["league"].iloc[0], loc="left")
+        panels[0].axvline(rule_change - 0.5, color=QUIET, linewidth=0.8, linestyle=":")
+        top = panels[0].get_ylim()[1]
+        note = {"color": QUIET, "fontsize": 6.5, "va": "top"}
+        panels[0].text(rule_change - 0.4, top, "new rule in IPL", **note)
+        seasons = pd.concat(tables)["season"].astype(int)
+        panels[-1].set_xticks(range(seasons.min(), seasons.max() + 1))
+        figure.supylabel("direction of the error (runs)", fontsize=7, color=INK)
+        handles = [
+            Line2D([], [], color=colour, marker="o", markersize=4.5, linewidth=1.2, label=name)
+            for name, colour in (
+                ("old model", COLOURS["old"]),
+                ("fresh model", COLOURS["fresh"]),
+            )
+        ]
+        figure.legend(handles=handles, loc="outside upper left", ncols=2, frameon=False)
+        figure.savefig(path, metadata={"CreationDate": None})
+        plt.close(figure)
+    return path
 
 
 def _draw_errors(axes: Axes, seasons: pd.DataFrame) -> None:

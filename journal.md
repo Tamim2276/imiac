@@ -231,7 +231,29 @@ IEEE asks authors to report AI-generated text, figures, images and code in the a
 
 ## 5. Daily log
 
-### 29 December 2026, Day 9 (in progress)
+### 29 December 2026, Day 10 (in progress)
+
+**The tables and figures of the paper (steps 10.1 to 10.8)**
+
+- `uv run whyfail make-paper` makes 5 tables (`results/tables/paper/`, as CSV and as LaTeX) and 3 figures (`results/figures/paper/`) from the saved results. The names in the paper stand in `configs/paper.yaml`. Only LLM agents are in them.
+- DVC has 4 new steps: `make-results`, `make-new-results`, `make-outside-results`, `make-paper`. `uv run dvc repro` built all result tables and figures again, and no saved file changed. The logs of the agents are an input. DVC does not make them, because that costs many hours and an LLM does not always answer the same.
+- Tested in an IEEE page: `right_causes` and `wrong_answers` fit one column with `\footnotesize` and `\tabcolsep` 3pt, `effects` needs `\scriptsize`. `details` and `case_groups` need both columns (`table*`).
+
+**New agent against one prompt: not clear on Gemini**
+
+- We had never calculated this comparison. It was added after the results, so the paper must call it unplanned (`configs/paper.yaml`, `after_the_results`).
+- Right causes, new agent minus one prompt, all four labels: Gemini +11.5 points (-1.0 to 22.3), local LLM +51.5 (34.6 to 65.4). Source: `results/tables/paper/effects.csv`. A separate script without the project code gives the same changes, and almost the same intervals (-1.4 to 22.6, and 34.5 to 65.1).
+- So on Gemini, the new agent has more right causes, but it can still be luck. On the local LLM, it is clear.
+- On Gemini with a hidden season, most of the difference comes from the 10 "both" cases: 7 against 0 right. Only broken data: 57 against 53 of 65. Only a changed game: 9 against 10 of 10 (`details.csv`).
+- Another miss: we expected the new agent to beat the old one by at least 20 points. On Gemini it is 18.5 (4.3 to 30.0).
+
+**Speech check (step 8.3): the normal text model answers like the speech model**
+
+- `gemini-3.8-flash`, one prompt, hidden season, practice cases, 29 December, 22:31 to 22:55. 8 of 10 cases have an answer. `practice_006` and `practice_007` failed three times today with error 503 (Google was too busy), and we stopped there.
+- Against `gemini-3.8-live` on the same 8 cases: the same cause in 7, the same faulty part in 8, the same action in 6. Right causes: 7 (text) and 8 (speech). The one different cause is `practice_008`.
+- So nothing suggests that the speech model makes the results worse. But 8 practice cases are only a small check. Command: `uv run whyfail run --llm gemini_text --agent one_prompt`, logs in `results/runs/practice/`.
+
+### 29 December 2026, Day 9 (90% done)
 
 **Backup (step 9.7)**
 

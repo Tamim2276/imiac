@@ -97,8 +97,8 @@ stages:
       size: 41480
     - path: src/whyfail/adapters/plots.py
       hash: md5
-      md5: e7913c7498bda8c771c932a196385819
-      size: 4277
+      md5: 351c98bf08194d419a8e3b276caa218a
+      size: 5829
     - path: src/whyfail/adapters/score_models.py
       hash: md5
       md5: 71fb84b1e2576f4798ca312a6fc02c26
@@ -544,3 +544,494 @@ stages:
       hash: md5
       md5: 20244cd876fc34dfd7a6fa5887fdc0c6
       size: 10360
+  make-results:
+    cmd: whyfail make-results --cases main
+    deps:
+    - path: configs/agent.yaml
+      hash: md5
+      md5: cc8ff38a6d5c093406f93e1de60f54f6
+      size: 10776
+    - path: configs/cases.yaml
+      hash: md5
+      md5: 2c94e8d9750a509e738352bc7c3f1068
+      size: 7971
+    - path: configs/experiment.yaml
+      hash: md5
+      md5: af5154a2b0ad1ead329f7fd02a087aaa
+      size: 1941
+    - path: configs/llms.yaml
+      hash: md5
+      md5: 22859434848f13e95359ee2646aa6743
+      size: 952
+    - path: configs/results.yaml
+      hash: md5
+      md5: 51182b3b54505fa19c4d4c69dcfda04e
+      size: 3192
+    - path: data/cases
+      hash: md5
+      md5: d0e905e15e6f42faa23b1086e40b3101.dir
+      size: 3387373
+      nfiles: 279
+    - path: data/labels.csv
+      hash: md5
+      md5: 74427b3ce599a3c130872c7c1c913b89
+      size: 35689
+    - path: results/runs/main
+      hash: md5
+      md5: f76a942bc8e025366ccc468d65bd6d5f.dir
+      size: 31356820
+      nfiles: 2
+    - path: src/whyfail/adapters/case_files.py
+      hash: md5
+      md5: 66e31dbb1b6e6b44ff4a1b5219190fdf
+      size: 1959
+    - path: src/whyfail/adapters/jsonl_run_log.py
+      hash: md5
+      md5: 56298936044b583e97d36cf36345e799
+      size: 1825
+    - path: src/whyfail/adapters/plots.py
+      hash: md5
+      md5: 351c98bf08194d419a8e3b276caa218a
+      size: 5829
+    - path: src/whyfail/adapters/result_plots.py
+      hash: md5
+      md5: 85dc5820e5a1aa93c49aea07e0010a5c
+      size: 5533
+    - path: src/whyfail/application/baselines.py
+      hash: md5
+      md5: d6adea695237b63fafa5f70ee913145a
+      size: 1833
+    - path: src/whyfail/application/make_results.py
+      hash: md5
+      md5: 38feb405a2e1a5ac9e03477d635c148c
+      size: 19149
+    - path: src/whyfail/application/run_experiment.py
+      hash: md5
+      md5: 0916175a180c3c1a832c3c93af8d3579
+      size: 8228
+    - path: src/whyfail/application/score_runs.py
+      hash: md5
+      md5: edab3ac4aac6135105d5e77bbd3274c5
+      size: 9706
+    - path: src/whyfail/application/simple_answers.py
+      hash: md5
+      md5: 4bd53046c625d41c217ac0f350cd4f0d
+      size: 4086
+    - path: src/whyfail/domain/intervals.py
+      hash: md5
+      md5: 6111ab5130f1e1d994d5874e3bdeaa11
+      size: 1800
+    - path: src/whyfail/domain/paired.py
+      hash: md5
+      md5: 67f295bb834b18d818008a830918db5f
+      size: 2942
+    - path: src/whyfail/domain/scoring.py
+      hash: md5
+      md5: d28657d2295221b32458f5f86043f7a3
+      size: 1711
+    outs:
+    - path: results/figures/main/label_effect.pdf
+      hash: md5
+      md5: fde2a000b8e767bce7bb17c835f15937
+      size: 22151
+    - path: results/tables/main/answers.csv
+      hash: md5
+      md5: dce3393296a1163299820cb4183efbec
+      size: 14954
+    - path: results/tables/main/comparisons.csv
+      hash: md5
+      md5: 5df03dbca971e562c0e82eef396b2b0c
+      size: 8226
+    - path: results/tables/main/costs.csv
+      hash: md5
+      md5: 7573ee20256839871c34ffdf34f0a795
+      size: 783
+    - path: results/tables/main/label_effect.csv
+      hash: md5
+      md5: 4ab7bc95e95962e75eabd6bf3c066cc9
+      size: 57276
+    - path: results/tables/main/predictions.csv
+      hash: md5
+      md5: 18eef30d29e3fcf22fcf707345900c98
+      size: 906
+    - path: results/tables/main/right_answers.csv
+      hash: md5
+      md5: 2210464971da1f6f6e9ff9a1f6d61599
+      size: 4018
+    - path: results/tables/main/rounds.csv
+      hash: md5
+      md5: 162554f99f4132d891378b4242f1c0d7
+      size: 277
+    - path: results/tables/main/season_guesses.csv
+      hash: md5
+      md5: 215165484198de49aba9eab3581cbaaf
+      size: 309
+    - path: results/tables/main/wrong_answers.csv
+      hash: md5
+      md5: b67d7539f81c486185e52843cba5b4b3
+      size: 5355
+  make-new-results:
+    cmd: whyfail make-results --cases new_leagues
+    deps:
+    - path: configs/agent.yaml
+      hash: md5
+      md5: cc8ff38a6d5c093406f93e1de60f54f6
+      size: 10776
+    - path: configs/llms.yaml
+      hash: md5
+      md5: 22859434848f13e95359ee2646aa6743
+      size: 952
+    - path: configs/new_leagues/cases.yaml
+      hash: md5
+      md5: 54f68ad5f9ce11cafcbcc7bfbd3d81c8
+      size: 833
+    - path: configs/new_leagues/experiment.yaml
+      hash: md5
+      md5: 90fc32e5ace160bcd02f8b4e5ba4f30e
+      size: 360
+    - path: configs/new_leagues/results.yaml
+      hash: md5
+      md5: bd0e60e19adf1991828f87b8fdd7a9b5
+      size: 1627
+    - path: data/new_leagues/cases
+      hash: md5
+      md5: dcd896cb6e8d33cacbf97bf16c2e912d.dir
+      size: 939034
+      nfiles: 83
+    - path: data/new_leagues/labels.csv
+      hash: md5
+      md5: 20244cd876fc34dfd7a6fa5887fdc0c6
+      size: 10360
+    - path: results/runs/new_leagues
+      hash: md5
+      md5: 30f7e38cdcc1eb91037108e6077f46e5.dir
+      size: 4444013
+      nfiles: 2
+    - path: src/whyfail/adapters/case_files.py
+      hash: md5
+      md5: 66e31dbb1b6e6b44ff4a1b5219190fdf
+      size: 1959
+    - path: src/whyfail/adapters/jsonl_run_log.py
+      hash: md5
+      md5: 56298936044b583e97d36cf36345e799
+      size: 1825
+    - path: src/whyfail/adapters/plots.py
+      hash: md5
+      md5: 351c98bf08194d419a8e3b276caa218a
+      size: 5829
+    - path: src/whyfail/adapters/result_plots.py
+      hash: md5
+      md5: 85dc5820e5a1aa93c49aea07e0010a5c
+      size: 5533
+    - path: src/whyfail/application/baselines.py
+      hash: md5
+      md5: d6adea695237b63fafa5f70ee913145a
+      size: 1833
+    - path: src/whyfail/application/make_results.py
+      hash: md5
+      md5: 38feb405a2e1a5ac9e03477d635c148c
+      size: 19149
+    - path: src/whyfail/application/run_experiment.py
+      hash: md5
+      md5: 0916175a180c3c1a832c3c93af8d3579
+      size: 8228
+    - path: src/whyfail/application/score_runs.py
+      hash: md5
+      md5: edab3ac4aac6135105d5e77bbd3274c5
+      size: 9706
+    - path: src/whyfail/application/simple_answers.py
+      hash: md5
+      md5: 4bd53046c625d41c217ac0f350cd4f0d
+      size: 4086
+    - path: src/whyfail/domain/intervals.py
+      hash: md5
+      md5: 6111ab5130f1e1d994d5874e3bdeaa11
+      size: 1800
+    - path: src/whyfail/domain/paired.py
+      hash: md5
+      md5: 67f295bb834b18d818008a830918db5f
+      size: 2942
+    - path: src/whyfail/domain/scoring.py
+      hash: md5
+      md5: d28657d2295221b32458f5f86043f7a3
+      size: 1711
+    outs:
+    - path: results/figures/new_leagues/label_effect.pdf
+      hash: md5
+      md5: a31d1f1e2669dc48f21dfb6d1efc226d
+      size: 21108
+    - path: results/tables/new_leagues/answers.csv
+      hash: md5
+      md5: 1291f145cac1856707b2cd12d1a566a1
+      size: 3169
+    - path: results/tables/new_leagues/comparisons.csv
+      hash: md5
+      md5: b938817b6faeda6d163c8948f60eb432
+      size: 4067
+    - path: results/tables/new_leagues/costs.csv
+      hash: md5
+      md5: a5bbca61ff134f490c0dcd7c23c98f92
+      size: 373
+    - path: results/tables/new_leagues/label_effect.csv
+      hash: md5
+      md5: 8d47c9ff8f2edb35937b13745a64cce9
+      size: 10075
+    - path: results/tables/new_leagues/predictions.csv
+      hash: md5
+      md5: b0d976a356f625abf22abe70c971a0cd
+      size: 846
+    - path: results/tables/new_leagues/right_answers.csv
+      hash: md5
+      md5: afb4cb87fcc4cceb5c913cfb38b19048
+      size: 1457
+    - path: results/tables/new_leagues/rounds.csv
+      hash: md5
+      md5: 4a6ca9964f633ea2b164ae70f399fc81
+      size: 16
+    - path: results/tables/new_leagues/season_guesses.csv
+      hash: md5
+      md5: f0d6acdef1bae1990cc594976bff7292
+      size: 226
+    - path: results/tables/new_leagues/wrong_answers.csv
+      hash: md5
+      md5: 44da414445f7fe1f2f6fbd08f0229d8c
+      size: 1037
+  make-outside-results:
+    cmd: whyfail make-outside-results
+    deps:
+    - path: configs/agent.yaml
+      hash: md5
+      md5: cc8ff38a6d5c093406f93e1de60f54f6
+      size: 10776
+    - path: configs/cases.yaml
+      hash: md5
+      md5: 2c94e8d9750a509e738352bc7c3f1068
+      size: 7971
+    - path: configs/experiment.yaml
+      hash: md5
+      md5: af5154a2b0ad1ead329f7fd02a087aaa
+      size: 1941
+    - path: configs/llms.yaml
+      hash: md5
+      md5: 22859434848f13e95359ee2646aa6743
+      size: 952
+    - path: configs/outside_agent.yaml
+      hash: md5
+      md5: 161ddcf7734e1c159208877a673adeb9
+      size: 2017
+    - path: configs/outside_results.yaml
+      hash: md5
+      md5: 33e8c98827578475909cf97fe7a79037
+      size: 1638
+    - path: data/cases
+      hash: md5
+      md5: d0e905e15e6f42faa23b1086e40b3101.dir
+      size: 3387373
+      nfiles: 279
+    - path: data/labels.csv
+      hash: md5
+      md5: 74427b3ce599a3c130872c7c1c913b89
+      size: 35689
+    - path: results/runs/main
+      hash: md5
+      md5: f76a942bc8e025366ccc468d65bd6d5f.dir
+      size: 31356820
+      nfiles: 2
+    - path: results/runs/outside/main
+      hash: md5
+      md5: b040a2b2232a5d1783432db73cf146f8.dir
+      size: 18433151
+      nfiles: 2
+    - path: src/whyfail/adapters/case_files.py
+      hash: md5
+      md5: 66e31dbb1b6e6b44ff4a1b5219190fdf
+      size: 1959
+    - path: src/whyfail/adapters/jsonl_run_log.py
+      hash: md5
+      md5: 56298936044b583e97d36cf36345e799
+      size: 1825
+    - path: src/whyfail/application/make_results.py
+      hash: md5
+      md5: 38feb405a2e1a5ac9e03477d635c148c
+      size: 19149
+    - path: src/whyfail/application/run_experiment.py
+      hash: md5
+      md5: 0916175a180c3c1a832c3c93af8d3579
+      size: 8228
+    - path: src/whyfail/application/score_runs.py
+      hash: md5
+      md5: edab3ac4aac6135105d5e77bbd3274c5
+      size: 9706
+    - path: src/whyfail/domain/intervals.py
+      hash: md5
+      md5: 6111ab5130f1e1d994d5874e3bdeaa11
+      size: 1800
+    - path: src/whyfail/domain/paired.py
+      hash: md5
+      md5: 67f295bb834b18d818008a830918db5f
+      size: 2942
+    - path: src/whyfail/domain/scoring.py
+      hash: md5
+      md5: d28657d2295221b32458f5f86043f7a3
+      size: 1711
+    outs:
+    - path: results/tables/outside/main/answers.csv
+      hash: md5
+      md5: 39ddc49c4b5e71073a1502632d26a3f6
+      size: 17153
+    - path: results/tables/outside/main/comparisons.csv
+      hash: md5
+      md5: 80bdd91f1271f4f1da7610bf560bf48b
+      size: 3663
+    - path: results/tables/outside/main/costs.csv
+      hash: md5
+      md5: adb219e1655ec5be1a10f47371bb9d3c
+      size: 925
+    - path: results/tables/outside/main/label_effect.csv
+      hash: md5
+      md5: 6550789597e82a744038154adb5d4df7
+      size: 63627
+    - path: results/tables/outside/main/predictions.csv
+      hash: md5
+      md5: 974304f14530e63a57a840d16abd45e7
+      size: 677
+    - path: results/tables/outside/main/right_answers.csv
+      hash: md5
+      md5: b6549e41a7aa76bceef80e616bccf547
+      size: 4305
+  make-paper:
+    cmd: whyfail make-paper
+    deps:
+    - path: configs/agent.yaml
+      hash: md5
+      md5: cc8ff38a6d5c093406f93e1de60f54f6
+      size: 10776
+    - path: configs/cases.yaml
+      hash: md5
+      md5: 2c94e8d9750a509e738352bc7c3f1068
+      size: 7971
+    - path: configs/experiment.yaml
+      hash: md5
+      md5: af5154a2b0ad1ead329f7fd02a087aaa
+      size: 1941
+    - path: configs/llms.yaml
+      hash: md5
+      md5: 22859434848f13e95359ee2646aa6743
+      size: 952
+    - path: configs/paper.yaml
+      hash: md5
+      md5: 0c459fcfc2b079a33e3a88c5c311b745
+      size: 2603
+    - path: configs/score_model.yaml
+      hash: md5
+      md5: f21d00621b58d1a70f9d5929cf711d85
+      size: 1436
+    - path: data/cases
+      hash: md5
+      md5: d0e905e15e6f42faa23b1086e40b3101.dir
+      size: 3387373
+      nfiles: 279
+    - path: data/labels.csv
+      hash: md5
+      md5: 74427b3ce599a3c130872c7c1c913b89
+      size: 35689
+    - path: results/runs/main
+      hash: md5
+      md5: f76a942bc8e025366ccc468d65bd6d5f.dir
+      size: 31356820
+      nfiles: 2
+    - path: results/tables/drift.csv
+      hash: md5
+      md5: b737992d6c6e1e1c2c14b755fdc73113
+      size: 5928
+    - path: results/tables/main/comparisons.csv
+      hash: md5
+      md5: 5df03dbca971e562c0e82eef396b2b0c
+      size: 8226
+    - path: results/tables/main/label_effect.csv
+      hash: md5
+      md5: 4ab7bc95e95962e75eabd6bf3c066cc9
+      size: 57276
+    - path: results/tables/main/wrong_answers.csv
+      hash: md5
+      md5: b67d7539f81c486185e52843cba5b4b3
+      size: 5355
+    - path: results/tables/new_leagues/comparisons.csv
+      hash: md5
+      md5: b938817b6faeda6d163c8948f60eb432
+      size: 4067
+    - path: results/tables/new_leagues/right_answers.csv
+      hash: md5
+      md5: afb4cb87fcc4cceb5c913cfb38b19048
+      size: 1457
+    - path: results/tables/outside/main/comparisons.csv
+      hash: md5
+      md5: 80bdd91f1271f4f1da7610bf560bf48b
+      size: 3663
+    - path: results/tables/outside/main/label_effect.csv
+      hash: md5
+      md5: 6550789597e82a744038154adb5d4df7
+      size: 63627
+    - path: results/tables/outside/main/right_answers.csv
+      hash: md5
+      md5: b6549e41a7aa76bceef80e616bccf547
+      size: 4305
+    - path: src/whyfail/adapters/case_files.py
+      hash: md5
+      md5: 66e31dbb1b6e6b44ff4a1b5219190fdf
+      size: 1959
+    - path: src/whyfail/adapters/jsonl_run_log.py
+      hash: md5
+      md5: 56298936044b583e97d36cf36345e799
+      size: 1825
+    - path: src/whyfail/adapters/latex_tables.py
+      hash: md5
+      md5: 2440b46e95097c2cc931e142ff9bf7e0
+      size: 2451
+    - path: src/whyfail/adapters/plots.py
+      hash: md5
+      md5: 351c98bf08194d419a8e3b276caa218a
+      size: 5829
+    - path: src/whyfail/adapters/result_plots.py
+      hash: md5
+      md5: 85dc5820e5a1aa93c49aea07e0010a5c
+      size: 5533
+    - path: src/whyfail/application/make_results.py
+      hash: md5
+      md5: 38feb405a2e1a5ac9e03477d635c148c
+      size: 19149
+    - path: src/whyfail/application/paper_tables.py
+      hash: md5
+      md5: 0be5c23c88cd241775344f1dd5f15385
+      size: 7722
+    - path: src/whyfail/application/run_experiment.py
+      hash: md5
+      md5: 0916175a180c3c1a832c3c93af8d3579
+      size: 8228
+    - path: src/whyfail/application/score_runs.py
+      hash: md5
+      md5: edab3ac4aac6135105d5e77bbd3274c5
+      size: 9706
+    - path: src/whyfail/domain/intervals.py
+      hash: md5
+      md5: 6111ab5130f1e1d994d5874e3bdeaa11
+      size: 1800
+    - path: src/whyfail/domain/paired.py
+      hash: md5
+      md5: 67f295bb834b18d818008a830918db5f
+      size: 2942
+    - path: src/whyfail/domain/scoring.py
+      hash: md5
+      md5: d28657d2295221b32458f5f86043f7a3
+      size: 1711
+    outs:
+    - path: results/figures/paper
+      hash: md5
+      md5: 7dc41d9ac5550f5345366a155548ae11.dir
+      size: 58912
+      nfiles: 3
+    - path: results/tables/paper
+      hash: md5
+      md5: e2c6f05509948a503f318c757cdc3653.dir
+      size: 6380
+      nfiles: 10

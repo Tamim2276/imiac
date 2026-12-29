@@ -199,3 +199,173 @@ stages:
       - src/whyfail/domain/labels.py
     outs:
       - data/new_leagues/labels.csv
+
+  # The results. The logs of the agents are not made by DVC: they cost many hours, and an LLM does
+  # not always give the same answer. They are in the backup (plan.md, step 9.7).
+  make-results:
+    desc: Tables and a figure from the runs on the main cases (Day 10)
+    cmd: whyfail make-results --cases main
+    deps:
+      - configs/agent.yaml
+      - configs/cases.yaml
+      - configs/experiment.yaml
+      - configs/llms.yaml
+      - configs/results.yaml
+      - data/cases
+      - data/labels.csv
+      - results/runs/main
+      - src/whyfail/adapters/case_files.py
+      - src/whyfail/adapters/jsonl_run_log.py
+      - src/whyfail/application/make_results.py
+      - src/whyfail/application/run_experiment.py
+      - src/whyfail/application/score_runs.py
+      - src/whyfail/adapters/plots.py
+      - src/whyfail/adapters/result_plots.py
+      - src/whyfail/application/baselines.py
+      - src/whyfail/application/simple_answers.py
+      - src/whyfail/domain/intervals.py
+      - src/whyfail/domain/paired.py
+      - src/whyfail/domain/scoring.py
+    outs:
+      - results/tables/main/answers.csv:
+          cache: false
+      - results/tables/main/comparisons.csv:
+          cache: false
+      - results/tables/main/costs.csv:
+          cache: false
+      - results/tables/main/label_effect.csv:
+          cache: false
+      - results/tables/main/predictions.csv:
+          cache: false
+      - results/tables/main/right_answers.csv:
+          cache: false
+      - results/tables/main/rounds.csv:
+          cache: false
+      - results/tables/main/season_guesses.csv:
+          cache: false
+      - results/tables/main/wrong_answers.csv:
+          cache: false
+      - results/figures/main/label_effect.pdf:
+          cache: false
+
+  make-new-results:
+    desc: The same tables for the second test, Big Bash and PSL (Day 10)
+    cmd: whyfail make-results --cases new_leagues
+    deps:
+      - configs/agent.yaml
+      - configs/llms.yaml
+      - configs/new_leagues/cases.yaml
+      - configs/new_leagues/experiment.yaml
+      - configs/new_leagues/results.yaml
+      - data/new_leagues/cases
+      - data/new_leagues/labels.csv
+      - results/runs/new_leagues
+      - src/whyfail/adapters/case_files.py
+      - src/whyfail/adapters/jsonl_run_log.py
+      - src/whyfail/application/make_results.py
+      - src/whyfail/application/run_experiment.py
+      - src/whyfail/application/score_runs.py
+      - src/whyfail/adapters/plots.py
+      - src/whyfail/adapters/result_plots.py
+      - src/whyfail/application/baselines.py
+      - src/whyfail/application/simple_answers.py
+      - src/whyfail/domain/intervals.py
+      - src/whyfail/domain/paired.py
+      - src/whyfail/domain/scoring.py
+    outs:
+      - results/tables/new_leagues/answers.csv:
+          cache: false
+      - results/tables/new_leagues/comparisons.csv:
+          cache: false
+      - results/tables/new_leagues/costs.csv:
+          cache: false
+      - results/tables/new_leagues/label_effect.csv:
+          cache: false
+      - results/tables/new_leagues/predictions.csv:
+          cache: false
+      - results/tables/new_leagues/right_answers.csv:
+          cache: false
+      - results/tables/new_leagues/rounds.csv:
+          cache: false
+      - results/tables/new_leagues/season_guesses.csv:
+          cache: false
+      - results/tables/new_leagues/wrong_answers.csv:
+          cache: false
+      - results/figures/new_leagues/label_effect.pdf:
+          cache: false
+
+  make-outside-results:
+    desc: The ready-made agent (smolagents) next to our own agents (Day 10)
+    cmd: whyfail make-outside-results
+    deps:
+      - configs/agent.yaml
+      - configs/cases.yaml
+      - configs/experiment.yaml
+      - configs/llms.yaml
+      - configs/outside_agent.yaml
+      - configs/outside_results.yaml
+      - data/cases
+      - data/labels.csv
+      - results/runs/main
+      - results/runs/outside/main
+      - src/whyfail/adapters/case_files.py
+      - src/whyfail/adapters/jsonl_run_log.py
+      - src/whyfail/application/make_results.py
+      - src/whyfail/application/run_experiment.py
+      - src/whyfail/application/score_runs.py
+      - src/whyfail/domain/intervals.py
+      - src/whyfail/domain/paired.py
+      - src/whyfail/domain/scoring.py
+    outs:
+      - results/tables/outside/main/answers.csv:
+          cache: false
+      - results/tables/outside/main/comparisons.csv:
+          cache: false
+      - results/tables/outside/main/costs.csv:
+          cache: false
+      - results/tables/outside/main/label_effect.csv:
+          cache: false
+      - results/tables/outside/main/predictions.csv:
+          cache: false
+      - results/tables/outside/main/right_answers.csv:
+          cache: false
+
+  make-paper:
+    desc: The tables (CSV and LaTeX) and the figures of the paper, from all results (Day 10)
+    cmd: whyfail make-paper
+    deps:
+      - configs/agent.yaml
+      - configs/cases.yaml
+      - configs/experiment.yaml
+      - configs/llms.yaml
+      - configs/paper.yaml
+      - configs/score_model.yaml
+      - data/cases
+      - data/labels.csv
+      - results/runs/main
+      - results/tables/drift.csv
+      - results/tables/main/comparisons.csv
+      - results/tables/main/label_effect.csv
+      - results/tables/main/wrong_answers.csv
+      - results/tables/new_leagues/comparisons.csv
+      - results/tables/new_leagues/right_answers.csv
+      - results/tables/outside/main/comparisons.csv
+      - results/tables/outside/main/label_effect.csv
+      - results/tables/outside/main/right_answers.csv
+      - src/whyfail/adapters/case_files.py
+      - src/whyfail/adapters/jsonl_run_log.py
+      - src/whyfail/application/make_results.py
+      - src/whyfail/application/run_experiment.py
+      - src/whyfail/application/score_runs.py
+      - src/whyfail/adapters/latex_tables.py
+      - src/whyfail/adapters/plots.py
+      - src/whyfail/adapters/result_plots.py
+      - src/whyfail/application/paper_tables.py
+      - src/whyfail/domain/intervals.py
+      - src/whyfail/domain/paired.py
+      - src/whyfail/domain/scoring.py
+    outs:
+      - results/figures/paper:
+          cache: false
+      - results/tables/paper:
+          cache: false

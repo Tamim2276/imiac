@@ -1,0 +1,7 @@
+LLM,Agent,wrong,no answer,not seen,only seen,named
+Gemini,One prompt,22,0,0,5,17
+Gemini,Old agent,25,0,14,2,9
+Gemini,New agent,12,0,0,1,11
+Qwen,One prompt,59,2,0,40,17
+Qwen,Old agent,62,0,52,6,4
+Qwen,New agent,12,0,0,0,12

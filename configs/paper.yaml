@@ -1,0 +1,35 @@
+# Which numbers go into the tables and figures of the paper: `uv run whyfail make-paper`.
+# Written on 29 December 2026, after all results. So it only chooses and names numbers.
+# The paper compares LLM agents only (journal, 29 December).
+
+# The names in the paper, in the order of the tables. Change a name here, and it changes everywhere.
+llms: {gemini-3.8-live: Gemini, "qwen3.5:9b": Qwen}
+agents: {smolagents: smolagents, one_prompt: One prompt, normal: Old agent, split: New agent}
+labels: {hidden: hidden, famous_wrong: famous, quiet_wrong: quiet}
+
+# The rows of the table with the comparisons. "New vs. old" is the new agent minus the old one.
+# `test` says which results: main, second, outside, or after (planned after the results).
+effects:
+  - {test: outside, row: New vs. smolagents, comparison: "Extra: the new agent against the ready-made one"}
+  - {test: after, row: New vs. one prompt, comparison: "After the results: the new agent against one prompt"}
+  - {test: main, row: New vs. old, comparison: "Extra: the new agent against the old one"}
+  - {test: second, row: New vs. old, comparison: "Extra: the new agent against the old one"}
+  - {test: main, row: "Old: wrong season vs. hidden", comparison: "Question 1: a wrong season against a hidden one"}
+  - {test: second, row: "Old: wrong season vs. hidden", comparison: "Question 1: a wrong season against a hidden one"}
+  - {test: main, row: "New: wrong season vs. hidden", comparison: "Question 1: the same for the new agent"}
+  - {test: second, row: "New: wrong season vs. hidden", comparison: "Question 1: the same for the new agent"}
+  - {test: main, row: "Old: quiet vs. famous season", comparison: "Question 2: a quiet wrong season against a famous one"}
+  - {test: second, row: "Old: quiet vs. famous season", comparison: "Question 2: a quiet wrong season against a famous one"}
+  - {test: main, row: Answers first vs. old, comparison: "Question 3: answering first against the old agent, wrong seasons"}
+  - {test: main, row: Told to ignore it vs. old, comparison: "Question 3: a simple instruction against the old agent, wrong seasons"}
+
+# Nobody planned this comparison before the results. The paper must say so.
+# The other rules are the same as in configs/results.yaml.
+after_the_results:
+  seed: 2027
+  samples: 10000
+  moved_totals: [BPL 2024 H2, IPL 2020 H1, IPL 2020 H2]
+  comparisons:
+    - name: "After the results: the new agent against one prompt"
+      before: {agent: one_prompt, labels: [hidden, "true", famous_wrong, quiet_wrong]}
+      after: {agent: split, labels: [hidden, "true", famous_wrong, quiet_wrong]}

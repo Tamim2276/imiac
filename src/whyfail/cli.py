@@ -22,12 +22,13 @@ from whyfail.adapters.gemini_live_chat import GeminiLiveChat
 from whyfail.adapters.gemini_text_chat import GeminiTextChat
 from whyfail.adapters.jsonl_run_log import JsonlRunLog
 from whyfail.adapters.langgraph_agents import LangGraphAgent
+from whyfail.adapters.latex_tables import save_latex
 from whyfail.adapters.mlflow_tracker import MlflowTracker
 from whyfail.adapters.ollama_chat import OllamaChat
 from whyfail.adapters.parquet_store import ParquetStore
-from whyfail.adapters.plots import draw_drift
+from whyfail.adapters.plots import draw_directions, draw_drift
 from whyfail.adapters.result_files import file_name, save_json, save_table, update_table
-from whyfail.adapters.result_plots import draw_label_effects
+from whyfail.adapters.result_plots import draw_label_effects, draw_right_causes
 from whyfail.adapters.score_models import AverageModel, LightGBMModel, LinearModel
 from whyfail.adapters.settings import (
     CaseSettings,
@@ -47,6 +48,7 @@ from whyfail.adapters.settings import (
     load_memory_quiz,
     load_new_league_settings,
     load_outside_agent_settings,
+    load_paper_settings,
     load_quiz,
     load_result_settings,
     load_score_model_settings,
@@ -78,7 +80,9 @@ from whyfail.application.make_labels import find_label, make_labels
 from whyfail.application.make_results import (
     ALL_CASES,
     MAIN_OUTCOME,
+    compare_sets,
     make_results,
+    score_rounds,
     track_results,
 )
 from whyfail.application.match_bugs import CannotCopyError
@@ -93,6 +97,14 @@ from whyfail.application.memory_quiz import (
 from whyfail.application.new_leagues import build_new_cases, choose_matches
 from whyfail.application.outside_agent import OutsideAgent, count_with_others
 from whyfail.application.outside_agent import everything_said as everything_said_outside
+from whyfail.application.paper_tables import (
+    MAIN,
+    SECOND,
+    PaperSettings,
+    effects_for_figure,
+    make_paper_tables,
+    shares_for_figure,
+)
 from whyfail.application.ports import ChatError, ChatModel, MatchRecord, RunStats, ScoreModel
 from whyfail.application.prepare_data import DataError, Names, prepare, season_averages
 from whyfail.application.run_experiment import (
@@ -135,6 +147,7 @@ RESULT_CONFIG = Path("configs/results.yaml")
 OUTSIDE_CONFIG = Path("configs/outside_agent.yaml")
 OUTSIDE_FREEZE_CONFIG = Path("configs/outside_freeze.yaml")
 OUTSIDE_RESULT_CONFIG = Path("configs/outside_results.yaml")
+PAPER_CONFIG = Path("configs/paper.yaml")
 NEW_LEAGUES = Path("configs/new_leagues")  # the second test has its own settings and labels
 NEW_LABELS = Path("data/new_leagues/labels.csv")
 ENV_FILE = Path(".env")
@@ -149,6 +162,7 @@ RUN_LOGS = Path("results/runs")
 BOX_FILES = ["box.mjs", "box.py", "package-lock.json"]
 OUTSIDE = "outside"  # its logs have their own folder, so the main results never change
 OUTSIDE_TABLES = ["right_answers", "answers", "label_effect", "comparisons", "predictions", "costs"]
+PAPER = "paper"  # its tables are made from the other tables
 MLFLOW_DATABASE = Path("mlflow.db")
 MLFLOW_FILES = Path("mlruns")
 
@@ -1045,6 +1059,63 @@ def make_outside_results(
     track_results(results, f"{OUTSIDE} {cases}", MlflowTracker(MLFLOW_DATABASE, MLFLOW_FILES))
     typer.echo(f"\n{results['predictions'].to_string(index=False)}")
     typer.echo(f"\nSaved {len(OUTSIDE_TABLES)} tables in {folder}")
+
+
+@app.command("make-paper")
+def make_paper() -> None:
+    """Day 10: the tables (CSV and LaTeX) and the figures of the paper, from the saved results.
+
+    First run `make-results` for both tests, and `make-outside-results`.
+    """
+    settings = load_paper_settings(PAPER_CONFIG)
+    main, second = TABLES / CaseSet.MAIN, TABLES / CaseSet.NEW_LEAGUES
+    outside = TABLES / OUTSIDE / CaseSet.MAIN
+    answers = pd.read_csv(outside / "right_answers.csv")
+    tables = make_paper_tables(
+        {MAIN: answers, SECOND: pd.read_csv(second / "right_answers.csv")},
+        {
+            MAIN: pd.read_csv(main / "comparisons.csv"),
+            SECOND: pd.read_csv(second / "comparisons.csv"),
+            OUTSIDE: pd.read_csv(outside / "comparisons.csv"),
+            "after": _compare_after_the_results(settings),
+        },
+        pd.read_csv(main / "wrong_answers.csv"),
+        pd.read_csv(main / "label_effect.csv"),
+        settings,
+    )
+    for name, table in tables.items():
+        save_table(TABLES / PAPER / f"{name}.csv", table)
+        save_latex(TABLES / PAPER / f"{name}.tex", table)
+        typer.echo(f"\n{name}\n{table.to_string(index=False)}")
+    folder = FIGURES / PAPER
+    names = list(settings.agents.values())
+    draw_right_causes(shares_for_figure(answers, settings), folder / "right_causes.pdf", names)
+    effects = pd.read_csv(outside / "label_effect.csv")
+    shown = effects_for_figure(effects, settings)
+    draw_label_effects(shown, folder / "label_effect.pdf", settings.agents)
+    _draw_seasons(folder / "direction_by_season.pdf")
+    typer.echo(f"\nSaved {len(tables)} tables in {TABLES / PAPER}, and 3 figures in {folder}")
+
+
+def _compare_after_the_results(settings: PaperSettings) -> pd.DataFrame:
+    """The comparisons that nobody planned before the results."""
+    truth = _case_files(CaseSet.MAIN).load_truth()
+    finished = [one for one in _read_complete_runs(CaseSet.MAIN) if not one["error"]]
+    every = score_rounds(finished, truth)
+    return compare_sets(every[every["time"] == 1], settings.after_the_results)
+
+
+def _draw_seasons(path: Path) -> None:
+    """Both leagues, with the old model that learned until the same season."""
+    drift = pd.read_csv(TABLES / "drift.csv")
+    shown = drift[(drift["model"] == LightGBMModel.name) & (drift["period"] == "season")]
+    last = shown[shown["league"] == "BPL"]["old_until"].iloc[0]
+    tables = [
+        shown[(shown["league"] == league) & (shown["old_until"] == last)]
+        for league in ("IPL", "BPL")
+    ]
+    rule_change = load_score_model_settings(SCORE_MODEL_CONFIG).drift.rule_change
+    draw_directions(tables, rule_change, path)
 
 
 @app.command("show-outside")

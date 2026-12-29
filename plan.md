@@ -581,7 +581,7 @@ Read the `git status` list before you commit. `.env` must not be in it. From the
 - [x] 8.2 Read at least 20 logs. Fix prompts and checks now. This is the last chance. Save every try as an MLflow run with its prompt, so you see which version was better.
   - Already tried on Day 6 (`journal.md`): T20 basics in the prompt, a sentence about two problems, a presence penalty of 0 for the local LLM. Only the second one helped, and the new agents have it.
   - Open question from Day 7: should `blind_first` ask for a short reason? On practice_001, the local LLM needed 7 instead of 32 seconds, and the answers were fine. `one_prompt` must keep its long reasons: with short ones, it was wrong (`journal.md`, Day 7).
-- [ ] 8.3 Speech check: run the "one prompt" version of the 10 practice cases on `gemini-3.8-flash` too, Google's normal text model: `uv run whyfail run --llm gemini_text --agent one_prompt`. That is 10 requests, and 20 per day are allowed. If Google is too busy (error 503 or 504), try it at another time of the day. The normal agent needs too many. Do the answers agree with Gemini 3.8 Live? A reviewer may ask why you used a speech model.
+- [x] 8.3 (done on 29 December with 8 of the 10 cases, because Google was too busy for the other 2) Speech check: run the "one prompt" version of the 10 practice cases on `gemini-3.8-flash` too, Google's normal text model: `uv run whyfail run --llm gemini_text --agent one_prompt`. That is 10 requests, and 20 per day are allowed. If Google is too busy (error 503 or 504), try it at another time of the day. The normal agent needs too many. Do the answers agree with Gemini 3.8 Live? A reviewer may ask why you used a speech model.
 - [x] 8.4 Measure the time with `uv run whyfail progress`: it shows the seconds per run and the hours left. The practice runs gave this estimate for the main runs: about 3.3 hours for Gemini, and about 13.3 hours for the local LLM. Its steps 1 to 4 of Day 9 need about 8.2 hours, so one night. If Gemini starts to enforce its token limit, it needs `runs x input tokens per run / 65000` minutes, about 17 hours.
   - Decided on Day 8: the normal agent does every case three times on Gemini, with the hidden, famous wrong and quiet wrong season (step 8 of Day 9). In the practice runs, its cause changed in 2 of 10 repeated runs, and that of the split agent in none.
 - [x] 8.5 Write your predictions in the journal **before** the main runs: what do you expect for each of the 3 questions?
@@ -655,14 +655,14 @@ These are 2,130 runs for Gemini and 1,735 for the local LLM (`configs/experiment
 
 **Goal:** everything the paper needs.
 
-- [ ] 10.1 Main table: correct causes and correct fixes, by agent, label and LLM. Only LLM agents, no program without an LLM (`journal.md`, 29 December). Show each true cause separately: "the data broke" is right in 65 of 85 cases, so an agent that always says this looks good in the total. Also show the two questions separately (`domain/scoring.py`): did it see the broken data? Did it say that the game changed?
-- [ ] 10.2 Question 1: the label effect with a 95% interval (resample whole half-seasons, because up to 4 bug cases use the same matches) and McNemar's test.
-- [ ] 10.3 Question 2: famous against quiet label, Gemini against the local LLM, and the fact test. Also compare the 48 broken-data cases where the predictions are too low with the 17 where they are too high. A famous season promises higher totals, and this only explains the first group. So if memory causes the trap, the famous label misleads there, and not in the second group.
-- [ ] 10.4 Question 3: blind-first against normal and "ignore the season".
-- [ ] 10.5 Wrong answers: did the agent never run the needed check, or did it see the evidence and ignore it?
-- [ ] 10.6 Report the 10 "both" cases and the season guesses separately. Also show the main results without the 11 bug cases where the final totals moved too (BPL 2024 H2, IPL 2020 H1 and H2). There, "both" is an understandable answer.
-- [ ] 10.7 Figures as PDF, readable in one IEEE column: error by season, and label effect by agent and LLM.
-- [ ] 10.8 Add the step `make-results` to `dvc.yaml`. `uv run dvc repro` must rebuild every table and figure from the saved runs.
+- [x] 10.1 Main table: correct causes and correct fixes, by agent, label and LLM. Only LLM agents, no program without an LLM (`journal.md`, 29 December). Show each true cause separately: "the data broke" is right in 65 of 85 cases, so an agent that always says this looks good in the total. Also show the two questions separately (`domain/scoring.py`): did it see the broken data? Did it say that the game changed?
+- [x] 10.2 Question 1: the label effect with a 95% interval (resample whole half-seasons, because up to 4 bug cases use the same matches) and McNemar's test.
+- [x] 10.3 Question 2: famous against quiet label, Gemini against the local LLM, and the fact test. Also compare the 48 broken-data cases where the predictions are too low with the 17 where they are too high. A famous season promises higher totals, and this only explains the first group. So if memory causes the trap, the famous label misleads there, and not in the second group.
+- [x] 10.4 Question 3: blind-first against normal and "ignore the season".
+- [x] 10.5 Wrong answers: did the agent never run the needed check, or did it see the evidence and ignore it?
+- [x] 10.6 Report the 10 "both" cases and the season guesses separately. Also show the main results without the 11 bug cases where the final totals moved too (BPL 2024 H2, IPL 2020 H1 and H2). There, "both" is an understandable answer.
+- [x] 10.7 Figures as PDF, readable in one IEEE column: error by season, and label effect by agent and LLM.
+- [x] 10.8 Add the step `make-results` to `dvc.yaml`. `uv run dvc repro` must rebuild every table and figure from the saved runs.
 - [ ] 10.9 Write the README. Test it in a fresh copy of the project: `uv sync`, unpack the backup zip (data and logs, see 9.7), `uv run dvc repro`.
 - [ ] 10.10 Put the IEEE template in `paper/` with section headings only.
 
