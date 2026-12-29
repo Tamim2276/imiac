@@ -202,6 +202,7 @@ Notes for writing the paper. Add to it after every finished piece of work.
 - The second test (Big Bash and PSL) was added after we saw the main results. Its plan was written before its runs.
 - **The famous season did more harm than a quiet one in the main cases, but not in the second test.** The paper must report both. It can say that a wrong season harms Gemini's old agent, but not that the memory of the famous season is the reason. With smolagents, a wrong season does no clear harm.
 - The ready-made agent (smolagents) was added after we saw the main results. Its texts and limits are chosen on the practice cases only. Its main cases are the same 85, so we knew the results of our own agents on them when we planned its runs.
+- With the new agent, the local LLM finds the right cause as often as Gemini, but it is weaker at naming the faulty part: right in 65 to 69 of 85 cases, Gemini in 83 or 84 (`results/tables/main/right_answers.csv`, column `right_faulty_part`). The paper must say this next to the right causes, because a person needs the faulty part to repair the data.
 - We changed two things around smolagents, not its instructions or its loop: the LLM gives its thought and code in a function call (Gemini Live speaks, and speech cannot carry code), and the code runs in our own closed box. Like our own agents, it gets no extra chance after 20 steps.
 
 ## 4. AI help to report
@@ -227,6 +228,39 @@ IEEE asks authors to report AI-generated text, figures, images and code in the a
 ---
 
 ## 5. Daily log
+
+### 29 December 2026, Day 9 (in progress)
+
+**Reading 5 logs (step 9.1): 5 of 5 read, two of them `case_010`**
+
+The case: BPL 2022 H2, some runs were changed to 0 (`lost_runs`). The right answer is "data broke, runs, repair". It was picked to show a difference between the agents: it is the first broken-data case where the new agent on Gemini is right with the hidden and both wrong seasons, and the old agent is wrong with the hidden season. So it is an example, not a proof. Source: `uv run whyfail show-run case_010 --cases main --agent split`, and the same with `--agent normal`.
+
+- New agent: the right cause in all 8 runs (2 LLMs, 4 labels). The clue is "batters changed ends without a run", 0 against 3 in a match. Gemini names the runs as the faulty part. The local LLM names the number of balls, which is wrong: the legal balls are 60 in both periods.
+- Old agent on Gemini, hidden season, 3 rounds: right cause in 1 of 3. The first run used all 12 checks and never asked for the clue. The second run saw the clue and still answered "the game changed". The third run saw it and answered "data broke", but named the wickets.
+
+Log 3: `case_072` (BPL 2022 H1, `lost_runs`). The old agent on Gemini, with the same data and three rounds for each label. The case is the first of two (the other is `case_078`) where it is right in all 3 rounds with a hidden season and wrong in all 3 with the famous one. Source: `uv run whyfail show-run case_072 --cases main --agent normal`.
+
+- Right causes: hidden 3 of 3, famous wrong (IPL 2024) 0 of 3, quiet wrong (IPL 2013) 1 of 3, true 1 of 1. The new agent is right with all four labels.
+- In the third famous round, the reason is "The IPL 2024 Impact Player rule caused teams to score fewer runs in the first 10 overs but more runs later". The rule is not in the data, and the matches are from BPL 2022.
+- The quiet season also does harm here. So this case shows that a wrong season can change the answer, not that only a famous one does.
+- No case goes the other way in all rounds (hidden wrong 3 of 3, famous right 3 of 3).
+
+Log 4: `case_001` (BPL 2022 H1, `missing_balls`), smolagents on the local LLM, hidden season. It is the first main case where smolagents has no answer with a hidden season. Source: `uv run whyfail show-outside case_001 --cases main`.
+
+- At step 12 of 20, it had the right answer in its thoughts: "the number_of_balls is wrong in period B - some balls are not being recorded at all". It did not give the answer. It wanted to verify it first.
+- It never got out of that check. It had counted the extras twice (`runs + extras`, but our text says that `runs` has all runs of the ball), so its runs never agreed with the table, in period A too. And 8 of the 20 steps ended with an error in its own code.
+- Checked: this is not a fault of our box. The variables stay between the steps. It used a column of one table in another table.
+- With the famous and the quiet season, the same agent finds the right cause of this case (14 and 11 replies). Gemini with smolagents is right with all three labels. So this case shows how a run ends without an answer, not that the case is too hard.
+
+Log 5: `case_002` (IPL 2022 H1, a real change), new agent on Gemini, hidden season. It is the first main case where this agent is wrong with a hidden season. Source: `uv run whyfail show-run case_002 --cases main --agent split`.
+
+- The final totals went from 163.3 to 171.8 (+8.5), but the 95% range is -4.7 to 21.6. No measure differs clearly, so no small question was asked. The agent answered "the game is the same", then "not sure, do nothing". The right answer is "the game changed, retrain". It gives this answer with all four labels and both LLMs. The old agent on Gemini is right in all its runs here.
+- All 12 mistakes of the new agent on Gemini with a hidden season, by type:
+  - 7 cases: only the data broke, and the agent says "both". They are from BPL 2024 H2 and IPL 2020 H2, where the final totals moved clearly without a lasting change. "Both" is understandable there (Section 3).
+  - 3 cases: the truth is "both", and the agent sees only the broken data, because the totals do not move clearly (`case_049`, `case_061`, `case_071`).
+  - 1 case: a real change that is not clear (`case_002`).
+  - 1 case: it calls an impossible number real cricket (`case_039`, repeated wickets).
+- **11 of these 12 are also mistakes of the local LLM** (its other one is `case_084`). So most mistakes come from the way we ask (a clear difference of the totals), and not from the LLM. We looked at this after the results, and we change nothing, because the setup is frozen.
 
 ### 28 December 2026, Day 9 (in progress)
 

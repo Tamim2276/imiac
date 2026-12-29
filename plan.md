@@ -632,7 +632,7 @@ Run in this order, so the most important results come first:
 
 These are 2,130 runs for Gemini and 1,735 for the local LLM (`configs/experiment.yaml`). Steps 1 to 4 are 1,190 of them. The first plan had 850. On 27 December, we added the split agent with all four labels (340 runs), and step 8.
 
-- [ ] 9.1 Check the runs from last night and read 5 logs. You can stop and start the program safely, because it skips finished runs.
+- [x] 9.1 Check the runs from last night and read 5 logs. You can stop and start the program safely, because it skips finished runs.
 - [x] 9.2 Run `uv run whyfail progress --cases main` every few hours.
 - [x] 9.3 The program repeats a failed run once. If runs are still missing at the end, start it again. Report how many failed (`uv run whyfail progress --cases main`).
 - [x] 9.4 Look at the luck test (step 7 in the table): 30 hidden-label cases once more with the same text, and once with another neutral sentence, "We do not know the season of period B." `uv run whyfail score --cases main` shows how often the answer stays the same. The label must change more answers than this.
