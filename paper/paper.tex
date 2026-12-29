@@ -1,0 +1,123 @@
+% The paper for IEEE MIAC 2027. Build it in this folder: latexmk -pdf paper.tex
+%
+% Rules: 4 to 6 pages with references, no names, no university, no GitHub link.
+% Similarity and AI-text score each below 15%, so write every sentence yourself.
+%
+% Tables and figures come from ../results. Never copy a number by hand:
+% `uv run dvc repro` updates them.
+\documentclass[conference]{IEEEtran}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{../results/figures/paper/}}
+\newcommand{\papertable}[1]{\input{../results/tables/paper/#1}}
+\newcommand{\todo}[1]{\textbf{[TODO: #1]}}
+
+\begin{document}
+
+\title{\todo{title}}
+\author{\IEEEauthorblockN{Anonymous Authors}}
+\maketitle
+
+\begin{abstract}
+\todo{write this last}
+\end{abstract}
+
+\begin{IEEEkeywords}
+\todo{4 or 5 keywords}
+\end{IEEEkeywords}
+
+\section{Introduction}
+% The problem, the question, and what is new. Facts: ../journal.md, Section 1.
+\todo{text}
+
+\section{Related Work}
+\todo{text}
+
+\section{Method}
+\subsection{Data and Score Model}
+% ../journal.md, Section 1. Tables: matches_kept.csv, model_settings.csv.
+\todo{text}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{direction_by_season}
+  \caption{\todo{caption}}
+  \label{fig:direction}
+\end{figure}
+
+\subsection{Test Cases}
+% 85 main cases: 65 data broke, 10 game changed, 10 both. The faults are made by us.
+\todo{text}
+
+\subsection{Agents}
+% Old agent, new agent, one prompt, smolagents. Who gets the prepared checks, and who does not?
+\todo{text}
+
+\subsection{Season Labels}
+% Hidden, true, famous wrong, quiet wrong.
+\todo{text}
+
+\section{Results}
+\subsection{Finding the Cause}
+\todo{text}
+
+\begin{table}[t]
+  \centering
+  \caption{\todo{caption}}
+  \label{tab:right}
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \papertable{right_causes}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{right_causes}
+  \caption{\todo{caption}}
+  \label{fig:right}
+\end{figure}
+
+\begin{table}[t]
+  \centering
+  \caption{\todo{caption. Percentage points with 95\% intervals. One row was not planned}}
+  \label{tab:effects}
+  \scriptsize
+  \setlength{\tabcolsep}{3pt}
+  \papertable{effects}
+\end{table}
+
+\subsection{The Effect of the Season Name}
+% The famous season did more harm in the main cases, but not in the second test. Report both.
+\todo{text}
+
+\subsection{Why Answers Are Wrong}
+\todo{text}
+
+\begin{table}[t]
+  \centering
+  \caption{\todo{caption}}
+  \label{tab:wrong}
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \papertable{wrong_answers}
+\end{table}
+
+\section{Limitations}
+% ../journal.md, Section 3.
+\todo{text}
+
+\section{Conclusion}
+\todo{text}
+
+\section*{Acknowledgment}
+% IEEE rule: say which AI system helped, and in which parts. Notes: ../journal.md, Section 4.
+% No names here before the reviews are finished.
+\todo{AI help}
+
+% When references.bib has papers, use these two lines:
+% \bibliographystyle{IEEEtran}
+% \bibliography{references}
+
+\end{document}

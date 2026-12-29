@@ -231,7 +231,26 @@ IEEE asks authors to report AI-generated text, figures, images and code in the a
 
 ## 5. Daily log
 
-### 29 December 2026, Day 10 (in progress)
+### 30 December 2026, Day 10 (100% done)
+
+**README and the test in a fresh copy (step 10.9)**
+
+- A new clone, `uv sync`, the backup zip of 29 December, then `uv run dvc repro --force`: all 13 steps ran again in 3 minutes 39 seconds, without an LLM. All 71 tables and figures and all 378 data files are the same, byte for byte (`diff -rq` against this folder). All 630 unit tests pass there too.
+- One mistake in the README was found and fixed: `tar` in Git Bash cannot open a zip file, `unzip` can.
+- Not tested: Linux and macOS, and the installation of Ollama and of the closed box on a new computer.
+- `paper/paper.tex` is the empty IEEE template with 2 figures and 3 tables. It has 2 pages without text, and all fonts are embedded.
+
+**The five most important findings**
+
+1. Fixed checks and small questions help the small LLM most: 23 to 73 right causes of 85 (hidden season, `results/tables/paper/right_causes.csv`). Second test: 15 to 36 of 41.
+2. The new agent is clearly better than the old one and than smolagents, with both LLMs. Against one prompt, it is clear on the local LLM, but not on Gemini (`effects.csv`).
+3. Agents that choose their own checks often never see the clue: 14 of 25 wrong answers of the old agent on Gemini, and 52 of 62 on the local LLM (`wrong_answers.csv`).
+4. A wrong season can harm Gemini's old agent (second test: -13.4 points, -21.1 to -5.3). But a famous season is not always worse than a quiet one: 8.2 points worse in the main cases, 7.3 points better in the second test (`effects.csv`).
+5. The local LLM finds the cause as often as Gemini with the new agent, but names the right faulty part less often: 65 against 83 of 85 (`details.csv`).
+
+**Were our predictions right?** In the main cases, 4 of 8 (`results/tables/main/predictions.csv`). Wrong: a quiet season does more harm than a famous one (Gemini: the famous one did more harm, by 8.2 points. Local LLM: 1.2 points, not clear), answering first helps by 10 points (Gemini: -2.4), and the new agent wins by 20 points (Gemini: 18.5).
+
+### 29 December 2026, Day 10
 
 **The tables and figures of the paper (steps 10.1 to 10.8)**
 
