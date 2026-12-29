@@ -1,0 +1,31 @@
+comparison,outcome,llm,pairs,right_before,right_after,right_to_wrong,wrong_to_right,change,low,high,p_value,prediction,agrees
+Question 2: a quiet wrong season against a famous one,right_cause,gemini-3.8-live,85,43,36,11,4,-8.2,-17.0,0.0,0.1185,above 0,False
+Question 2: a quiet wrong season against a famous one,right_cause,qwen3.5:9b,85,26,23,19,16,-3.5,-16.2,9.4,0.7359,above 0,False
+Question 2: a quiet wrong season against a famous one,right_cause,gemini-3.8-live minus qwen3.5:9b,85,,,,,-4.7,-19.8,9.1,,,
+Question 2: a quiet wrong season against a famous one,fix_works,gemini-3.8-live,85,43,36,11,4,-8.2,-17.0,0.0,0.1185,,
+Question 2: a quiet wrong season against a famous one,fix_works,qwen3.5:9b,85,28,27,17,16,-1.2,-13.5,10.6,1.0,,
+Question 2: a quiet wrong season against a famous one,fix_works,gemini-3.8-live minus qwen3.5:9b,85,,,,,-7.1,-20.0,6.0,,,
+Question 1: a wrong season against a hidden one,right_cause,gemini-3.8-live,170,76,79,11,14,1.8,-5.9,9.3,,above -10,True
+Question 1: a wrong season against a hidden one,right_cause,qwen3.5:9b,170,46,49,31,34,1.8,-8.8,12.4,,above -10,True
+Question 1: a wrong season against a hidden one,right_cause,gemini-3.8-live minus qwen3.5:9b,170,,,,,0.0,-14.2,14.0,,,
+Question 1: a wrong season against a hidden one,fix_works,gemini-3.8-live,170,80,79,15,14,-0.6,-8.9,7.7,,,
+Question 1: a wrong season against a hidden one,fix_works,qwen3.5:9b,170,50,55,32,37,2.9,-8.0,13.8,,,
+Question 1: a wrong season against a hidden one,fix_works,gemini-3.8-live minus qwen3.5:9b,170,,,,,-3.5,-17.4,10.1,,,
+Extra: the new agent against the ready-made one,right_cause,gemini-3.8-live,255,117,219,15,117,40.0,24.5,52.2,,at least 10,True
+Extra: the new agent against the ready-made one,right_cause,qwen3.5:9b,255,72,217,5,150,56.9,45.5,65.9,,at least 10,True
+Extra: the new agent against the ready-made one,right_cause,gemini-3.8-live minus qwen3.5:9b,255,,,,,-16.9,-25.2,-9.3,,,
+Extra: the new agent against the ready-made one,fix_works,gemini-3.8-live,255,119,219,15,115,39.2,23.7,51.4,,,
+Extra: the new agent against the ready-made one,fix_works,qwen3.5:9b,255,80,219,7,146,54.5,43.0,63.7,,,
+Extra: the new agent against the ready-made one,fix_works,gemini-3.8-live minus qwen3.5:9b,255,,,,,-15.3,-23.5,-8.0,,,
+Extra: the old agent against the ready-made one,right_cause,gemini-3.8-live,255,117,173,3,59,22.0,14.9,28.7,,,
+Extra: the old agent against the ready-made one,right_cause,qwen3.5:9b,255,72,68,54,50,-1.6,-10.5,8.4,,,
+Extra: the old agent against the ready-made one,right_cause,gemini-3.8-live minus qwen3.5:9b,255,,,,,23.5,9.6,36.4,,,
+Extra: the old agent against the ready-made one,fix_works,gemini-3.8-live,255,119,148,16,45,11.4,4.8,18.1,,,
+Extra: the old agent against the ready-made one,fix_works,qwen3.5:9b,255,80,69,61,50,-4.3,-13.3,5.6,,,
+Extra: the old agent against the ready-made one,fix_works,gemini-3.8-live minus qwen3.5:9b,255,,,,,15.7,1.6,28.9,,,
+Extra: one prompt with all checks against the ready-made agent,right_cause,gemini-3.8-live,255,117,193,7,83,29.8,19.9,39.3,,,
+Extra: one prompt with all checks against the ready-made agent,right_cause,qwen3.5:9b,255,72,82,47,57,3.9,-4.5,13.4,,,
+Extra: one prompt with all checks against the ready-made agent,right_cause,gemini-3.8-live minus qwen3.5:9b,255,,,,,25.9,9.4,41.1,,,
+Extra: one prompt with all checks against the ready-made agent,fix_works,gemini-3.8-live,255,119,178,16,75,23.1,13.2,33.0,,,
+Extra: one prompt with all checks against the ready-made agent,fix_works,qwen3.5:9b,255,80,85,50,55,2.0,-5.6,10.4,,,
+Extra: one prompt with all checks against the ready-made agent,fix_works,gemini-3.8-live minus qwen3.5:9b,255,,,,,21.2,4.9,36.3,,,

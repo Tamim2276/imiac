@@ -199,7 +199,7 @@ Notes for writing the paper. Add to it after every finished piece of work.
 - The practice cases are unclear on purpose. In 4 of the 5 with a changed game, the change of the totals can be luck (its 95% range includes 0). So they cannot show how good an agent is on clear cases.
 
 - The second test (Big Bash and PSL) was added after we saw the main results. Its plan was written before its runs.
-- **The famous season did more harm than a quiet one in the main cases, but not in the second test.** The paper must report both. It can say that a wrong season harms Gemini's old agent, but not that the memory of the famous season is the reason.
+- **The famous season did more harm than a quiet one in the main cases, but not in the second test.** The paper must report both. It can say that a wrong season harms Gemini's old agent, but not that the memory of the famous season is the reason. With smolagents, a wrong season does no clear harm.
 - The ready-made agent (smolagents) was added after we saw the main results. Its texts and limits are chosen on the practice cases only. Its main cases are the same 85, so we knew the results of our own agents on them when we planned its runs.
 - We changed two things around smolagents, not its instructions or its loop: the LLM gives its thought and code in a function call (Gemini Live speaks, and speech cannot carry code), and the code runs in our own closed box. Like our own agents, it gets no extra chance after 20 steps.
 
@@ -336,7 +336,45 @@ Without an LLM: always retrain 10, the fixed rules 47, the three laws of cricket
 **smolagents on the main cases: the runs**
 
 - Frozen on 28 December at 23:16. Before the freeze, all 619 unit tests and the 15 tests of the closed box passed, and the codes of the setups were the same as in the practice runs.
-- Gemini started right after that. The local LLM started at 23:56, after its second test.
+- Gemini: 255 of 255 runs, 28 December, 23:16 to 29 December, 00:50. 1 run failed for a technical reason and was repeated. 11 runs have no answer (6 hidden, 1 famous wrong, 4 quiet wrong). They count as wrong.
+- The local LLM started on 28 December at 23:56, after its second test. Nobody counts right answers before all its runs are finished.
+- Seen on 29 December at 03:00, after 46 runs of the local LLM and before anyone counted right answers: 21 of them have no answer (practice cases: 6 of 30). It is not a technical fault. In 19 of the 21, the LLM used all its steps, and in 2 its memory was full. In one run that we read, it had found the broken part, doubted it, and checked again until the end. We change nothing, because the setup is frozen.
+- So we will also report how many answers are right among the runs that have an answer. **The main number stays as planned: a run without an answer counts as wrong.** smolagents normally asks for one last answer in free text after its last step. We left this out for both LLMs, because our own agents do not get it either. This can make smolagents look worse, and the paper must say so.
+
+- The local LLM: 255 of 255 runs, 28 December, 23:56 to 29 December, about 16:25. None failed. 93 runs have no answer (34 hidden, 26 famous wrong, 33 quiet wrong).
+
+**smolagents on the main cases: the results (29 December)**
+
+Source: `uv run whyfail make-outside-results`, tables in `results/tables/outside/main`. Right causes of 85 cases (`right_answers.csv`):
+
+| Agent | LLM | Hidden | Famous wrong | Quiet wrong | Together | No answer |
+| --- | --- | --- | --- | --- | --- | --- |
+| smolagents | Gemini | 38 | 43 | 36 | 117 of 255 (46%) | 11 |
+| `normal` (old) | Gemini | 60 | 53 | 60 | 173 (68%) | 0 |
+| `one_prompt` | Gemini | 63 | 63 | 67 | 193 (76%) | 0 |
+| `split` (new) | Gemini | 73 | 73 | 73 | 219 (86%) | 0 |
+| smolagents | local LLM | 23 | 26 | 23 | 72 of 255 (28%) | 93 |
+| `normal` (old) | local LLM | 23 | 22 | 23 | 68 (27%) | 0 |
+| `one_prompt` | local LLM | 26 | 25 | 31 | 82 (32%) | 3 |
+| `split` (new) | local LLM | 73 | 71 | 73 | 217 (85%) | 2 |
+
+What we expected, in percentage points with 95% intervals (`comparisons.csv`):
+
+| Comparison | Expected | Gemini | Local LLM |
+| --- | --- | --- | --- |
+| smolagents: quiet wrong minus famous wrong | above 0 | **-8.2 (-17.0 to 0.0), wrong** | **-3.5 (-16.2 to 9.4), wrong** |
+| smolagents: wrong season minus hidden | above -10 | 1.8 (-5.9 to 9.3) | 1.8 (-8.8 to 12.4) |
+| New agent minus smolagents | at least 10 | 40.0 (24.5 to 52.2) | 56.9 (45.5 to 65.9) |
+| Old agent minus smolagents | none | 22.0 (14.9 to 28.7) | -1.6 (-10.5 to 8.4) |
+| One prompt minus smolagents | none | 29.8 (19.9 to 39.3) | 3.9 (-4.5 to 13.4) |
+
+- **The new agent is much better than smolagents, with both LLMs.** This is not only because of the missing answers. In the runs with an answer, smolagents is right in 117 of 244 with Gemini (48%) and 72 of 162 with the local LLM (44%).
+- **A wrong season does no clear harm to smolagents.** It makes many mistakes with every label. With Gemini, the famous season even has the most right answers. So the harm of a wrong season is shown for one agent only: the old agent with Gemini.
+- The usual mistake of smolagents with Gemini: it calls broken data a changed game (31, 31 and 35 of 65 cases). It never finds "both" (0 of 10 with every label), and always finds a real change (10 of 10).
+- **This does not show that our agent is smarter.** Our agents get checks that fit this problem, and smolagents must invent its own. One prompt with our checks already gets 76% with Gemini. What helps is the checks, and with the local LLM also the fixed questions.
+- smolagents also costs more: 14 seconds and 246,000 input tokens per run with Gemini (new agent: 10 seconds and 35,000), and 225 seconds with the local LLM (new agent: 25). Source: `costs.csv`.
+- Limits: the author and the assistant knew the results of our own agents before these runs. Every run only once. No last answer in free text after 20 steps, which smolagents normally gets.
+- Checked: a separate script without the project code counted 24 rows again, and all agree.
 
 **The second test, on two new leagues: the plan (written before any run)**
 
