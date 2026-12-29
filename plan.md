@@ -662,7 +662,7 @@ These are 2,130 runs for Gemini and 1,735 for the local LLM (`configs/experiment
 
 **Goal:** everything the paper needs.
 
-- [ ] 10.1 Main table: correct causes and correct fixes, by agent, label and LLM. The program with the laws of cricket is one row, called a reference with expert knowledge (`journal.md`, 29 December). Show each true cause separately: "the data broke" is right in 65 of 85 cases, so an agent that always says this looks good in the total. Also show the two questions separately (`domain/scoring.py`): did it see the broken data? Did it say that the game changed?
+- [ ] 10.1 Main table: correct causes and correct fixes, by agent, label and LLM. Only LLM agents, no program without an LLM (`journal.md`, 29 December). Show each true cause separately: "the data broke" is right in 65 of 85 cases, so an agent that always says this looks good in the total. Also show the two questions separately (`domain/scoring.py`): did it see the broken data? Did it say that the game changed?
 - [ ] 10.2 Question 1: the label effect with a 95% interval (resample whole half-seasons, because up to 4 bug cases use the same matches) and McNemar's test.
 - [ ] 10.3 Question 2: famous against quiet label, Gemini against the local LLM, and the fact test. Also compare the 48 broken-data cases where the predictions are too low with the 17 where they are too high. A famous season promises higher totals, and this only explains the first group. So if memory causes the trap, the famous label misleads there, and not in the second group.
 - [ ] 10.4 Question 3: blind-first against normal and "ignore the season".
