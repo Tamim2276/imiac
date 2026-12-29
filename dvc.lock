@@ -595,8 +595,8 @@ stages:
       size: 6112
     - path: src/whyfail/adapters/result_plots.py
       hash: md5
-      md5: 01201c715a453784e5770713e6b15124
-      size: 5654
+      md5: 12fd0feef88b5a7710d4ce01af9fc692
+      size: 5658
     - path: src/whyfail/application/baselines.py
       hash: md5
       md5: d6adea695237b63fafa5f70ee913145a
@@ -632,8 +632,8 @@ stages:
     outs:
     - path: results/figures/main/label_effect.pdf
       hash: md5
-      md5: 99c3d2d9d2c3d269748d570a601dd7dc
-      size: 23292
+      md5: 792cf8c5cc8265851172d61956f26876
+      size: 23302
     - path: results/tables/main/answers.csv
       hash: md5
       md5: dce3393296a1163299820cb4183efbec
@@ -721,8 +721,8 @@ stages:
       size: 6112
     - path: src/whyfail/adapters/result_plots.py
       hash: md5
-      md5: 01201c715a453784e5770713e6b15124
-      size: 5654
+      md5: 12fd0feef88b5a7710d4ce01af9fc692
+      size: 5658
     - path: src/whyfail/application/baselines.py
       hash: md5
       md5: d6adea695237b63fafa5f70ee913145a
@@ -758,8 +758,8 @@ stages:
     outs:
     - path: results/figures/new_leagues/label_effect.pdf
       hash: md5
-      md5: b6abe1f228924af7192d082e6f3cc88a
-      size: 22233
+      md5: 5050457e5a53c500b8e0bef4220d96eb
+      size: 22237
     - path: results/tables/new_leagues/answers.csv
       hash: md5
       md5: 1291f145cac1856707b2cd12d1a566a1
@@ -920,8 +920,8 @@ stages:
       size: 952
     - path: configs/paper.yaml
       hash: md5
-      md5: 0c459fcfc2b079a33e3a88c5c311b745
-      size: 2603
+      md5: 80e2970c382cdf398143ecabcdb40e2e
+      size: 2719
     - path: configs/score_model.yaml
       hash: md5
       md5: f21d00621b58d1a70f9d5929cf711d85
@@ -994,8 +994,8 @@ stages:
       size: 6112
     - path: src/whyfail/adapters/result_plots.py
       hash: md5
-      md5: 01201c715a453784e5770713e6b15124
-      size: 5654
+      md5: 12fd0feef88b5a7710d4ce01af9fc692
+      size: 5658
     - path: src/whyfail/application/make_results.py
       hash: md5
       md5: 38feb405a2e1a5ac9e03477d635c148c
@@ -1027,11 +1027,11 @@ stages:
     outs:
     - path: results/figures/paper
       hash: md5
-      md5: 377077876f7decca75c5882712e0ef11.dir
-      size: 61001
+      md5: 90cb49dd27c65a9f6b45220c8ec30288.dir
+      size: 60933
       nfiles: 3
     - path: results/tables/paper
       hash: md5
-      md5: e2c6f05509948a503f318c757cdc3653.dir
-      size: 6380
+      md5: f6d3cfe32192369973219af45fa6e552.dir
+      size: 6471
       nfiles: 10

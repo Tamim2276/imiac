@@ -4,24 +4,25 @@
 
 # The names in the paper, in the order of the tables. Change a name here, and it changes everywhere.
 llms: {gemini-3.8-live: Gemini, "qwen3.5:9b": Qwen}
-agents: {smolagents: smolagents, one_prompt: One prompt, normal: Old agent, split: New agent}
+agents: {smolagents: smolagents, one_prompt: One prompt, normal: Free agent, split: Guided agent}
 labels: {hidden: hidden, famous_wrong: famous, quiet_wrong: quiet}
 
-# The rows of the table with the comparisons. "New vs. old" is the new agent minus the old one.
+# The rows of the table with the comparisons. "Guided vs. free" is the guided agent minus the free one.
+# The results call them the new agent (`split`) and the old agent (`normal`).
 # `test` says which results: main, second, outside, or after (planned after the results).
 effects:
-  - {test: outside, row: New vs. smolagents, comparison: "Extra: the new agent against the ready-made one"}
-  - {test: after, row: New vs. one prompt, comparison: "After the results: the new agent against one prompt"}
-  - {test: main, row: New vs. old, comparison: "Extra: the new agent against the old one"}
-  - {test: second, row: New vs. old, comparison: "Extra: the new agent against the old one"}
-  - {test: main, row: "Old: wrong season vs. hidden", comparison: "Question 1: a wrong season against a hidden one"}
-  - {test: second, row: "Old: wrong season vs. hidden", comparison: "Question 1: a wrong season against a hidden one"}
-  - {test: main, row: "New: wrong season vs. hidden", comparison: "Question 1: the same for the new agent"}
-  - {test: second, row: "New: wrong season vs. hidden", comparison: "Question 1: the same for the new agent"}
-  - {test: main, row: "Old: quiet vs. famous season", comparison: "Question 2: a quiet wrong season against a famous one"}
-  - {test: second, row: "Old: quiet vs. famous season", comparison: "Question 2: a quiet wrong season against a famous one"}
-  - {test: main, row: Answers first vs. old, comparison: "Question 3: answering first against the old agent, wrong seasons"}
-  - {test: main, row: Told to ignore it vs. old, comparison: "Question 3: a simple instruction against the old agent, wrong seasons"}
+  - {test: outside, row: Guided vs. smolagents, comparison: "Extra: the new agent against the ready-made one"}
+  - {test: after, row: Guided vs. one prompt, comparison: "After the results: the new agent against one prompt"}
+  - {test: main, row: Guided vs. free, comparison: "Extra: the new agent against the old one"}
+  - {test: second, row: Guided vs. free, comparison: "Extra: the new agent against the old one"}
+  - {test: main, row: "Free: wrong season vs. hidden", comparison: "Question 1: a wrong season against a hidden one"}
+  - {test: second, row: "Free: wrong season vs. hidden", comparison: "Question 1: a wrong season against a hidden one"}
+  - {test: main, row: "Guided: wrong season vs. hidden", comparison: "Question 1: the same for the new agent"}
+  - {test: second, row: "Guided: wrong season vs. hidden", comparison: "Question 1: the same for the new agent"}
+  - {test: main, row: "Free: quiet vs. famous season", comparison: "Question 2: a quiet wrong season against a famous one"}
+  - {test: second, row: "Free: quiet vs. famous season", comparison: "Question 2: a quiet wrong season against a famous one"}
+  - {test: main, row: Answers first vs. free, comparison: "Question 3: answering first against the old agent, wrong seasons"}
+  - {test: main, row: Told to ignore it vs. free, comparison: "Question 3: a simple instruction against the old agent, wrong seasons"}
 
 # Nobody planned this comparison before the results. The paper must say so.
 # The other rules are the same as in configs/results.yaml.

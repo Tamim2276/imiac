@@ -18,10 +18,10 @@ Right causes with a hidden season:
 | --- | --- | --- | --- |
 | [smolagents](https://github.com/huggingface/smolagents): writes its own code | 85 main cases | 38 | 23 |
 | One prompt: sees all checks at once, no agent | 85 main cases | 63 | 26 |
-| Old agent: chooses its own checks | 85 main cases | 60 | 23 |
-| New agent: gets one small question for each unusual number | 85 main cases | 73 | 73 |
-| Old agent | 41 cases from two other leagues | 33 | 15 |
-| New agent | 41 cases from two other leagues | 40 | 36 |
+| Free agent: chooses its own checks | 85 main cases | 60 | 23 |
+| Guided agent: gets one small question for each unusual number | 85 main cases | 73 | 73 |
+| Free agent | 41 cases from two other leagues | 33 | 15 |
+| Guided agent | 41 cases from two other leagues | 40 | 36 |
 
 We made the data faults ourselves, and we chose the checks for these kinds of faults. All tables have 95% intervals: see `results/tables/paper/`. The figures are in `results/figures/paper/`. Decisions, limits and results that we did not expect are in `journal.md`.
 
@@ -70,8 +70,8 @@ git status results      # no changed file means: the same results
 ## Read what an agent did
 
 ```bash
-uv run whyfail show-run case_010 --cases main --agent split      # the new agent
-uv run whyfail show-run case_010 --cases main --agent normal     # the old agent
+uv run whyfail show-run case_010 --cases main --agent split      # the guided agent
+uv run whyfail show-run case_010 --cases main --agent normal     # the free agent
 uv run whyfail show-outside case_001 --cases main                # smolagents
 ```
 

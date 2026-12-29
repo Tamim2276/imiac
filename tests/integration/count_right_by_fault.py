@@ -13,7 +13,7 @@ import pandas as pd
 
 ROOT = Path(__file__).parents[2]
 LOGS = {"Gemini": "gemini-3.8-live.jsonl", "Qwen": "qwen3.5_9b.jsonl"}
-AGENTS = {"one_prompt": "One prompt", "normal": "Old agent", "split": "New agent"}
+AGENTS = {"one_prompt": "One prompt", "normal": "Free agent", "split": "Guided agent"}
 
 
 def count_right(log: Path, truth: pd.DataFrame) -> Counter[tuple[str, str]]:

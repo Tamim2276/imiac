@@ -18,8 +18,8 @@ LABELS = {
     "quiet_wrong": ("quiet wrong season", "#f47230", "s", 0.15),
 }
 AGENTS = {
-    "normal": "old agent",
-    "split": "new agent",
+    "normal": "free agent",
+    "split": "guided agent",
     "blind_first": "answers first",
     "ignore_season": "told to ignore it",
     "one_prompt": "one prompt",

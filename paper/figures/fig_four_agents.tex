@@ -10,7 +10,7 @@
  \fill[\c!7,rounded corners=3pt](0,\y) rectangle (88,\y+13.4);
  \begin{scope}\clip[rounded corners=3pt](0,\y) rectangle (88,\y+13.4);\fill[\c](0,\y) rectangle (14.5,\y+13.4);\end{scope}
  \draw[\c!70,rounded corners=3pt,line width=0.5pt](0,\y) rectangle (88,\y+13.4);}
-\foreach \y/\i/\t in {51.7/\faCode/{smol-\\agents},37.1/\faEnvelopeOpenText/{One\\prompt},22.5/\faTools/{Old\\agent},7.9/\faPuzzlePiece/{New\\agent}}
+\foreach \y/\i/\t in {51.7/\faCode/{smol-\\agents},37.1/\faEnvelopeOpenText/{One\\prompt},22.5/\faTools/{Free\\agent},7.9/\faPuzzlePiece/{Guided\\agent}}
  \node[text=white,align=center,font=\s\bfseries] at (7.25,\y){{\fontsize{8.5}{9}\selectfont\i}\\\t};
 \tikzset{r/.style={minimum height=9.8mm,font=\s,text width=22.5mm}}
 \node[prg,r](a1) at (28.7,51.7){runs the code in\\a closed box};\node[llm,r](a2) at (57,51.7){writes its own\\Python code};
