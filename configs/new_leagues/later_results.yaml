@@ -1,0 +1,34 @@
+# How we compare all four ways of using an LLM on the second test. Written on 1 January 2027, before
+# the first run of one prompt and of smolagents on these cases. But the results of the normal and the
+# split agent on them were known already, and so were all results of the main cases.
+
+seed: 2027
+samples: 10000
+moved_totals: []
+
+# `above` and `at_least` are what the main results lead us to expect. We report every result.
+comparisons:
+  # The main question. In the main cases, the lead on Gemini was not clear: 11.5 (-1.0 to 22.3).
+  - name: "Second test: the split agent against one prompt"
+    before: {agent: one_prompt, labels: [hidden, famous_wrong, quiet_wrong]}
+    after: {agent: split, labels: [hidden, famous_wrong, quiet_wrong]}
+    above: 0
+  - name: "Second test: the split agent against the ready-made one"
+    before: {agent: smolagents, labels: [hidden, famous_wrong, quiet_wrong]}
+    after: {agent: split, labels: [hidden, famous_wrong, quiet_wrong]}
+    at_least: 10
+  - name: "Second test: one prompt, a wrong season against a hidden one"
+    before: {agent: one_prompt, labels: [hidden]}
+    after: {agent: one_prompt, labels: [famous_wrong, quiet_wrong]}
+    above: -10
+  - name: "Second test: the ready-made agent, a wrong season against a hidden one"
+    before: {agent: smolagents, labels: [hidden]}
+    after: {agent: smolagents, labels: [famous_wrong, quiet_wrong]}
+    above: -10
+  # No prediction for these two.
+  - name: "Second test: the normal agent against the ready-made one"
+    before: {agent: smolagents, labels: [hidden, famous_wrong, quiet_wrong]}
+    after: {agent: normal, labels: [hidden, famous_wrong, quiet_wrong]}
+  - name: "Second test: the normal agent against one prompt"
+    before: {agent: one_prompt, labels: [hidden, famous_wrong, quiet_wrong]}
+    after: {agent: normal, labels: [hidden, famous_wrong, quiet_wrong]}

@@ -155,6 +155,8 @@ Notes for writing the paper. Add to it after every finished piece of work.
 | 28 Dec | Add a ready-made agent from the web (smolagents 1.26.2) as a comparison, first on the practice cases only. **Decided after we saw the main results**, and the paper must say so | All our agents use checks that we chose. This one writes its own code and gets only the two tables, the alert and the list of answers. So it shows what happens without our help |
 | 28 Dec | smolagents runs on all 85 main cases, with both LLMs. Its setup is frozen before the first of these runs | 10 practice cases cannot show a difference. With both LLMs, the comparison is complete. The local LLM needs about 16 hours, and there is time |
 | 29 Dec, later | The main message of the paper: agents that choose their own checks often miss the cause. Fixed checks and small questions fix this, even with a small LLM. The famous season stays as a question that we tested but could not confirm | It is what both tests show. The famous season did more harm than the quiet one in the main cases, but not in the second test |
+| 1 Jan | One prompt and smolagents also run on the 41 cases of the second test, with both LLMs and three labels: 492 runs. The plan and what we expect are frozen before the first run | A reviewer can ask why only our own two agents are there. We knew all other results when we planned this, and the paper must say so. We report every result |
+| 1 Jan | Stage 2 (`plan_stage_2.md`): a test with faults that the split agent was not built for. They follow by a fixed rule from published lists (Jenga, EDBT 2021, and A Catalog of Data Errors, arXiv 2604.09277). The agent stays as it is. After that, a version where the LLM writes its own checks | The largest limit: we knew the four faults when we chose the measures. Only new faults can show if the agent works for more than these four |
 | 30 Dec | In the paper, the old agent (`normal`) is called the **free agent**, and the new agent (`split`) the **guided agent**. Only names changed, no number. Older entries and the files with all results keep the old names | "Old" and "new" sound like two versions of our own work. The free agent stands for the usual design, where the LLM chooses its own checks |
 | 29 Dec, later | The paper compares only LLM agents: the old agent, the new agent, one prompt and smolagents. No program without an LLM is in the paper: not the three laws of cricket, not the fixed rules, not "always retrain". This replaces the row below | The goal is to compare with existing agents and to make a good one. The program with the laws works because we know the faults that we made. All three go, because showing only the weaker ones would give a wrong picture. The results stay in this journal and in `results/`. So the paper must not say that an LLM is needed, or that simpler ways fail |
 | 29 Dec | The paper shows the program with the three laws of cricket as a reference with expert knowledge, not as a rival: one row in the table and one or two sentences. Its numbers stand there for both tests | We wrote it for our own bugs, so it knows what to look for. The new agent gets as far: 73 and 73 against 74 of 85, and 40 (Gemini) and 36 (local LLM) against 36 of 41. We do not call it an upper limit, because Gemini goes past it in the second test |
@@ -233,6 +235,14 @@ IEEE asks authors to report AI-generated text, figures, images and code in the a
 ---
 
 ## 5. Daily log
+
+### 1 January 2027, after Day 10
+
+**More runs on the second test (one prompt and smolagents)**
+
+- Plan: `configs/new_leagues/later_experiment.yaml`. Rules and expectations, written before the first run: `configs/new_leagues/later_results.yaml`. The split agent is better than one prompt (above 0), at least 10 points better than smolagents, and a wrong season costs one prompt and smolagents less than 10 points.
+- Prompts, settings, cases and the code of the agents are the same as in the main runs. The program compares the fingerprints before every start.
+- The logs have their own folders: `results/runs/new_leagues_later` and `results/runs/outside/new_leagues`.
 
 ### 30 December 2026, Day 10 (100% done)
 

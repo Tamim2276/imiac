@@ -150,6 +150,7 @@ OUTSIDE_RESULT_CONFIG = Path("configs/outside_results.yaml")
 PAPER_CONFIG = Path("configs/paper.yaml")
 NEW_LEAGUES = Path("configs/new_leagues")  # the second test has its own settings and labels
 NEW_LABELS = Path("data/new_leagues/labels.csv")
+LATER = "later"  # runs of the second test that were planned after its first results
 ENV_FILE = Path(".env")
 LABELS = Path("data/labels.csv")
 TABLES = Path("results/tables")
@@ -211,6 +212,10 @@ def _files_of(cases: CaseSet) -> StudyFiles:
         own = (NEW_LEAGUES / f"{name}.yaml" for name in ("cases", "experiment", "results"))
         return StudyFiles(*own, NEW_LABELS)
     return StudyFiles(CASE_CONFIG, EXPERIMENT_CONFIG, RESULT_CONFIG, LABELS)
+
+
+def _plan_file(cases: CaseSet, later: bool) -> Path:
+    return NEW_LEAGUES / f"{LATER}_experiment.yaml" if later else _files_of(cases).experiment
 
 
 def _case_files(cases: CaseSet) -> CaseFiles:
@@ -612,16 +617,31 @@ def freeze(
 
 
 @app.command("freeze-outside")
-def freeze_outside_agent() -> None:
+def freeze_outside_agent(
+    cases: Annotated[CaseSet, typer.Option(help="`main` or `new_leagues`.")] = CaseSet.MAIN,
+) -> None:
     """The same for the ready-made agent, before it sees the first main case.
 
     The cases, the LLMs and our texts are in the frozen setup of the main runs already.
+    With `new_leagues`: the plan of the later runs in the second test.
     """
+    if cases is CaseSet.NEW_LEAGUES:
+        _freeze_later_runs()
+        return
     folder = TABLES / OUTSIDE
     _refuse_second_freeze(folder)
     _require_frozen(CaseSet.MAIN, LLMChoice.BOTH)
     path = _save_frozen(folder, _files_and_packages(OUTSIDE_FREEZE_CONFIG))
     typer.echo(f"Saved in {path}. From now on, the ready-made agent can run on the main cases")
+
+
+def _freeze_later_runs() -> None:
+    folder = TABLES / OUTSIDE / CaseSet.NEW_LEAGUES
+    _refuse_second_freeze(folder)
+    _require_frozen(CaseSet.NEW_LEAGUES, LLMChoice.BOTH)
+    _require_outside_frozen(CaseSet.MAIN, LLMChoice.BOTH)
+    path = _save_frozen(folder, _files_and_packages(NEW_LEAGUES / "later_freeze.yaml"))
+    typer.echo(f"Saved in {path}. From now on, the later runs of the second test can start")
 
 
 def _refuse_second_freeze(folder: Path) -> None:
@@ -746,19 +766,25 @@ def run_whole_plan(
     case: Annotated[
         list[str] | None, typer.Option(help="Only this case. Use it again for more cases.")
     ] = None,
+    later: Annotated[
+        bool, typer.Option("--later", help="The later runs of the second test.")
+    ] = False,
 ) -> None:
     """Days 8 and 9: all runs in `configs/experiment.yaml`. Finished runs are skipped.
 
     You can stop it with Ctrl+C, and start it again later. But never start it twice at the same time
     for the same LLM.
     """
-    _require_frozen(cases, llm)
+    if later:
+        _require_later_frozen(cases, llm)
+    else:
+        _require_frozen(cases, llm)
     settings = load_agent_settings(AGENT_CONFIG)
-    experiment = load_experiment_settings(_files_of(cases).experiment)
+    experiment = load_experiment_settings(_plan_file(cases, later))
     files = _case_files(cases)
     names, labels = _choose_cases(files.names(cases.prefix), case or []), _read_labels(cases)
     for name, (chat, llm_settings) in {one: _connect(one) for one in _chosen(llm)}.items():
-        setups, log = _setups(settings, llm_settings), _run_log(cases, chat.name)
+        setups, log = _setups(settings, llm_settings), _run_log(cases, chat.name, later)
         records, plan = log.read(), plan_runs(experiment.steps, name, names, labels)
         left = left_to_do(plan, records, setups)
         typer.echo(f"\n{chat.name}: {len(plan) - len(left)} of {len(plan)} runs are finished")
@@ -1011,11 +1037,26 @@ def _outside_setups(
     return {OutsideAgent.SMOLAGENTS: setup_name(said, versions, code, llm_settings)}
 
 
+def _require_later_frozen(cases: CaseSet, llm: LLMChoice) -> None:
+    """The later runs of the second test need all frozen setups before them, and their own one."""
+    if cases is not CaseSet.NEW_LEAGUES:
+        typer.echo(f"Stopped: there are no later runs for the {cases} cases")
+        raise typer.Exit(code=1)
+    _require_frozen(cases, llm)
+    _require_outside_frozen(CaseSet.MAIN, llm)
+    _compare_with_frozen(
+        TABLES / OUTSIDE / cases,
+        lambda: _files_and_packages(NEW_LEAGUES / "later_freeze.yaml"),
+        "the plan of the later runs is not frozen"
+        " (uv run whyfail freeze-outside --cases new_leagues)",
+    )
+
+
 def _require_outside_frozen(cases: CaseSet, llm: LLMChoice) -> None:
     """For the main cases, it needs the setup of the main runs and its own one."""
     if cases is CaseSet.NEW_LEAGUES:
-        typer.echo(f"Stopped: the plan has no runs of the outside agent on the {cases} cases")
-        raise typer.Exit(code=1)
+        _require_later_frozen(cases, llm)
+        return
     if cases is not CaseSet.MAIN:
         return
     _require_frozen(cases, llm)
@@ -1049,10 +1090,14 @@ def make_outside_results(
     The tables have their own folder, so the main results never change.
     """
     records = [*_read_complete_runs(cases), *_read_complete_outside_runs(cases)]
+    rules = OUTSIDE_RESULT_CONFIG
+    if cases is CaseSet.NEW_LEAGUES:
+        records += _read_complete_runs(cases, later=True)
+        rules = NEW_LEAGUES / "later_results.yaml"
     files = _case_files(cases)
     truth = files.load_truth()
     truth = truth[truth["case"].isin(files.names(cases.prefix))]
-    results = make_results(records, [], truth, load_result_settings(OUTSIDE_RESULT_CONFIG))
+    results = make_results(records, [], truth, load_result_settings(rules))
     folder = TABLES / OUTSIDE / cases
     for name in OUTSIDE_TABLES:
         save_table(folder / f"{name}.csv", results[name])
@@ -1133,16 +1178,16 @@ def show_outside_run(
         typer.echo(f"\n{describe_run(record)}\n")
 
 
-def _read_complete_runs(cases: CaseSet) -> list[dict[str, object]]:
+def _read_complete_runs(cases: CaseSet, later: bool = False) -> list[dict[str, object]]:
     """The runs of both LLMs with the present texts and settings. Stop if one is missing."""
     settings, llms = load_agent_settings(AGENT_CONFIG), load_llm_settings(LLM_CONFIG)
-    steps = load_experiment_settings(_files_of(cases).experiment).steps
+    steps = load_experiment_settings(_plan_file(cases, later)).steps
     names = _case_files(cases).names(cases.prefix)
     labels, complete = _read_labels(cases), []
     for llm in _chosen(LLMChoice.BOTH):
         llm_settings = getattr(llms, llm).model_dump()
         setups = _setups(settings, llm_settings)
-        records = _run_log(cases, llm_settings["model"]).read()
+        records = _run_log(cases, llm_settings["model"], later).read()
         if left := left_to_do(plan_runs(steps, llm, names, labels), records, setups):
             typer.echo(f"Stopped: {len(left)} runs of {llm_settings['model']} are missing")
             raise typer.Exit(code=1)
@@ -1215,8 +1260,10 @@ def _make_agent(
     return LangGraphAgent(AgentSteps(kind, chat, settings, names, first_runs))
 
 
-def _run_log(cases: CaseSet, llm: str) -> JsonlRunLog:
-    return JsonlRunLog(RUN_LOGS / cases / f"{file_name(llm)}.jsonl")
+def _run_log(cases: CaseSet, llm: str, later: bool = False) -> JsonlRunLog:
+    """The later runs have their own folder, so the first results of the second test stay."""
+    folder = f"{cases}_{LATER}" if later else cases
+    return JsonlRunLog(RUN_LOGS / folder / f"{file_name(llm)}.jsonl")
 
 
 def _outside_log(cases: CaseSet, llm: str) -> JsonlRunLog:

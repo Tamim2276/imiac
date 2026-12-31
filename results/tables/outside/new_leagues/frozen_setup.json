@@ -1,0 +1,10 @@
+{
+  "frozen_at": "2027-01-01T00:33:44+06:00",
+  "files": {
+    "configs/new_leagues/later_experiment.yaml": "210c7b2cf03a16bd67c4f061f4f1d25bb390b09ea7b859e07b84bf015d209263",
+    "configs/new_leagues/later_results.yaml": "770993edfd84e05ca1e72955fbe78e76fd93f098f560bfdcebf2503fe57aee47"
+  },
+  "packages": {
+    "python": "3.11.9"
+  }
+}

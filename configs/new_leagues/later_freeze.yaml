@@ -1,0 +1,8 @@
+# The later runs of the second test need everything that was frozen before (configs/freeze.yaml,
+# freeze.yaml here, and configs/outside_freeze.yaml), and these files too.
+# `uv run whyfail freeze-outside --cases new_leagues` saves their fingerprints.
+files:
+  - configs/new_leagues/later_experiment.yaml
+  - configs/new_leagues/later_results.yaml
+
+packages: []

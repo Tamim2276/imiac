@@ -2,7 +2,8 @@
 
 - **Project:** Did the Game Change or Did the Data Break? (see `proposal_v2/proposal_v2.pdf`)
 - **Build:** Saturday 26 December 2026 to Monday 4 January 2027
-- **Write the paper:** 5 to 14 January 2027. **Deadline:** 15 January 2027
+- **Stage 2, 1 to 5 January 2027:** faults that the agent was not built for, see `plan_stage_2.md`
+- **Write the paper:** 7 to 14 January 2027 (changed on 1 January, before: from 5 January). **Deadline:** 15 January 2027
 
 | Day | Date | Work | Total done | Decision at the end of the day |
 | --- | --- | --- | --- | --- |

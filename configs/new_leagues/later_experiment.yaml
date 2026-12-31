@@ -1,0 +1,12 @@
+# More runs of the second test, so that all four ways of using an LLM are there. Planned on
+# 1 January 2027, after the results of the normal and the split agent on these cases.
+#     uv run whyfail run-all --cases new_leagues --later --llm gemini
+#     uv run whyfail run-all --cases new_leagues --later --llm local
+# The ready-made agent (smolagents) has its own command, with the labels in outside_agent.yaml:
+#     uv run whyfail run-outside --cases new_leagues --llm gemini
+steps:
+  - agents: [one_prompt]
+    labels: [hidden, famous_wrong, quiet_wrong]
+    llms: [local, gemini]
+
+pauses: [60, 60, 300, 900, 1800, 1800, 3600, 3600]
