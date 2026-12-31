@@ -41,6 +41,17 @@ def test_only_the_parts_that_are_there_now_are_compared():
     assert find_changes({}, {"files": {"a": 1}}) == ["files > a: nothing -> 1"]
 
 
+def test_only_the_order_of_the_ollama_settings_may_change():
+    def changes(before, now):
+        return find_changes({"ollama": {"parameters": before}}, {"ollama": {"parameters": now}})
+
+    assert changes("top_k 20 top_p 0.95", "top_p 0.95 top_k 20") == []
+    assert len(changes("top_k 20 top_p 0.95", "top_p 20 top_k 0.95")) == 1
+    assert len(changes("top_k 20 top_p 0.95", "top_p 0.95 top_k 40")) == 1
+    assert len(changes("top_k 20 top_p 0.95", "top_k 20")) == 1
+    assert len(changes("top_k 20", "")) == 1
+
+
 def test_line_endings_do_not_change_the_fingerprint_but_words_do(tmp_path):
     codes = []
     for text in (b"a\nb\n", b"a\r\nb\r\n", b"a\nc\n"):

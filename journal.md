@@ -243,6 +243,8 @@ IEEE asks authors to report AI-generated text, figures, images and code in the a
 - Plan: `configs/new_leagues/later_experiment.yaml`. Rules and expectations, written before the first run: `configs/new_leagues/later_results.yaml`. The split agent is better than one prompt (above 0), at least 10 points better than smolagents, and a wrong season costs one prompt and smolagents less than 10 points.
 - Prompts, settings, cases and the code of the agents are the same as in the main runs. The program compares the fingerprints before every start.
 - The logs have their own folders: `results/runs/new_leagues_later` and `results/runs/outside/new_leagues`.
+- **Windows crashed** at about 02:22 (blue screen 0x3B, cause not known). No finished run was lost: 375 of 492 were saved, without broken lines. The run of the local LLM with smolagents was started again at 02:33, and it skips the finished runs.
+- **Problem and fix:** after the restart, the freeze check stopped the run, because Ollama listed the same four model settings in a new order. Ollama version, model files and values are the same. `application/freeze.py` now compares names and values without the order. A changed value still stops the run (new test in `tests/unit/test_freeze.py`). The saved frozen setups were not changed.
 
 ### 30 December 2026, Day 10 (100% done)
 
