@@ -76,6 +76,8 @@ left_out:
   - { error: BrokenCharacters, parts: [runs, wicket], reason: not_possible, why: "only for texts" }
   - { error: MissingValuesBasedOnEntropy, parts: [runs, wicket, venue, batting_team, bowling_team], reason: not_possible, why: "it needs a model that predicts classes. The score model predicts a number" }
 
+folder: data/new_faults/cases
+
 # How the cases will be built. Also written before the first case.
 rules:
   seed: 2027

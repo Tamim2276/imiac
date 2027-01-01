@@ -46,6 +46,7 @@ from whyfail.adapters.settings import (
     load_label_settings,
     load_llm_settings,
     load_memory_quiz,
+    load_new_fault_settings,
     load_new_league_settings,
     load_outside_agent_settings,
     load_paper_settings,
@@ -62,6 +63,11 @@ from whyfail.application.build_cases import (
     build_cases,
     plan_main_cases,
     truth_table,
+)
+from whyfail.application.build_new_faults import (
+    NewFaultBuilder,
+    build_new_fault_cases,
+    count_new_faults,
 )
 from whyfail.application.case_report import describe_cases, summarise_cases, track_cases
 from whyfail.application.check_llm import make_call_tests, run_call_tests
@@ -150,6 +156,7 @@ OUTSIDE_RESULT_CONFIG = Path("configs/outside_results.yaml")
 PAPER_CONFIG = Path("configs/paper.yaml")
 NEW_LEAGUES = Path("configs/new_leagues")  # the second test has its own settings and labels
 NEW_LABELS = Path("data/new_leagues/labels.csv")
+NEW_FAULTS = Path("configs/new_faults")  # stage 2
 LATER = "later"  # runs of the second test that were planned after its first results
 ENV_FILE = Path(".env")
 LABELS = Path("data/labels.csv")
@@ -180,7 +187,7 @@ class LLMChoice(StrEnum):
 
 
 class CaseSet(StrEnum):
-    """`main` runs only after the freeze on Day 8, and `new_leagues` only after its own freeze.
+    """`main` runs only after the freeze on Day 8. Every later test has its own freeze.
 
     The other names are like in `cases.yaml`.
     """
@@ -190,11 +197,16 @@ class CaseSet(StrEnum):
     EXAM = "exam"
     MAIN = "main"
     NEW_LEAGUES = "new_leagues"
+    NEW_FAULTS = "new_faults"
 
     @property
     def prefix(self) -> str:
         """The names of the cases start with this."""
-        return {CaseSet.MAIN: "case", CaseSet.NEW_LEAGUES: "new"}.get(self, self.value)
+        own = {CaseSet.MAIN: "case", CaseSet.NEW_LEAGUES: "new", CaseSet.NEW_FAULTS: "more"}
+        return own.get(self, self.value)
+
+
+OWN_FREEZE_LISTS = (CaseSet.NEW_LEAGUES, CaseSet.NEW_FAULTS)
 
 
 @dataclass(frozen=True)
@@ -211,6 +223,9 @@ def _files_of(cases: CaseSet) -> StudyFiles:
     if cases is CaseSet.NEW_LEAGUES:
         own = (NEW_LEAGUES / f"{name}.yaml" for name in ("cases", "experiment", "results"))
         return StudyFiles(*own, NEW_LABELS)
+    if cases is CaseSet.NEW_FAULTS:  # only with a hidden season, so there are no labels
+        own = (NEW_FAULTS / f"{name}.yaml" for name in ("faults", "experiment", "results"))
+        return StudyFiles(*own, LABELS)
     return StudyFiles(CASE_CONFIG, EXPERIMENT_CONFIG, RESULT_CONFIG, LABELS)
 
 
@@ -218,8 +233,14 @@ def _plan_file(cases: CaseSet, later: bool) -> Path:
     return NEW_LEAGUES / f"{LATER}_experiment.yaml" if later else _files_of(cases).experiment
 
 
+def _case_folder(cases: CaseSet) -> Path:
+    if cases is CaseSet.NEW_FAULTS:
+        return load_new_fault_settings(_files_of(cases).cases).folder
+    return load_case_settings(_files_of(cases).cases).cases.folder
+
+
 def _case_files(cases: CaseSet) -> CaseFiles:
-    return CaseFiles(load_case_settings(_files_of(cases).cases).cases.folder)
+    return CaseFiles(_case_folder(cases))
 
 
 @app.callback()
@@ -536,6 +557,45 @@ def build_new_league_cases() -> None:
     typer.echo(f"\nSaved in {cases.folder}")
 
 
+@app.command("build-new-faults")
+def build_cases_with_new_faults() -> None:
+    """Stage 2: the faults of published lists, in normal half-seasons of all four leagues."""
+    settings = load_new_fault_settings(_files_of(CaseSet.NEW_FAULTS).cases)
+    files = CaseFiles(settings.folder)
+    try:
+        files.require_empty()
+    except CasesExistError as error:
+        typer.echo(f"Stopped: {error}")
+        raise typer.Exit(code=1) from None
+
+    old = load_case_settings(CASE_CONFIG)
+    new = load_case_settings(_files_of(CaseSet.NEW_LEAGUES).cases)
+    leagues, halves = {}, {}
+    for one, data in (
+        (old, None),
+        (new, load_new_league_settings(NEW_LEAGUES / "data.yaml")),
+    ):
+        own = _load_leagues(one, data)
+        leagues |= own
+        halves |= find_half_seasons(own, one.old_models, one.cases.normal_limit, one.seed)
+    prior_matches = load_score_model_settings(SCORE_MODEL_CONFIG).prior_matches
+    builder = NewFaultBuilder(
+        halves, leagues, LinearModel(), old.cases.rules, settings.rules, prior_matches
+    )
+    faults = settings.make_faults()
+    built, rejected = build_new_fault_cases(builder, faults, CaseSet.NEW_FAULTS.prefix)
+    truth = truth_table(built)
+    files.save([one.case for one in built], truth.round(2))
+
+    counts, tables = count_new_faults(faults, truth, rejected), TABLES / CaseSet.NEW_FAULTS
+    save_table(tables / "faults.csv", counts)
+    save_table(tables / "rejected_cases.csv", rejected)
+    tracker = MlflowTracker(MLFLOW_DATABASE, MLFLOW_FILES)
+    track_cases(truth, rejected, settings.rules.seed, "new faults", tracker)
+    typer.echo(f"\n{counts.to_string(index=False)}")
+    typer.echo(f"\nSaved {len(built)} cases in {settings.folder}")
+
+
 @app.command("memory-quiz")
 def memory_quiz(
     llm: Annotated[LLMChoice, typer.Option(help="Which LLM.")] = LLMChoice.BOTH,
@@ -598,15 +658,17 @@ def make_season_labels(
 
 @app.command("freeze")
 def freeze(
-    cases: Annotated[CaseSet, typer.Option(help="`main` or `new_leagues`.")] = CaseSet.MAIN,
+    cases: Annotated[
+        CaseSet, typer.Option(help="`main`, `new_leagues` or `new_faults`.")
+    ] = CaseSet.MAIN,
 ) -> None:
     """Day 8: save a fingerprint of everything that must not change during the main runs.
 
-    The second test has its own list. It also needs the frozen setup of the main runs.
+    The second test and stage 2 have their own lists. They also need the setup of the main runs.
     """
     folder = _frozen_folder(cases)
     _refuse_second_freeze(folder)
-    if cases is CaseSet.NEW_LEAGUES:
+    if cases in OWN_FREEZE_LISTS:
         _require_frozen(CaseSet.MAIN, LLMChoice.BOTH)
     try:
         setup = _present_setup([LLMChoice.LOCAL, LLMChoice.GEMINI], cases)
@@ -665,14 +727,15 @@ def _files_and_packages(freeze_list: Path) -> dict[str, object]:
 
 
 def _frozen_folder(cases: CaseSet) -> Path:
-    return _new_tables() if cases is CaseSet.NEW_LEAGUES else TABLES
+    return TABLES / cases if cases in OWN_FREEZE_LISTS else TABLES
 
 
 def _present_setup(llms: list[LLMChoice], cases: CaseSet) -> dict[str, object]:
     """Everything that is frozen, as it is now. Without the local LLM, Ollama is not needed."""
-    own_list = NEW_LEAGUES / "freeze.yaml" if cases is CaseSet.NEW_LEAGUES else FREEZE_CONFIG
+    own_list = _files_of(cases).cases.parent / "freeze.yaml"
+    own_list = own_list if cases in OWN_FREEZE_LISTS else FREEZE_CONFIG
     llm_settings, agents = load_llm_settings(LLM_CONFIG), load_agent_settings(AGENT_CONFIG)
-    folder = load_case_settings(_files_of(cases).cases).cases.folder
+    folder = _case_folder(cases)
     setup: dict[str, object] = {
         "cases": {
             cases.value: len(CaseFiles(folder).names(cases.prefix)),
@@ -689,10 +752,10 @@ def _present_setup(llms: list[LLMChoice], cases: CaseSet) -> dict[str, object]:
 
 
 def _require_frozen(cases: CaseSet, llm: LLMChoice) -> None:
-    """The main cases run only with exactly the frozen setup. The new leagues need both setups."""
-    if cases not in (CaseSet.MAIN, CaseSet.NEW_LEAGUES):
+    """The main cases run only with exactly the frozen setup. The later tests need both setups."""
+    if cases is not CaseSet.MAIN and cases not in OWN_FREEZE_LISTS:
         return
-    if cases is CaseSet.NEW_LEAGUES:
+    if cases in OWN_FREEZE_LISTS:
         _require_frozen(CaseSet.MAIN, llm)
     command = "freeze" + (f" --cases {cases}" * (cases is not CaseSet.MAIN))
     _compare_with_frozen(
@@ -869,6 +932,8 @@ def _describe_progress(table: pd.DataFrame) -> str:
 
 def _read_labels(cases: CaseSet) -> Callable[[str, LabelKind], Label]:
     """The season for every case and label. This list says nothing about the causes."""
+    if cases is CaseSet.NEW_FAULTS:
+        return lambda _case, kind: Label(kind)  # an error, if it is not the hidden season
     labels = _files_of(cases).labels
     if not labels.exists():
         typer.echo("Stopped: there are no labels yet. Make them with: uv run dvc repro")
@@ -1003,7 +1068,7 @@ def run_outside_agent(
             lambda: PythonBox(settings.box.folder, settings.box.seconds),
         )
         log = _outside_log(cases, chat.name)
-        records, plan = log.read(), plan_runs([_outside_step(settings)], name, names, labels)
+        records, plan = log.read(), plan_runs([_outside_step(settings, cases)], name, names, labels)
         left = left_to_do(plan, records, setups)
         typer.echo(f"\n{chat.name}: {len(plan) - len(left)} of {len(plan)} runs are finished")
         investigate = _investigate({OutsideAgent.SMOLAGENTS: agent}, files, chat.name)
@@ -1018,10 +1083,10 @@ def run_outside_agent(
         typer.echo(_describe_progress(show_progress(plan, records, setups)))
 
 
-def _outside_step(settings: OutsideAgentSettings) -> RunStep:
-    return RunStep(
-        (OutsideAgent.SMOLAGENTS,), tuple(settings.labels), tuple(_chosen(LLMChoice.BOTH))
-    )
+def _outside_step(settings: OutsideAgentSettings, cases: CaseSet = CaseSet.MAIN) -> RunStep:
+    only_hidden = cases is CaseSet.NEW_FAULTS
+    labels = (LabelKind.HIDDEN,) if only_hidden else tuple(settings.labels)
+    return RunStep((OutsideAgent.SMOLAGENTS,), labels, tuple(_chosen(LLMChoice.BOTH)))
 
 
 def _outside_setups(
@@ -1056,6 +1121,10 @@ def _require_outside_frozen(cases: CaseSet, llm: LLMChoice) -> None:
     """For the main cases, it needs the setup of the main runs and its own one."""
     if cases is CaseSet.NEW_LEAGUES:
         _require_later_frozen(cases, llm)
+        return
+    if cases is CaseSet.NEW_FAULTS:
+        _require_frozen(cases, llm)
+        _require_outside_frozen(CaseSet.MAIN, llm)
         return
     if cases is not CaseSet.MAIN:
         return
@@ -1205,7 +1274,7 @@ def _read_complete_outside_runs(cases: CaseSet) -> list[dict[str, object]]:
             own = own.model_copy(update=settings.local)
         setups = _outside_setups(settings, texts, own.model_dump())
         records = _outside_log(cases, own.model).read()
-        plan = plan_runs([_outside_step(settings)], llm, names, labels)
+        plan = plan_runs([_outside_step(settings, cases)], llm, names, labels)
         if left := left_to_do(plan, records, setups):
             typer.echo(
                 f"Stopped: {len(left)} runs of the outside agent with {own.model} are missing"

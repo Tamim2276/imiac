@@ -13,6 +13,7 @@ from pydantic import BaseModel, ConfigDict, TypeAdapter
 
 from whyfail.application.agent_steps import AgentSettings
 from whyfail.application.build_cases import CasePlan, CaseRules
+from whyfail.application.build_new_faults import NewFaultRules
 from whyfail.application.choose_model import OldSeasons
 from whyfail.application.make_labels import WrongSeasons
 from whyfail.application.make_results import ResultSettings
@@ -29,7 +30,9 @@ from whyfail.application.outside_agent import OutsideSettings
 from whyfail.application.paper_tables import PaperSettings
 from whyfail.application.run_experiment import RunStep
 from whyfail.application.try_pairs import Pair
+from whyfail.domain.causes import FaultyPart
 from whyfail.domain.labels import LabelKind
+from whyfail.domain.new_faults import ErrorType, NewFault
 
 KEY_NAME = "GEMINI_API_KEY"
 PLACEHOLDER = "put-your-key-here"
@@ -159,6 +162,30 @@ class CaseSettings(_Settings):
     bugs: BugSettings
     pairs: list[Pair]
     cases: BuildSettings
+
+
+class NewFaultEntry(_Settings):
+    """One fault of `configs/new_faults/faults.yaml`, without its name."""
+
+    error: ErrorType
+    part: str
+    faulty_part: tuple[FaultyPart, ...]
+    swap_with: str | None = None
+
+
+class NewFaultSettings(_Settings):
+    """Stage 2. The program uses only the last three. The others show that the list is complete."""
+
+    parts: dict[str, dict[str, str]]
+    other_columns: dict[str, dict[str, str]]
+    error_types: dict[str, dict[str, str]]
+    left_out: list[dict[str, Any]]
+    faults: dict[str, NewFaultEntry]
+    folder: Path
+    rules: NewFaultRules
+
+    def make_faults(self) -> list[NewFault]:
+        return [NewFault(name, **dict(entry)) for name, entry in self.faults.items()]
 
 
 class SeasonAnswers(_Settings):
@@ -292,6 +319,10 @@ def load_score_model_settings(path: Path) -> ScoreModelSettings:
 
 def load_case_settings(path: Path) -> CaseSettings:
     return CaseSettings.model_validate(_read_yaml(path))
+
+
+def load_new_fault_settings(path: Path) -> NewFaultSettings:
+    return NewFaultSettings.model_validate(_read_yaml(path))
 
 
 def load_agent_settings(path: Path) -> AgentSettings:

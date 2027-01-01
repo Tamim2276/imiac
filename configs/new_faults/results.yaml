@@ -1,0 +1,34 @@
+# What we expect on the new faults. Written on 1 January 2027, after the cases were built and
+# before the first run. We know all results of the main cases and of the second test, and that the
+# checks of the split agent were chosen for four other faults.
+
+seed: 2027
+samples: 10000
+moved_totals: []
+
+comparisons:
+  # The main question. On the old faults, the lead on Gemini was not clear in both tests.
+  - name: "New faults: the split agent against one prompt"
+    before: {agent: one_prompt, labels: [hidden]}
+    after: {agent: split, labels: [hidden]}
+    above: 0
+  - name: "New faults: the split agent against the ready-made one"
+    before: {agent: smolagents, labels: [hidden]}
+    after: {agent: split, labels: [hidden]}
+    at_least: 10
+  - name: "New faults: the split agent against the normal one"
+    before: {agent: normal, labels: [hidden]}
+    after: {agent: split, labels: [hidden]}
+    at_least: 10
+  # No prediction for these two.
+  - name: "New faults: one prompt against the ready-made agent"
+    before: {agent: smolagents, labels: [hidden]}
+    after: {agent: one_prompt, labels: [hidden]}
+  - name: "New faults: the normal agent against one prompt"
+    before: {agent: one_prompt, labels: [hidden]}
+    after: {agent: normal, labels: [hidden]}
+
+# We also expect, in words: the split agent finds fewer of the new faults than of the old ones. It
+# is weakest on scaled runs and missing wickets, because none of its checks was made for them. It is
+# best on wrong wickets, swapped wickets and swapped runs, because they break the same laws of
+# cricket as the old faults.

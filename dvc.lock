@@ -1147,3 +1147,140 @@ stages:
       hash: md5
       md5: 8afea71aa4560ae1ccedb32960b9522d
       size: 2247
+  build-new-faults:
+    cmd: whyfail build-new-faults
+    deps:
+    - path: configs/cases.yaml
+      hash: md5
+      md5: 2c94e8d9750a509e738352bc7c3f1068
+      size: 7971
+    - path: configs/data.yaml
+      hash: md5
+      md5: 40e132b775a851032fd020216dd1e936
+      size: 2821
+    - path: configs/new_faults/faults.yaml
+      hash: md5
+      md5: 5f9a560a6d9195f5dd3014ef0547c792
+      size: 6223
+    - path: configs/new_leagues/cases.yaml
+      hash: md5
+      md5: 54f68ad5f9ce11cafcbcc7bfbd3d81c8
+      size: 833
+    - path: configs/new_leagues/data.yaml
+      hash: md5
+      md5: ac765437a08affc4701389471afac123
+      size: 1762
+    - path: configs/score_model.yaml
+      hash: md5
+      md5: f21d00621b58d1a70f9d5929cf711d85
+      size: 1436
+    - path: data/new_leagues/processed/balls.parquet
+      hash: md5
+      md5: 40a1039c958d0bdb9ba54980cbbbfaf1
+      size: 307504
+    - path: data/new_leagues/processed/innings.parquet
+      hash: md5
+      md5: 1fb7ddf864729b9ffa0186d168bf960a
+      size: 28104
+    - path: data/processed/balls.parquet
+      hash: md5
+      md5: eef5f2c122cf3700521155a567de2129
+      size: 541930
+    - path: data/processed/innings.parquet
+      hash: md5
+      md5: 78ff7ff5bafd177b0bc87df517478a84
+      size: 41480
+    - path: src/whyfail/adapters/case_files.py
+      hash: md5
+      md5: 66e31dbb1b6e6b44ff4a1b5219190fdf
+      size: 1959
+    - path: src/whyfail/adapters/parquet_store.py
+      hash: md5
+      md5: 1c0ae2a03d449670625403a507beee22
+      size: 666
+    - path: src/whyfail/adapters/score_models.py
+      hash: md5
+      md5: 71fb84b1e2576f4798ca312a6fc02c26
+      size: 1410
+    - path: src/whyfail/application/build_cases.py
+      hash: md5
+      md5: 61d6e54f1c96eaf474ebba92eac29d7f
+      size: 9376
+    - path: src/whyfail/application/build_new_faults.py
+      hash: md5
+      md5: 10ca1df2013b3dbd9fda009d2aa95c7f
+      size: 10803
+    - path: src/whyfail/application/case_report.py
+      hash: md5
+      md5: 78dcc65364e22b788a50b48dfaa88812
+      size: 2932
+    - path: src/whyfail/application/check_fix.py
+      hash: md5
+      md5: 62dc5cf5484cc5d2019e7b5b99b7137b
+      size: 2868
+    - path: src/whyfail/application/half_seasons.py
+      hash: md5
+      md5: 1d7a1d9b56298a30e04fbf90102b224a
+      size: 4453
+    - path: src/whyfail/application/leagues.py
+      hash: md5
+      md5: e6a28248ed8647b6a96b806f8f0f82ae
+      size: 1669
+    - path: src/whyfail/application/match_bugs.py
+      hash: md5
+      md5: 70a179b7a608e15412955b6866e722f8
+      size: 3157
+    - path: src/whyfail/application/score_errors.py
+      hash: md5
+      md5: 2e5ca5183bf118ac320a152249f03367
+      size: 786
+    - path: src/whyfail/domain/bugs.py
+      hash: md5
+      md5: aaac5615de016828430f4adb37fa6b04
+      size: 2275
+    - path: src/whyfail/domain/cases.py
+      hash: md5
+      md5: 4ec95fee09fb7a85f2dde5a71b43cc78
+      size: 1309
+    - path: src/whyfail/domain/causes.py
+      hash: md5
+      md5: 1ae155948202003a760eb72ec48d7033
+      size: 2702
+    - path: src/whyfail/domain/features.py
+      hash: md5
+      md5: 4f6f784e617a073e2b5eb270b50f5903
+      size: 1693
+    - path: src/whyfail/domain/hidden_names.py
+      hash: md5
+      md5: 82c445962933df83e8c8af4c985a2e47
+      size: 2107
+    - path: src/whyfail/domain/innings.py
+      hash: md5
+      md5: 569ba674cf7e34bd35c075c9016fe50b
+      size: 1709
+    - path: src/whyfail/domain/intervals.py
+      hash: md5
+      md5: 6111ab5130f1e1d994d5874e3bdeaa11
+      size: 1800
+    - path: src/whyfail/domain/measures.py
+      hash: md5
+      md5: 8c9264239b2356d06fc49af49299b6ed
+      size: 5470
+    - path: src/whyfail/domain/new_faults.py
+      hash: md5
+      md5: 2200ffbc7997c29a48abb1e62b6ffd43
+      size: 5238
+    outs:
+    - path: data/new_faults/cases
+      hash: md5
+      md5: 973c7702a76e0c81a872da2febcf6f55.dir
+      size: 973528
+      nfiles: 81
+    - path: results/tables/new_faults/faults.csv
+      hash: md5
+      md5: c84d4dea8be396bdd5bf7c0e2cd227eb
+      size: 883
+    - path: results/tables/new_faults/rejected_cases.csv
+      hash: md5
+      md5: bc09c8de89a44d02637c16253a2b166b
+      size: 37072

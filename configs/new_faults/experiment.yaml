@@ -1,0 +1,11 @@
+# The runs of stage 2, step 1.8: the frozen ways on the cases with new faults. Every run once, and
+# only with a hidden season. smolagents has its own command, also with a hidden season only.
+#     uv run whyfail run-all --cases new_faults --llm gemini
+#     uv run whyfail run-outside --cases new_faults --llm gemini
+# and the same with `--llm local`. Nobody reads the answers before the freeze on Day 3.
+steps:
+  - agents: [split, one_prompt, normal]
+    labels: [hidden]
+    llms: [local, gemini]
+
+pauses: [60, 60, 300, 900, 1800, 1800, 3600, 3600]

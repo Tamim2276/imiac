@@ -1,0 +1,42 @@
+{
+  "frozen_at": "2027-01-01T16:05:15+06:00",
+  "cases": {
+    "new_faults": 40,
+    "fingerprint": "235d36f435297ed46c9e56e8710fd1f0c45dbd2526d8a032c9be2bd7e1737983"
+  },
+  "files": {
+    "configs/new_faults/faults.yaml": "6f3e3515a3a86b7854f9811bfb1f0fc20f4fd62b79805c017e2d57308458c381",
+    "configs/new_faults/experiment.yaml": "7d71fd555df5536238466ed0d25f3054af58a118daa92fc9b35459ffcff13327",
+    "configs/new_faults/results.yaml": "789139c80e22a745634a463a347f8a0d1bb4d364654971ac164893efcfc50aa8"
+  },
+  "packages": {
+    "python": "3.11.9"
+  },
+  "local": {
+    "model": "qwen3.5:9b",
+    "setups": {
+      "normal": "4c4e0328",
+      "ignore_season": "7ae6280a",
+      "blind_first": "3d330970",
+      "one_prompt": "1c10307f",
+      "single": "961c9486",
+      "split": "98909407"
+    }
+  },
+  "gemini": {
+    "model": "gemini-3.8-live",
+    "setups": {
+      "normal": "a8066b69",
+      "ignore_season": "2b38c44e",
+      "blind_first": "320454aa",
+      "one_prompt": "8c7764ad",
+      "single": "a7df77ea",
+      "split": "55feed4c"
+    }
+  },
+  "ollama": {
+    "ollama": "0.40.26",
+    "digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+    "parameters": "top_p 0.95 presence_penalty 1.5 temperature 1 top_k 20"
+  }
+}

@@ -105,7 +105,7 @@ def test_the_cases_that_we_chose_by_hand():
 def test_every_set_of_practice_cases_can_be_chosen_and_has_its_own_seed():
     settings = load_case_settings(ROOT / "configs/cases.yaml")
     sets = settings.cases.practice_sets
-    assert [*sets, "main", "new_leagues"] == [case_set.value for case_set in CaseSet]
+    assert [*sets, "main", "new_leagues", "new_faults"] == [case_set.value for case_set in CaseSet]
     assert CaseSet.NEW_LEAGUES.prefix == "new"
     assert CaseSet.MAIN.prefix == "case"
     assert len({settings.seed, *(one.seed for one in sets.values())}) == len(sets) + 1

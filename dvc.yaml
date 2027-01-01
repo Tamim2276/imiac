@@ -368,6 +368,47 @@ stages:
       - results/tables/outside/new_leagues/right_answers.csv:
           cache: false
 
+  build-new-faults:
+    desc: The test cases with new faults from published lists (stage 2, day 1)
+    cmd: whyfail build-new-faults
+    deps:
+      - configs/cases.yaml
+      - configs/data.yaml
+      - configs/new_faults/faults.yaml
+      - configs/new_leagues/cases.yaml
+      - configs/new_leagues/data.yaml
+      - configs/score_model.yaml
+      - data/new_leagues/processed/balls.parquet
+      - data/new_leagues/processed/innings.parquet
+      - data/processed/balls.parquet
+      - data/processed/innings.parquet
+      - src/whyfail/adapters/case_files.py
+      - src/whyfail/adapters/parquet_store.py
+      - src/whyfail/adapters/score_models.py
+      - src/whyfail/application/build_cases.py
+      - src/whyfail/application/build_new_faults.py
+      - src/whyfail/application/case_report.py
+      - src/whyfail/application/check_fix.py
+      - src/whyfail/application/half_seasons.py
+      - src/whyfail/application/leagues.py
+      - src/whyfail/application/match_bugs.py
+      - src/whyfail/application/score_errors.py
+      - src/whyfail/domain/bugs.py
+      - src/whyfail/domain/cases.py
+      - src/whyfail/domain/causes.py
+      - src/whyfail/domain/features.py
+      - src/whyfail/domain/hidden_names.py
+      - src/whyfail/domain/innings.py
+      - src/whyfail/domain/intervals.py
+      - src/whyfail/domain/measures.py
+      - src/whyfail/domain/new_faults.py
+    outs:
+      - data/new_faults/cases
+      - results/tables/new_faults/faults.csv:
+          cache: false
+      - results/tables/new_faults/rejected_cases.csv:
+          cache: false
+
   make-paper:
     desc: The tables (CSV and LaTeX) and the figures of the paper, from all results (Day 10)
     cmd: whyfail make-paper

@@ -230,7 +230,7 @@ IEEE asks authors to report AI-generated text, figures, images and code in the a
 | 28 Dec | Wrote the code and tests for the results (tables, intervals, figure), and suggested the comparisons in `configs/results.yaml` | Yes: code, tables and figure |
 | 27 Dec | Wrote the Day 8 code and tests (freeze, score of the chosen fix), read the practice runs, wrote the questions for the predictions. The author chose the predictions | Yes: code and tables |
 | 30 Dec | Wrote the guide for the writer of the paper, checked the references, drew the figure with the steps of the new agent | Yes: figure and references. The text of the guide must not be copied |
-| 1 Jan | Wrote the plan, settings, code and tests for the later runs of the second test, the DVC step for their tables, and the plan of stage 2 | Yes, if these results go into the paper |
+| 1 Jan | Wrote the plan, settings, code and tests for the later runs of the second test, the DVC step for their tables, and the plan of stage 2. Wrote the rule and the list of the new faults, their code, tests and cases, and what we expect | Yes, if these results go into the paper |
 | 27 Dec | Wrote the Day 7 code and tests, the quiz questions and the answer key, the rule for the famous and quiet seasons, and the three facts | Yes: code, quiz, labels and tables |
 
 ---
@@ -277,6 +277,15 @@ Guided agent against the others, all three seasons together, in percentage point
 - **One rule for wrong values:** they keep the type of their column, because a text in a column of numbers stops the import with an error. So a missing wicket becomes "no", and a missing name becomes "unknown".
 - **Rules for the cases, also fixed now:** the same rules as in the main test, but with smaller steps for the size (0.002 and not 0.01), because one ball with 40 runs changes a lot. Scaling always uses 10, the value of Jenga that is hardest to see. Faults hit random rows. Jenga also has patterns that are not random, and we do not use them. The program takes one case for each fault in turn, until there are 40.
 - **Not known yet:** which faults cause an alert that is large enough. The program decides this in step 1.5, not we. Venues and teams are only averages in the score model, so these faults may be too weak.
+
+**Stage 2, steps 1.4 to 1.8: the new cases**
+
+- **40 cases from 6 faults** (`uv run dvc repro build-new-faults`, table `results/tables/new_faults/faults.csv`): swapped runs 7, noisy runs 7, scaled runs 7, swapped wickets 7, wrong wickets 7, missing wickets 5. They come from 22 normal half-seasons of all four leagues. All have a hidden season, and the cause is always "data broke".
+- **12 faults cause no large alert:** all faults on venues and teams. Each was tried on all 27 normal half-seasons and failed every time. Alone, they move the direction by 5.4 runs at most (`rejected_cases.csv`), and the smallest real change is 8.6 runs. So this study cannot say anything about wrong venues or teams.
+- **Check by hand** (`uv run python tests/integration/check_new_faults.py`): it compares every ball and every total of all 40 cases with the untouched data, without the code that built them. No total changed, and only the faulty column did.
+- **Good to know when we read the results:** some new faults are easy to see in single balls, for example 10 runs on one ball (scaled) or -9 runs (noisy). We did not change this, because Jenga makes them like that.
+- **Expectations** (`configs/new_faults/results.yaml`), written after the cases were built and before the first run: the split agent is better than one prompt (above 0), and at least 10 points better than smolagents and the normal agent. In words: it finds fewer new faults than old ones, and it is weakest on scaled runs and missing wickets.
+- **Frozen at 16:05**, then the four frozen ways started on both LLMs: 160 runs for each. Nobody reads the answers before the freeze on Day 3. They are in `results/runs/new_faults` and `results/runs/outside/new_faults`.
 
 ### 30 December 2026, Day 10 (100% done)
 

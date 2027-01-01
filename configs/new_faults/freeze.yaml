@@ -1,0 +1,9 @@
+# The new faults need everything that was frozen for the main runs (configs/freeze.yaml), and these
+# files too. `uv run whyfail freeze --cases new_faults` saves their fingerprints, and the one of all
+# cases. The ready-made agent also needs its own frozen setup (configs/outside_freeze.yaml).
+files:
+  - configs/new_faults/faults.yaml
+  - configs/new_faults/experiment.yaml
+  - configs/new_faults/results.yaml
+
+packages: []
