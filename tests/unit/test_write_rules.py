@@ -13,10 +13,14 @@ from whyfail.application.write_rules import (
     FULL,
     REPEATED,
     Counts,
+    Rule,
     WritingSettings,
     choose_normal_matches,
+    join_sessions,
+    show_examples,
     write_rules,
 )
+from whyfail.application.write_rules import TestedRule as OneTested
 from whyfail.domain.causes import Bug
 from whyfail.domain.measures import MEANINGS, Measure
 
@@ -148,14 +152,14 @@ def test_every_name_is_new_and_simple():
 
 def test_the_prompt_gives_no_hint():
     """It may name the columns, but none of our checks, faults or cases."""
-    words = str(vars(CONFIG.writing.texts)) + CONFIG.writing.task + str(CONFIG.writing.function)
+    words = str(vars(CONFIG.writing.texts)) + CONFIG.writing.task([]) + str(CONFIG.writing.function)
     columns = {Measure.TOTAL, Measure.PREDICTED, Measure.RUNS, Measure.WICKETS}
     for measure in set(Measure) - columns:
         assert measure.value not in words
         assert MEANINGS[measure] not in words
     for hint in (*Bug, "period", "alert", "swap", "repeat", "missing", "lost", "IPL", "BPL"):
         assert str(hint) not in words
-    assert "{" not in CONFIG.writing.task
+    assert "{" not in CONFIG.writing.task([])
 
 
 def test_the_normal_matches_come_from_the_training_years_and_are_hidden():
@@ -172,3 +176,27 @@ def test_the_normal_matches_come_from_the_training_years_and_are_hidden():
     pd.testing.assert_frame_equal(again, innings)
     with pytest.raises(KeyError):
         choose_normal_matches(leagues, {}, each=15, seed=1)
+
+
+def test_every_session_shows_other_matches():
+    matches = make_matches({2011: 10}, matches=10)
+    innings, balls = matches.innings[["match", "total"]], matches.balls
+    shown = [show_examples(innings, balls, 2, session, seed=1) for session in (1, 2, 1)]
+    assert shown[0] == shown[2]
+    assert len({*shown[0], *shown[1]}) == 4
+    first = shown[0][0]
+    name = first.split(", ")[0].removeprefix("match = match: ")
+    assert first.count("\n") == 2 + (balls["match"] == name).sum()
+    task = CONFIG.writing.task(shown[0])
+    assert "Here are 2 old matches" in task
+    assert first in task
+
+
+def test_the_rules_of_all_sessions_are_put_together():
+    def one(name, code, kept=True):
+        return OneTested(Rule(name, "one", "A rule.", "something", code), kept, 0.0)
+
+    rules = join_sessions(
+        [[one("a", "1"), one("bad", "2", kept=False)], [one("b", "1"), one("a", "3")]]
+    )
+    assert [(rule.name, rule.code) for rule in rules] == [("a", "1"), ("a_2", "3")]

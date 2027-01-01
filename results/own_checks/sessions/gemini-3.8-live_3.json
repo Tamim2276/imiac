@@ -1,0 +1,237 @@
+{
+  "llm": "gemini-3.8-live",
+  "session": 3,
+  "written_at": "2027-01-01T21:45:45+06:00",
+  "settings": {
+    "model": "gemini-3.8-live",
+    "api_version": "v1beta",
+    "temperature": 0.0,
+    "seed": 2027,
+    "timeout_seconds": 60.0,
+    "task": "We collect data about the first 10 overs of first innings in T20 cricket. Every match here reached the end of over 10, and no match was shortened. Before people use new data, a program checks it. Your job is to write these checks.\n\nWrite rules that right data always follows, because of the laws of cricket or because of the meaning of the columns. Later, the checks run on new matches. They must notice when something was recorded wrongly, in any column and in any way. A difference in how teams play is not an error.\n\nOne match has this data.\n\nmatch: a dictionary with these keys. Each value is one text or one number, not a column\n- match, venue, batting_team, bowling_team: codes, as text\n- runs_10, wickets_10: runs and wickets after 10 overs. They are counted from the balls\n- total: the final total after 20 overs\n\nballs: a pandas table, one row for each ball of the first 10 overs, in the order bowled\n- over (1 to 10), ball (1, 2, 3 ... in the order bowled, it starts again in every over)\n- batter: the batter who faces this ball, as a code\n- bowler: a code\n- runs: all runs of the ball\n- extras: the runs of the ball that the batter did not score\n- legal: False for a wide or a no-ball\n- wicket: True if a batter is out on this ball\n\nThe data has nothing else. For example, it does not say how a batter was out, or what kind of extra it was.\n\nHere are 3 old matches with right data. Look for what is the same in every over and after every ball, and ask yourself which law of cricket is the reason. These matches are only examples: a rule must be true for every match.\n\nmatch = match: Match_186, venue: Venue_28, batting_team: Team_28, bowling_team: Team_30, runs_10: 72, wickets_10: 2, total: 158\nballs =\nover,ball,batter,bowler,runs,extras,legal,wicket\n1,1,Player_410,Player_088,1,0,True,False\n1,2,Player_466,Player_088,0,0,True,False\n1,3,Player_466,Player_088,1,0,True,False\n1,4,Player_410,Player_088,0,0,True,False\n1,5,Player_410,Player_088,4,0,True,False\n1,6,Player_410,Player_088,0,0,True,False\n2,1,Player_466,Player_458,0,0,True,False\n2,2,Player_466,Player_458,4,0,True,False\n2,3,Player_466,Player_458,1,0,True,False\n2,4,Player_410,Player_458,4,0,True,False\n2,5,Player_410,Player_458,1,0,True,False\n2,6,Player_466,Player_458,1,0,True,False\n3,1,Player_466,Player_030,0,0,True,False\n3,2,Player_466,Player_030,0,0,True,False\n3,3,Player_466,Player_030,0,0,True,False\n3,4,Player_466,Player_030,0,0,True,False\n3,5,Player_466,Player_030,1,0,True,False\n3,6,Player_410,Player_030,4,0,True,False\n4,1,Player_466,Player_248,0,0,True,False\n4,2,Player_466,Player_248,1,0,True,False\n4,3,Player_410,Player_248,4,0,True,False\n4,4,Player_410,Player_248,1,0,True,False\n4,5,Player_466,Player_248,0,0,True,False\n4,6,Player_466,Player_248,2,0,True,False\n5,1,Player_410,Player_030,0,0,True,False\n5,2,Player_410,Player_030,0,0,True,False\n5,3,Player_410,Player_030,2,0,True,False\n5,4,Player_410,Player_030,6,0,True,False\n5,5,Player_410,Player_030,0,0,True,True\n5,6,Player_622,Player_030,0,0,True,False\n6,1,Player_466,Player_088,0,0,True,True\n6,2,Player_541,Player_088,0,0,True,False\n6,3,Player_541,Player_088,0,0,True,False\n6,4,Player_541,Player_088,0,0,True,False\n6,5,Player_541,Player_088,0,0,True,False\n6,6,Player_541,Player_088,0,0,True,False\n7,1,Player_622,Player_350,1,0,True,False\n7,2,Player_541,Player_350,0,0,True,False\n7,3,Player_541,Player_350,0,0,True,False\n7,4,Player_541,Player_350,1,0,True,False\n7,5,Player_622,Player_350,0,0,True,False\n7,6,Player_622,Player_350,0,0,True,False\n8,1,Player_541,Player_371,4,0,True,False\n8,2,Player_541,Player_371,1,0,True,False\n8,3,Player_622,Player_371,1,0,True,False\n8,4,Player_541,Player_371,1,0,True,False\n8,5,Player_622,Player_371,4,0,True,False\n8,6,Player_622,Player_371,0,0,True,False\n9,1,Player_541,Player_030,1,0,True,False\n9,2,Player_622,Player_030,1,0,True,False\n9,3,Player_541,Player_030,2,0,True,False\n9,4,Player_541,Player_030,1,0,True,False\n9,5,Player_622,Player_030,1,1,True,False\n9,6,Player_541,Player_030,4,0,True,False\n10,1,Player_622,Player_248,0,0,True,False\n10,2,Player_622,Player_248,0,0,True,False\n10,3,Player_622,Player_248,0,0,True,False\n10,4,Player_622,Player_248,6,0,True,False\n10,5,Player_622,Player_248,4,0,True,False\n10,6,Player_622,Player_248,1,0,True,False\n\nmatch = match: Match_342, venue: Venue_27, batting_team: Team_08, bowling_team: Team_24, runs_10: 62, wickets_10: 4, total: 124\nballs =\nover,ball,batter,bowler,runs,extras,legal,wicket\n1,1,Player_244,Player_219,0,0,True,False\n1,2,Player_244,Player_219,0,0,True,False\n1,3,Player_244,Player_219,0,0,True,False\n1,4,Player_244,Player_219,4,0,True,False\n1,5,Player_244,Player_219,0,0,True,False\n1,6,Player_244,Player_219,0,0,True,False\n2,1,Player_588,Player_091,1,0,True,False\n2,2,Player_244,Player_091,0,0,True,False\n2,3,Player_244,Player_091,0,0,True,False\n2,4,Player_244,Player_091,0,0,True,True\n2,5,Player_443,Player_091,0,0,True,False\n2,6,Player_443,Player_091,0,0,True,False\n3,1,Player_588,Player_219,0,0,True,False\n3,2,Player_588,Player_219,1,1,False,False\n3,3,Player_588,Player_219,4,0,True,False\n3,4,Player_588,Player_219,2,0,True,False\n3,5,Player_588,Player_219,0,0,True,False\n3,6,Player_588,Player_219,0,0,True,False\n3,7,Player_588,Player_219,0,0,True,False\n4,1,Player_443,Player_059,1,1,True,False\n4,2,Player_588,Player_059,4,0,True,False\n4,3,Player_588,Player_059,0,0,True,True\n4,4,Player_186,Player_059,0,0,True,False\n4,5,Player_186,Player_059,4,0,True,False\n4,6,Player_186,Player_059,0,0,True,False\n5,1,Player_443,Player_438,1,0,True,False\n5,2,Player_186,Player_438,0,0,True,False\n5,3,Player_186,Player_438,0,0,True,False\n5,4,Player_186,Player_438,0,0,True,False\n5,5,Player_186,Player_438,0,0,True,False\n5,6,Player_186,Player_438,0,0,True,False\n6,1,Player_443,Player_091,0,0,True,False\n6,2,Player_443,Player_091,4,0,True,False\n6,3,Player_443,Player_091,1,0,True,False\n6,4,Player_186,Player_091,0,0,True,False\n6,5,Player_186,Player_091,4,0,True,False\n6,6,Player_186,Player_091,1,0,True,False\n7,1,Player_186,Player_044,0,0,True,False\n7,2,Player_186,Player_044,2,0,True,False\n7,3,Player_186,Player_044,1,0,True,False\n7,4,Player_443,Player_044,1,0,True,False\n7,5,Player_186,Player_044,1,0,True,False\n7,6,Player_443,Player_044,1,0,True,False\n8,1,Player_443,Player_059,0,0,True,False\n8,2,Player_443,Player_059,1,0,True,False\n8,3,Player_186,Player_059,4,0,True,False\n8,4,Player_186,Player_059,2,0,True,False\n8,5,Player_186,Player_059,1,1,True,False\n8,6,Player_443,Player_059,4,0,True,False\n9,1,Player_186,Player_044,0,0,True,False\n9,2,Player_186,Player_044,1,1,True,False\n9,3,Player_443,Player_044,1,1,True,False\n9,4,Player_186,Player_044,0,0,True,False\n9,5,Player_186,Player_044,0,0,True,False\n9,6,Player_186,Player_044,0,0,True,True\n10,1,Player_443,Player_059,1,0,True,False\n10,2,Player_677,Player_059,1,0,True,False\n10,3,Player_443,Player_059,6,0,True,False\n10,4,Player_443,Player_059,1,0,True,False\n10,5,Player_677,Player_059,0,0,True,True\n10,6,Player_008,Player_059,1,0,True,False\n\nmatch = match: Match_293, venue: Venue_42, batting_team: Team_01, bowling_team: Team_27, runs_10: 70, wickets_10: 2, total: 144\nballs =\nover,ball,batter,bowler,runs,extras,legal,wicket\n1,1,Player_631,Player_091,1,1,True,False\n1,2,Player_437,Player_091,0,0,True,False\n1,3,Player_437,Player_091,1,0,True,False\n1,4,Player_631,Player_091,1,0,True,False\n1,5,Player_437,Player_091,1,0,True,False\n1,6,Player_631,Player_091,0,0,True,False\n2,1,Player_437,Player_289,2,0,True,False\n2,2,Player_437,Player_289,1,0,True,False\n2,3,Player_631,Player_289,1,1,True,False\n2,4,Player_437,Player_289,0,0,True,False\n2,5,Player_437,Player_289,1,1,True,False\n2,6,Player_631,Player_289,0,0,True,False\n3,1,Player_437,Player_091,1,0,True,False\n3,2,Player_631,Player_091,1,0,True,False\n3,3,Player_437,Player_091,1,0,True,False\n3,4,Player_631,Player_091,1,1,False,False\n3,5,Player_631,Player_091,0,0,True,False\n3,6,Player_631,Player_091,0,0,True,False\n3,7,Player_631,Player_091,6,0,True,False\n4,1,Player_437,Player_683,4,0,True,False\n4,2,Player_437,Player_683,1,0,True,False\n4,3,Player_631,Player_683,0,0,True,False\n4,4,Player_631,Player_683,4,0,True,False\n4,5,Player_631,Player_683,2,0,True,False\n4,6,Player_631,Player_683,4,0,True,False\n5,1,Player_437,Player_091,0,0,True,False\n5,2,Player_437,Player_091,0,0,True,False\n5,3,Player_437,Player_091,1,0,True,False\n5,4,Player_631,Player_091,4,4,True,False\n5,5,Player_631,Player_091,0,0,True,False\n5,6,Player_631,Player_091,0,0,True,True\n6,1,Player_437,Player_289,1,0,True,False\n6,2,Player_125,Player_289,0,0,True,False\n6,3,Player_125,Player_289,0,0,True,False\n6,4,Player_125,Player_289,6,0,True,False\n6,5,Player_125,Player_289,0,0,True,False\n6,6,Player_125,Player_289,0,0,True,False\n7,1,Player_437,Player_395,0,0,True,False\n7,2,Player_437,Player_395,1,0,True,False\n7,3,Player_125,Player_395,0,0,True,False\n7,4,Player_125,Player_395,1,0,True,False\n7,5,Player_437,Player_395,1,0,True,False\n7,6,Player_125,Player_395,0,0,True,False\n8,1,Player_437,Player_513,0,0,True,False\n8,2,Player_437,Player_513,0,0,True,False\n8,3,Player_437,Player_513,1,0,True,False\n8,4,Player_125,Player_513,2,0,True,False\n8,5,Player_125,Player_513,0,0,True,False\n8,6,Player_125,Player_513,1,0,True,False\n9,1,Player_125,Player_395,2,0,True,False\n9,2,Player_125,Player_395,1,0,True,False\n9,3,Player_437,Player_395,6,0,True,False\n9,4,Player_437,Player_395,1,0,True,False\n9,5,Player_125,Player_395,1,0,True,False\n9,6,Player_437,Player_395,1,0,True,False\n10,1,Player_437,Player_513,0,0,True,False\n10,2,Player_437,Player_513,2,0,True,False\n10,3,Player_437,Player_513,1,0,True,False\n10,4,Player_125,Player_513,0,0,True,True\n10,5,Player_284,Player_513,1,0,True,False\n10,6,Player_437,Player_513,1,0,True,False\n\nCall submit_rule once for every rule. The program tests each rule at once on old matches with right data, and tells you the result. A rule stays only if at most 10% of these matches break it.\n\nWe need 5 good rules from each of these groups, and you have 40 tries for all of them:\n- one_value: looks at one value alone\n- one_row: compares different columns of the same ball or of the same match\n- several_rows: needs several balls of a match together\n\nEvery column of balls must be in at least one good rule from the group several_rows.\n\nA wrong value often still looks possible: it has the right type and is in the normal range. Good rules notice it too, because it does not fit to the other data. Think about what the laws of cricket say about each column. Every rule should find another kind of error.\n\nFirst write a short plan as text, without a function call. Go through the columns of balls one by one. For each column, say what the laws of cricket say about its values from one ball to the next, and in a whole over. After the plan, send your rules one by one."
+  },
+  "stats": {
+    "replies": 18,
+    "input_tokens": 521373,
+    "output_tokens": 11621,
+    "seconds": 18.578159199969377
+  },
+  "rules": [
+    {
+      "rule": {
+        "name": "runs_less_than_extras",
+        "group": "one_row",
+        "rule": "The total runs on a ball must be greater than or equal to the extras on that ball.",
+        "counts": "number of balls where runs are less than extras",
+        "code": "def count(match, balls):\n    err = balls[balls['runs'] < balls['extras']]\n    return len(err)"
+      },
+      "kept": true,
+      "share": 0.0,
+      "problem": ""
+    },
+    {
+      "rule": {
+        "name": "wickets_10_range",
+        "group": "one_value",
+        "rule": "The recorded wickets after 10 overs must be between 0 and 10 inclusive.",
+        "counts": "number of matches where wickets after 10 overs is not between 0 and 10",
+        "code": "def count(match, balls):\n    err = 0\n    if match['wickets_10'] < 0 or match['wickets_10'] > 10:\n        err = 1\n    return err"
+      },
+      "kept": true,
+      "share": 0.0,
+      "problem": ""
+    },
+    {
+      "rule": {
+        "name": "runs_10_negative",
+        "group": "one_value",
+        "rule": "The recorded runs after 10 overs must be non-negative.",
+        "counts": "number of matches with negative runs after 10 overs",
+        "code": "def count(match, balls):\n    return 1 if match['runs_10'] < 0 else 0"
+      },
+      "kept": true,
+      "share": 0.0,
+      "problem": ""
+    },
+    {
+      "rule": {
+        "name": "total_negative",
+        "group": "one_value",
+        "rule": "The total runs in the match must be non-negative.",
+        "counts": "number of matches with negative total runs",
+        "code": "def count(match, balls):\n    return 1 if match['total'] < 0 else 0"
+      },
+      "kept": true,
+      "share": 0.0,
+      "problem": ""
+    },
+    {
+      "rule": {
+        "name": "runs_10_exceeds_total",
+        "group": "one_row",
+        "rule": "Runs after 10 overs cannot exceed the match total.",
+        "counts": "number of matches where runs at 10 overs exceed the match total",
+        "code": "def count(match, balls):\n    return 1 if match['runs_10'] > match['total'] else 0"
+      },
+      "kept": true,
+      "share": 0.0,
+      "problem": ""
+    },
+    {
+      "rule": {
+        "name": "ball_runs_negative",
+        "group": "one_row",
+        "rule": "The runs scored on any ball must be non-negative.",
+        "counts": "number of balls with negative runs",
+        "code": "def count(match, balls):\n    err = balls[balls['runs'] < 0]\n    return len(err)"
+      },
+      "kept": true,
+      "share": 0.0,
+      "problem": ""
+    },
+    {
+      "rule": {
+        "name": "ball_extras_negative",
+        "group": "one_row",
+        "rule": "The extras recorded on any ball must be non-negative.",
+        "counts": "number of balls with negative extras",
+        "code": "def count(match, balls):\n    err = balls[balls['extras'] < 0]\n    return len(err)"
+      },
+      "kept": true,
+      "share": 0.0,
+      "problem": ""
+    },
+    {
+      "rule": {
+        "name": "ball_number_invalid",
+        "group": "one_row",
+        "rule": "The ball number within an over must be at least 1.",
+        "counts": "number of balls with ball number less than 1",
+        "code": "def count(match, balls):\n    err = balls[balls['ball'] < 1]\n    return len(err)"
+      },
+      "kept": true,
+      "share": 0.0,
+      "problem": ""
+    },
+    {
+      "rule": {
+        "name": "over_number_invalid",
+        "group": "one_row",
+        "rule": "The over number must be between 1 and 10 inclusive for the first 10 overs data.",
+        "counts": "number of balls with over number outside 1-10",
+        "code": "def count(match, balls):\n    err = balls[(balls['over'] < 1) | (balls['over'] > 10)]\n    return len(err)"
+      },
+      "kept": false,
+      "share": null,
+      "problem": "there are enough good rules from this group"
+    },
+    {
+      "rule": {
+        "name": "match_code_empty",
+        "group": "one_value",
+        "rule": "The match code must be a non-empty string.",
+        "counts": "number of matches with empty match code",
+        "code": "def count(match, balls):\n    return 1 if not match['match'] else 0"
+      },
+      "kept": true,
+      "share": 0.0,
+      "problem": ""
+    },
+    {
+      "rule": {
+        "name": "venue_empty",
+        "group": "one_value",
+        "rule": "The venue code must be a non-empty string.",
+        "counts": "number of matches with empty venue code",
+        "code": "def count(match, balls):\n    return 1 if not match['venue'] else 0"
+      },
+      "kept": true,
+      "share": 0.0,
+      "problem": ""
+    },
+    {
+      "rule": {
+        "name": "bowler_change_in_over",
+        "group": "several_rows",
+        "rule": "There can only be one bowler in a single over.",
+        "counts": "number of overs with more than one bowler",
+        "code": "def count(match, balls):\n    bowler_changes = balls.groupby('over')['bowler'].nunique()\n    err = bowler_changes[bowler_changes > 1]\n    return len(err)"
+      },
+      "kept": true,
+      "share": 0.0,
+      "problem": ""
+    },
+    {
+      "rule": {
+        "name": "sum_runs_mismatch",
+        "group": "several_rows",
+        "rule": "The sum of runs in all balls of the first 10 overs must equal runs_10.",
+        "counts": "number of matches where the sum of runs in balls does not match runs_10",
+        "code": "def count(match, balls):\n    total_runs = balls['runs'].sum()\n    return 1 if total_runs != match['runs_10'] else 0"
+      },
+      "kept": true,
+      "share": 0.0,
+      "problem": ""
+    },
+    {
+      "rule": {
+        "name": "sum_wickets_mismatch",
+        "group": "several_rows",
+        "rule": "The sum of wickets in all balls of the first 10 overs must equal wickets_10.",
+        "counts": "number of matches where the sum of wickets in balls does not match wickets_10",
+        "code": "def count(match, balls):\n    total_wickets = balls['wicket'].sum()\n    return 1 if total_wickets != match['wickets_10'] else 0"
+      },
+      "kept": true,
+      "share": 0.0,
+      "problem": ""
+    },
+    {
+      "rule": {
+        "name": "incorrect_ball_sequence",
+        "group": "several_rows",
+        "rule": "Within each over, balls must be numbered sequentially starting from 1 with no gaps.",
+        "counts": "number of overs with incorrect ball numbering sequences",
+        "code": "def count(match, balls):\n    errs = 0\n    for (over_num), over_df in balls.groupby('over'):\n        expected_balls = range(1, len(over_df) + 1)\n        if not over_df['ball'].equals(pd.Series(expected_balls)):\n            errs += 1\n    return errs"
+      },
+      "kept": false,
+      "share": 1.0,
+      "problem": "too many normal matches break it"
+    },
+    {
+      "rule": {
+        "name": "incorrect_ball_sequence_v2",
+        "group": "several_rows",
+        "rule": "Within each over, balls must be numbered sequentially starting from 1 with no gaps.",
+        "counts": "number of overs with incorrect ball numbering sequences",
+        "code": "def count(match, balls):\n    errs = 0\n    for (over_num), over_df in balls.groupby('over'):\n        expected_balls = range(1, len(over_df) + 1)\n        if list(over_df['ball']) != list(expected_balls):\n            errs += 1\n    return errs"
+      },
+      "kept": true,
+      "share": 0.0,
+      "problem": ""
+    },
+    {
+      "rule": {
+        "name": "illegal_ball_no_extras",
+        "group": "several_rows",
+        "rule": "An illegal ball (wide or no-ball) must have at least 1 extra run recorded.",
+        "counts": "number of illegal balls with no extras recorded",
+        "code": "def count(match, balls):\n    err = balls[(balls['legal'] == False) & (balls['extras'] < 1)]\n    return len(err)"
+      },
+      "kept": true,
+      "share": 0.0,
+      "problem": ""
+    },
+    {
+      "rule": {
+        "name": "missing_batter_info",
+        "group": "several_rows",
+        "rule": "The batter code must be provided and cannot be empty for every ball.",
+        "counts": "number of balls with missing or empty batter information",
+        "code": "def count(match, balls):\n    err = balls[balls['batter'].isna() | (balls['batter'] == '')]\n    return len(err)"
+      },
+      "kept": true,
+      "share": 0.0,
+      "problem": ""
+    }
+  ]
+}

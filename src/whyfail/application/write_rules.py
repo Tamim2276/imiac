@@ -1,14 +1,18 @@
 """Stage 2: an LLM writes its own checks for the data, before it sees any case.
 
-It gets the columns with their meaning, and sends one rule after the other. Every rule has a small
-function, which counts how often a match breaks it. The program runs the function on old matches
-with right data. If too many of them break the rule, then the rule is wrong, and it is thrown away.
+It gets the columns with their meaning and a few old matches, and sends one rule after the other.
+Every rule has a small function, which counts how often a match breaks it. The program runs the
+function on old matches with right data. If too many of them break the rule, then the rule is wrong,
+and it is thrown away.
+
+The LLM does this in several sessions, and each one shows other old matches. `join_sessions` puts
+all good rules together.
 """
 
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from typing import Any, Protocol
 
@@ -86,9 +90,10 @@ class WritingSettings:
     largest_share: float
     texts: WritingTexts
 
-    @property
-    def task(self) -> str:
+    def task(self, examples: Sequence[str]) -> str:
         return self.texts.task.strip().format(
+            number=len(examples),
+            examples="\n\n".join(examples),
             wanted=self.wanted,
             most_tries=self.most_tries,
             largest_share=self.largest_share,
@@ -137,19 +142,51 @@ def choose_normal_matches(
     return shown.drop(columns=NOT_FOR_RULES), shown_balls
 
 
+def show_examples(
+    innings: pd.DataFrame, balls: pd.DataFrame, number: int, session: int, seed: int
+) -> list[str]:
+    """Some of the old matches as text. Every session gets other ones."""
+    order = np.random.default_rng(seed).permutation(len(innings))
+    texts = []
+    for at in order[(session - 1) * number : session * number]:
+        match = innings.iloc[at]
+        of_match = balls[balls["match"] == match["match"]].drop(columns="match")
+        values = ", ".join(f"{name}: {value}" for name, value in match.items())
+        table = of_match.to_csv(index=False, lineterminator="\n").strip()
+        texts.append(f"match = {values}\nballs =\n{table}")
+    return texts
+
+
+def join_sessions(sessions: Sequence[Sequence[TestedRule]]) -> list[Rule]:
+    """All rules that stayed. The same code counts once, and every name must be different."""
+    rules: dict[str, Rule] = {}
+    names: set[str] = set()
+    for tested in sessions:
+        for one in tested:
+            if one.kept and one.rule.code not in rules:
+                rules[one.rule.code] = replace(one.rule, name=_new_name(one.rule.name, names))
+                names.add(rules[one.rule.code].name)
+    return list(rules.values())
+
+
 def write_rules(
     chat: ChatModel,
     settings: WritingSettings,
     runner: RuleRunner,
     innings: pd.DataFrame,
     balls: pd.DataFrame,
+    examples: Sequence[str] = (),
+    on_tested: Callable[[TestedRule], None] = lambda _one: None,
 ) -> tuple[list[TestedRule], RunStats]:
-    """One session with the LLM. The list has all rules, also the ones that were thrown away."""
+    """One session with the LLM. The list has all rules, also the ones that were thrown away.
+
+    `on_tested` gets every rule at once, to show that the session goes on.
+    """
     tested: list[TestedRule] = []
     silent = 0
     chat.start(settings.texts.system.strip(), [settings.function])
     try:
-        reply = chat.send(settings.task)
+        reply = chat.send(settings.task(examples))
         while not _is_finished(tested, settings) and silent < _MOST_SILENT_REPLIES:
             if not reply.calls:
                 silent += 1
@@ -159,6 +196,7 @@ def write_rules(
             for call in reply.calls:
                 if not _is_finished(tested, settings):
                     tested.append(_test(call, tested, settings, runner, innings, balls))
+                    on_tested(tested[-1])
                 answer = _describe(tested, settings)
                 results.append(FunctionResult(call.id, call.name, answer))
             if not _is_finished(tested, settings):
@@ -221,11 +259,15 @@ def _test(
 def _read_rule(arguments: Mapping[str, Any], used: set[str]) -> Rule:
     """A name must be new, because it becomes a column. So a second one gets a number."""
     rule = Rule(**{name: str(arguments.get(name) or "").strip() for name in FIELDS})
-    name = re.sub(r"[^a-z0-9]+", "_", rule.name.lower()).strip("_")
+    return replace(rule, name=_new_name(re.sub(r"[^a-z0-9]+", "_", rule.name.lower()), used))
+
+
+def _new_name(name: str, used: set[str]) -> str:
+    name = name.strip("_")
     new, number = name, 2
     while new in used:
         new, number = f"{name}_{number}", number + 1
-    return replace(rule, name=new)
+    return new
 
 
 def _describe(tested: Sequence[TestedRule], settings: WritingSettings) -> str:

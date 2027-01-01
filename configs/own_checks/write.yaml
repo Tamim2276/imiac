@@ -1,6 +1,12 @@
-# Stage 2, day 2: each LLM writes its own checks. It sees only the columns and their meaning: no
-# data, no case, no alert, no measure of ours, and no example of a fault.
+# Stage 2, day 2: each LLM writes its own checks. It sees the columns with their meaning, and a few
+# normal old matches: no case, no alert, no measure of ours, and no example of a fault.
 #     uv run whyfail write-checks --llm gemini
+
+# The first version had one session and no example matches. Its rules were too simple, and luck
+# decided which ones came (`results/own_checks/*.json`, journal of 1 January). Now every session sees
+# other old matches, and the agent uses all rules that stay in any session.
+sessions: 5
+examples: 3
 
 # So many good rules from each group. The groups are the usual ones for checks of data: one value, one
 # row, and several rows together. In a first try without groups, Gemini wrote almost only the first
@@ -29,9 +35,10 @@ box:
   folder: tools/python_box
   seconds: 60 # for one rule on all matches
 
-# The LLM writes code, so the local LLM needs more room. The same values as for smolagents.
+# The LLM writes code, and reads 3 matches, so the local LLM needs more room than in the other runs.
+# About 30,000 tokens can come together in a long session. 65,536 tokens need about 7.5 GB on the GPU.
 local:
-  context_tokens: 32768
+  context_tokens: 65536
   max_output_tokens: 4096
 
 texts:
@@ -59,6 +66,10 @@ texts:
     - wicket: True if a batter is out on this ball
 
     The data has nothing else. For example, it does not say how a batter was out, or what kind of extra it was.
+
+    Here are {number} old matches with right data. Look for what is the same in every over and after every ball, and ask yourself which law of cricket is the reason. These matches are only examples: a rule must be true for every match.
+
+    {examples}
 
     Call submit_rule once for every rule. The program tests each rule at once on old matches with right data, and tells you the result. A rule stays only if at most {largest_share:.0%} of these matches break it.
 

@@ -288,6 +288,8 @@ class BoxSettings(_Settings):
 class OwnCheckSettings(_Settings):
     """Stage 2: how an LLM writes its own checks. `local` changes settings of the local LLM."""
 
+    sessions: int
+    examples: int
     wanted: int
     groups: dict[str, str]
     compare_groups: list[str]

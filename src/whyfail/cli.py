@@ -142,7 +142,14 @@ from whyfail.application.score_runs import (
 )
 from whyfail.application.simple_answers import simple_records
 from whyfail.application.try_pairs import describe_pairs, track_pairs, try_pairs
-from whyfail.application.write_rules import Rule, TestedRule, choose_normal_matches, write_rules
+from whyfail.application.write_rules import (
+    Rule,
+    TestedRule,
+    choose_normal_matches,
+    join_sessions,
+    show_examples,
+    write_rules,
+)
 from whyfail.domain.features import add_averages
 from whyfail.domain.labels import Label, LabelKind
 
@@ -1163,50 +1170,77 @@ def score_outside_agent(
 def write_own_checks(
     llm: Annotated[LLMChoice, typer.Option(help="Which LLM.")],
     try_out: Annotated[
-        bool, typer.Option("--try-out", help="Only to test the prompt. Saved in another folder.")
-    ] = False,
+        str, typer.Option(help="Only to test the prompt: the name of a folder for this try.")
+    ] = "",
 ) -> None:
-    """Stage 2: an LLM writes its own checks. It sees no case. It does this only once."""
+    """Stage 2: an LLM writes its own checks, in several sessions. It sees no case.
+
+    Every session is saved once. Start the command again to go on after a break.
+    """
     _refuse_text_model(llm)
     settings = load_own_check_settings(OWN_CHECKS_CONFIG)
-    innings, balls = _load_normal_matches(settings)
+    folder = RUN_LOGS / f"{OWN_CHECKS}_tries" / try_out if try_out else _own_rules()
     for name in _chosen(llm):
         chat, llm_settings = _connect(name, settings.local)
-        folder = RUN_LOGS / f"{OWN_CHECKS}_tries" if try_out else RESULTS / OWN_CHECKS
-        file = f"{chat.name}_{datetime.now():%d_%H%M%S}" if try_out else chat.name
-        if (folder / f"{file_name(file)}.json").exists():
-            typer.echo(f"Stopped: {chat.name} has written its checks already")
-            raise typer.Exit(code=1)
-        typer.echo(f"\n{chat.name} writes rules, tested on {len(innings)} normal matches ...")
-        try:
-            tested, stats = write_rules(
-                chat, settings.writing, _rule_runner(settings), innings, balls
-            )
-        except ChatError as error:
-            typer.echo(f"Stopped: {error}. Nothing was saved")
-            raise typer.Exit(code=1) from None
-        now = datetime.now().astimezone().isoformat(timespec="seconds")
-        content = {
-            "llm": chat.name,
-            "written_at": now,
-            "settings": {**llm_settings, "task": settings.writing.task},
-            "stats": asdict(stats),
-            "rules": [asdict(one) for one in tested],
-        }
-        path = save_json(folder, file, content)
-        for one in tested:
-            share = "not tested" if one.share is None else f"{one.share:.1%} break it"
-            result = "stays " if one.kept else "thrown"
-            typer.echo(f"  {result} {one.rule.group:12} {one.rule.name}: {share}")
-        kept = sum(one.kept for one in tested)
-        MlflowTracker(MLFLOW_DATABASE, MLFLOW_FILES).log_run(
-            experiment="own-checks",
-            name=f"{chat.name}{' try' * try_out}",
-            settings={"wanted": settings.wanted, "largest_share": settings.largest_share},
-            numbers={"kept": float(kept), "written": float(len(tested)), **_as_floats(stats)},
-            files=[OWN_CHECKS_CONFIG, path],
+        typer.echo(f"\n{chat.name} writes rules in {settings.sessions} sessions")
+        for session in range(1, settings.sessions + 1):
+            if _session_file(folder, chat.name, session).exists():
+                typer.echo(f"Session {session} was finished before")
+                continue
+            typer.echo(f"Session {session} starts")
+            _write_one_session(chat, llm_settings, settings, session, folder)
+        typer.echo(f"All sessions: {len(_load_rules(folder, chat.name))} different rules stay")
+
+
+def _own_rules() -> Path:
+    return RESULTS / OWN_CHECKS / "sessions"
+
+
+def _session_file(folder: Path, llm: str, session: int) -> Path:
+    return folder / f"{file_name(f'{llm}_{session}')}.json"
+
+
+def _write_one_session(
+    chat: ChatModel,
+    llm_settings: Mapping[str, object],
+    settings: OwnCheckSettings,
+    session: int,
+    folder: Path,
+) -> None:
+    innings, balls = _load_normal_matches(settings)
+    examples = show_examples(innings, balls, settings.examples, session, settings.seed)
+    runner = _rule_runner(settings)
+    try:
+        tested, stats = write_rules(
+            chat, settings.writing, runner, innings, balls, examples, _print_rule
         )
-        typer.echo(f"  {kept} of {len(tested)} rules stay. Saved in {path}")
+    except ChatError as error:
+        typer.echo(f"Stopped: {error}. This session was not saved. Start the command again")
+        raise typer.Exit(code=1) from None
+    content = {
+        "llm": chat.name,
+        "session": session,
+        "written_at": datetime.now().astimezone().isoformat(timespec="seconds"),
+        "settings": {**llm_settings, "task": settings.writing.task(examples)},
+        "stats": asdict(stats),
+        "rules": [asdict(one) for one in tested],
+    }
+    path = save_json(folder, _session_file(folder, chat.name, session).stem, content)
+    kept = sum(one.kept for one in tested)
+    MlflowTracker(MLFLOW_DATABASE, MLFLOW_FILES).log_run(
+        experiment="own-checks",
+        name=f"{chat.name} {folder.name} {session}",
+        settings={"wanted": settings.wanted, "largest_share": settings.largest_share},
+        numbers={"kept": float(kept), "written": float(len(tested)), **_as_floats(stats)},
+        files=[OWN_CHECKS_CONFIG, path],
+    )
+    typer.echo(f"Session {session} is finished: {kept} of {len(tested)} rules stay")
+
+
+def _print_rule(one: TestedRule) -> None:
+    share = "not tested" if one.share is None else f"{one.share:.1%} break it"
+    result = "stays " if one.kept else "thrown"
+    typer.echo(f"  {result} {one.rule.group:12} {one.rule.name}: {share}")
 
 
 def _as_floats(stats: RunStats) -> dict[str, float]:
@@ -1230,14 +1264,17 @@ def _rule_runner(settings: OwnCheckSettings) -> BoxRuleRunner:
     return BoxRuleRunner(lambda: PythonBox(settings.box.folder, settings.box.seconds))
 
 
-def _load_rules(path: Path) -> list[Rule]:
-    """Only the rules that stayed."""
-    if not path.exists():
-        typer.echo(f"Stopped: {path} is not there. First: uv run whyfail write-checks")
-        raise typer.Exit(code=1)
-    saved = json.loads(path.read_text(encoding="utf-8"))["rules"]
-    tested = [TestedRule(**{**one, "rule": Rule(**one["rule"])}) for one in saved]
-    return [one.rule for one in tested if one.kept]
+def _load_rules(folder: Path, llm: str) -> list[Rule]:
+    """The rules that stayed in any session. Every session must be there."""
+    sessions = []
+    for session in range(1, load_own_check_settings(OWN_CHECKS_CONFIG).sessions + 1):
+        path = _session_file(folder, llm, session)
+        if not path.exists():
+            typer.echo(f"Stopped: {path} is not there. First: uv run whyfail write-checks")
+            raise typer.Exit(code=1)
+        saved = json.loads(path.read_text(encoding="utf-8"))["rules"]
+        sessions.append([TestedRule(**{**one, "rule": Rule(**one["rule"])}) for one in saved])
+    return join_sessions(sessions)
 
 
 @app.command("run-own")
@@ -1245,7 +1282,7 @@ def run_with_own_checks(
     llm: Annotated[LLMChoice, typer.Option(help="Which LLM.")],
     cases: Annotated[CaseSet, typer.Option(help="Which test cases.")] = CaseSet.PRACTICE,
     rules: Annotated[
-        Path | None, typer.Option(help="Another file with rules, for example of a try-out.")
+        Path | None, typer.Option(help="Another folder with rules, for example of a try-out.")
     ] = None,
     case: Annotated[
         list[str] | None, typer.Option(help="Only this case. Use it again for more cases.")
@@ -1261,7 +1298,7 @@ def run_with_own_checks(
     names = _choose_cases(files.names(cases.prefix), case or [])
     for name in _chosen(llm):
         chat, llm_settings = _connect(name)
-        own = _load_rules(rules or RESULTS / OWN_CHECKS / f"{file_name(chat.name)}.json")
+        own = _load_rules(rules or _own_rules(), chat.name)
         setups = {OwnAgent.SPLIT: setup_name(everything_said_with(own, texts), llm_settings)}
         seasons = _seasons_to_guess()
         agent = LangGraphAgent(OwnCheckSteps(chat, texts, seasons, own, _rule_runner(settings)))

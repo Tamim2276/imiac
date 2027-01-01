@@ -319,6 +319,23 @@ Guided agent against the others, all three seasons together, in percentage point
 - **Decision (table in `plan_stage_2.md`):** both LLMs have at least 5 rules that stay, so we go on, and each LLM uses its own checks. The limit of 5 counts the rules, not how useful they are. That was a weak choice.
 - `application/score_runs.py` can now read rule names, cases without a clue, and a second right name for the faulty part (`also_right_part`). `dvc repro` ran the result steps again, and no table changed (`diff -rq` against a copy from before).
 
+**Stage 2, a better writing step** (1 January, evening)
+
+- **Why:** the first version was weak on practice, and luck in one session decided which rules came. The author chose to improve it before Day 3. Nobody had opened the answers on the 40 new faults.
+- **What is new:** the LLM first sees 3 normal old matches, and it writes its checks in 5 sessions. Every session shows other matches. The agent uses all rules that stay in any session. In each case, it reads only the rules that some match breaks, and two rules with the same counts are shown once, at most 25 rules. The sentence with the matches asks what is the same in every over and after every ball, and which law of cricket is the reason. It names no rule and no fault.
+- **One try-out with Gemini** (`results/runs/own_checks_tries/five_1`): 64 rules. 5 of 10 practice cases and 16 of 20 toy cases. After it, we changed no text, only the room for long sessions of the local LLM (65,536 tokens).
+- **The real 5 sessions of Gemini** (`results/own_checks/sessions`): 78 different rules stay.
+
+| Right causes, Gemini, hidden season | Practice (10) | Toy data (20) |
+| --- | --- | --- |
+| Own checks, first version | 2 | not run |
+| Own checks, 5 sessions | 6 | 16 |
+| Split agent with our checks | 6 | 20 |
+
+- **Weak point:** all 4 mistakes on the toy cases are lost runs. No session wrote a rule about the change of ends after 1 or 3 runs. We give no hint, because then it would be our check again.
+- **What to say in the paper:** the writing step was changed once after a bad result on practice. The first version and its result stay in this journal and in `results/own_checks/*.json`.
+- **Next:** the same for the local LLM, when the GPU is free: `bash tools/run_qwen_checks.sh`.
+
 ### 30 December 2026, Day 10 (100% done)
 
 **A package for the person who writes the paper**

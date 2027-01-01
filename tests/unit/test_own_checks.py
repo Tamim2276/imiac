@@ -16,6 +16,7 @@ from whyfail.application.own_checks import (
     OwnMeasure,
     everything_said_with,
     own_questions,
+    rules_to_show,
 )
 from whyfail.application.write_rules import Counts, Rule
 from whyfail.domain.causes import Bug, Cause
@@ -98,7 +99,7 @@ def test_it_sees_its_rules_and_the_columns_but_no_other_measure_of_ours(broken):
     )
     data, game = told(chat)
     names = [line.split(" | ")[0] for line in data.splitlines()[2:]]
-    assert names == [*COLUMNS, "zero_runs", "odd_overs"]
+    assert names[:-1] == [*COLUMNS, "zero_runs"]  # no match breaks the rule odd_overs
     assert data.startswith("Check 1. All measures, ")
     # After wrong runs, only the official total is right.
     assert game.startswith("Check 2. The measures that are still right, ")
@@ -173,3 +174,30 @@ def test_the_questions_and_texts_are_those_of_the_split_agent():
     assert evidence == [*COLUMNS, "zero_runs"]
     first, second = (everything_said_with(rules, SETTINGS) for rules in (RULES, RULES[:1]))
     assert first != second
+
+
+def test_only_rules_that_say_something_are_shown():
+    period = pd.Series(["A", "A", "B", "B"], index=list("wxyz"))
+    counts = pd.DataFrame(
+        {
+            "never": [0, 0, 0, 0],
+            "small": [1, 2, 2, 2],
+            "large": [0, 1, 7, 8],
+            "same_as_large": [0, 1, 7, 8],
+        },
+        index=period.index,
+    )
+    assert list(rules_to_show(counts, period)) == ["large", "small"]
+    assert list(rules_to_show(counts[["never"]], period)) == []
+    many = pd.DataFrame({f"rule_{at}": [0, 0, 1, at + 1] for at in range(40)}, index=period.index)
+    assert rules_to_show(many, period).shape == (4, 25)
+
+
+def test_the_agent_hears_how_many_rules_are_left_out(broken):
+    run, chat = investigate(
+        broken, [BROKEN], [CHECK, data_report()], [game_report()], [ACTION], [GUESS]
+    )
+    data = told(chat)[0]
+    assert "odd_overs" not in data
+    assert data.endswith("(1 more checks say nothing new, so they are not shown)")
+    assert run.answer is not None

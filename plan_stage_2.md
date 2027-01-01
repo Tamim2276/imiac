@@ -72,6 +72,13 @@ All of them get the same cases, the same alert and a hidden season, on both LLMs
 - [x] 2.5 The guided agent uses these checks in the place of ours. All other steps stay the same.
 - [x] 2.6 Try it on the practice cases. Improve the texts only here.
 
+With these checks, the agent was weak on the practice cases (Gemini 2 of 10, Qwen 1 of 10). So the writing step changes, before anybody opens the answers on the new faults:
+
+- [x] 2.7 The LLM first sees 3 normal old matches, and it writes its checks in 5 sessions. Every session shows other matches. The agent uses all rules that stay. In each case, it reads only the rules that some match breaks.
+- [x] 2.8 Try it with Gemini on the practice and the toy cases.
+- [ ] 2.9 Gemini writes its real 5 sessions. Qwen does the same, when the GPU is free: `bash tools/run_qwen_checks.sh`.
+- [ ] 2.10 Compare with the first version on the practice cases. Use the new checks only if they are better.
+
 **Decision:** look at the checks of each LLM.
 
 | What we see | What we do |

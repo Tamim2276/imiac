@@ -4,6 +4,9 @@ Only the checks are different. The questions, their order and all texts are thos
 in `configs/agent.yaml`. Of our measures, only the columns of the innings table are left. All others
 are replaced by the rules of the LLM:
     a small question for every rule that clearly differs in B -> data -> game -> action
+
+An LLM can write many rules, and most of them are never broken in a case. `rules_to_show` leaves
+these out, and also rules that count the same. So the agent reads a short table.
 """
 
 from __future__ import annotations
@@ -15,7 +18,7 @@ from typing import Any, get_type_hints
 
 import pandas as pd
 
-from whyfail.application.agent_checks import GROUPS, Checks, Clue
+from whyfail.application.agent_checks import GROUPS, MAX_ROWS, Checks, Clue
 from whyfail.application.agent_questions import (
     AgentKind,
     Question,
@@ -47,6 +50,7 @@ COLUMNS = (
     Measure.WICKETS,
 )
 _WORST = set(COLUMNS)  # `worst_matches` shows all of them
+_MOST_RULES = MAX_ROWS - len(COLUMNS)  # a longer table would be cut off
 
 
 class OwnAgent(StrEnum):
@@ -63,12 +67,32 @@ class OwnMeasure(str):
         return str(self)
 
 
+def rules_to_show(counts: pd.DataFrame, period: pd.Series) -> pd.DataFrame:
+    """The rules that say something about this case, the largest difference between A and B first.
+
+    `counts` has one column for each rule, and `period` is A or B for each match.
+    """
+    broken = counts.loc[:, counts.gt(0).any()]
+    broken = broken.loc[:, ~broken.T.duplicated()]
+    by_period = broken.groupby(period.loc[broken.index])
+    size = by_period.mean().diff().iloc[-1].abs() / broken.std()
+    return broken[size.sort_values(ascending=False, kind="stable").index[:_MOST_RULES]]
+
+
 class OwnChecks(Checks):
-    """The old checks, but they show the rules of the LLM in the place of our measures."""
+    """The old checks, but they show the rules of the LLM in the place of our measures.
+
+    `left_out`: so many more rules are not in `broken`, because of `rules_to_show`.
+    """
 
     def __init__(
-        self, case: Case, broken: pd.DataFrame, measures: Sequence[Measure | OwnMeasure] = ()
+        self,
+        case: Case,
+        broken: pd.DataFrame,
+        measures: Sequence[Measure | OwnMeasure] = (),
+        left_out: int = 0,
     ) -> None:
+        self._left_out = left_out
         self._broken = broken.rename(columns=OwnMeasure)
         self._rules = tuple(OwnMeasure(name) for name in broken)
         super().__init__(case, tuple(measures) or (*COLUMNS, *self._rules))
@@ -90,7 +114,10 @@ class OwnChecks(Checks):
         text = super()._compare_periods(measure)
         if measure or len(self.measures) < len(COLUMNS) + len(self._rules):
             return text
-        return text.replace("The measures that are still right", "All measures", 1)
+        text = text.replace("The measures that are still right", "All measures", 1)
+        if not self._left_out:
+            return text
+        return f"{text}\n({self._left_out} more checks say nothing new, so they are not shown)"
 
 
 @dataclass(frozen=True)
@@ -130,15 +157,15 @@ class OwnCheckSteps(AgentSteps):
         """Run all rules on this case. A rule that does not work here is left out, and logged."""
         innings = case.innings.drop(columns=NOT_FOR_RULES)
         counts = self._runner.count(self._rules, innings, case.balls)
-        checks = OwnChecks(case, counts.table)
+        shown = rules_to_show(counts.table, case.innings.set_index("match")["period"])
+        checks = OwnChecks(case, shown, left_out=counts.table.shape[1] - shown.shape[1])
         problems = tuple(
             CallRecord(name, {}, f"This rule does not work here: {error}", None, "program")
             for name, error in counts.errors.items()
         )
         alert = self._alert(case, label)
         run = AgentRun(case.case_id, label, OwnAgent.SPLIT, self._chat.name, alert, problems)
-        names = (*COLUMNS, *(OwnMeasure(rule.name) for rule in self._rules))
-        questions = own_questions(checks.clues(), names)
+        questions = own_questions(checks.clues(), checks.measures)
         return _skip_data_question(AgentState(run, checks, questions))
 
     def _submit(self, call: FunctionCall, state: AgentState) -> tuple[AgentState, str]:
