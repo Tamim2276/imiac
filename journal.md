@@ -230,6 +230,7 @@ IEEE asks authors to report AI-generated text, figures, images and code in the a
 | 28 Dec | Wrote the code and tests for the results (tables, intervals, figure), and suggested the comparisons in `configs/results.yaml` | Yes: code, tables and figure |
 | 27 Dec | Wrote the Day 8 code and tests (freeze, score of the chosen fix), read the practice runs, wrote the questions for the predictions. The author chose the predictions | Yes: code and tables |
 | 30 Dec | Wrote the guide for the writer of the paper, checked the references, drew the figure with the steps of the new agent | Yes: figure and references. The text of the guide must not be copied |
+| 1 Jan | Wrote the plan, settings, code and tests for the later runs of the second test, the DVC step for their tables, and the plan of stage 2 | Yes, if these results go into the paper |
 | 27 Dec | Wrote the Day 7 code and tests, the quiz questions and the answer key, the rule for the famous and quiet seasons, and the three facts | Yes: code, quiz, labels and tables |
 
 ---
@@ -245,6 +246,28 @@ IEEE asks authors to report AI-generated text, figures, images and code in the a
 - The logs have their own folders: `results/runs/new_leagues_later` and `results/runs/outside/new_leagues`.
 - **Windows crashed** at about 02:22 (blue screen 0x3B, cause not known). No finished run was lost: 375 of 492 were saved, without broken lines. The run of the local LLM with smolagents was started again at 02:33, and it skips the finished runs.
 - **Problem and fix:** after the restart, the freeze check stopped the run, because Ollama listed the same four model settings in a new order. Ollama version, model files and values are the same. `application/freeze.py` now compares names and values without the order. A changed value still stops the run (new test in `tests/unit/test_freeze.py`). The saved frozen setups were not changed.
+- **All 492 runs are finished** (Qwen ended at 10:41). None failed for a technical reason in the end: one Gemini run was repeated, because the closed box did not start at 01:20. smolagents gave no final answer in 6 of 123 runs on Gemini and in 53 of 123 on Qwen. They count as not right.
+
+Right causes of 41 (hidden / famous wrong / quiet wrong season). Source: `results/tables/outside/new_leagues/right_answers.csv`, from `uv run dvc repro make-later-results`.
+
+| | Gemini | Qwen |
+|---|---|---|
+| smolagents | 20 / 24 / 20 | 10 / 10 / 16 |
+| One prompt | 36 / 36 / 38 | 17 / 14 / 14 |
+| Free agent | 33 / 29 / 26 | 15 / 13 / 16 |
+| Guided agent | 40 / 38 / 38 | 36 / 34 / 34 |
+
+Guided agent against the others, all three seasons together, in percentage points with the 95% interval (`comparisons.csv` in the same folder):
+
+| | Gemini | Qwen |
+|---|---|---|
+| Against one prompt | 4.9 (-4.8 to 16.7), **not clear** | 48.0 (21.2 to 65.4) |
+| Against smolagents | 42.3 (26.9 to 56.7) | 55.3 (41.4 to 66.0) |
+
+- **All 8 written expectations agree** (`predictions.csv`). But for "above 0" against one prompt on Gemini, only the middle value is above 0. The interval includes 0.
+- **Against our hopes:** on Gemini, one prompt is clearly better than the free agent here (the free agent is 17.9 points lower, -25.4 to -10.4). On Qwen they are about the same (-0.8, -8.3 to 6.3).
+- **Weak point of the guided agent on Qwen:** it finds only 5, 3 and 3 of the 8 real changes (hidden, famous, quiet). One prompt finds 8 of 8, but it finds only 9, 6 and 6 of the 33 data faults (guided agent: 31 each time).
+- A wrong season has no clear effect on one prompt or on smolagents here. All four intervals include 0.
 
 ### 30 December 2026, Day 10 (100% done)
 

@@ -1,0 +1,9 @@
+comparison,llm,pairs,change,low,high,clear,prediction,agrees
+Second test: the split agent against one prompt,gemini-3.8-live,123,4.9,-4.8,16.7,False,above 0,True
+Second test: the split agent against one prompt,qwen3.5:9b,123,48.0,21.2,65.4,True,above 0,True
+Second test: the split agent against the ready-made one,gemini-3.8-live,123,42.3,26.9,56.7,True,at least 10,True
+Second test: the split agent against the ready-made one,qwen3.5:9b,123,55.3,41.4,66.0,True,at least 10,True
+"Second test: one prompt, a wrong season against a hidden one",gemini-3.8-live,82,2.4,-2.7,8.7,False,above -10,True
+"Second test: one prompt, a wrong season against a hidden one",qwen3.5:9b,82,-7.3,-26.0,11.6,False,above -10,True
+"Second test: the ready-made agent, a wrong season against a hidden one",gemini-3.8-live,82,4.9,-4.8,15.6,False,above -10,True
+"Second test: the ready-made agent, a wrong season against a hidden one",qwen3.5:9b,82,7.3,-11.6,26.7,False,above -10,True

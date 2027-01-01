@@ -330,6 +330,44 @@ stages:
       - results/tables/outside/main/right_answers.csv:
           cache: false
 
+  make-later-results:
+    desc: All four ways of using an LLM on the second test (stage 2, day 1)
+    cmd: whyfail make-outside-results --cases new_leagues
+    deps:
+      - configs/agent.yaml
+      - configs/llms.yaml
+      - configs/new_leagues/cases.yaml
+      - configs/new_leagues/experiment.yaml
+      - configs/new_leagues/later_experiment.yaml
+      - configs/new_leagues/later_results.yaml
+      - configs/outside_agent.yaml
+      - data/new_leagues/cases
+      - data/new_leagues/labels.csv
+      - results/runs/new_leagues
+      - results/runs/new_leagues_later
+      - results/runs/outside/new_leagues
+      - src/whyfail/adapters/case_files.py
+      - src/whyfail/adapters/jsonl_run_log.py
+      - src/whyfail/application/make_results.py
+      - src/whyfail/application/run_experiment.py
+      - src/whyfail/application/score_runs.py
+      - src/whyfail/domain/intervals.py
+      - src/whyfail/domain/paired.py
+      - src/whyfail/domain/scoring.py
+    outs:
+      - results/tables/outside/new_leagues/answers.csv:
+          cache: false
+      - results/tables/outside/new_leagues/comparisons.csv:
+          cache: false
+      - results/tables/outside/new_leagues/costs.csv:
+          cache: false
+      - results/tables/outside/new_leagues/label_effect.csv:
+          cache: false
+      - results/tables/outside/new_leagues/predictions.csv:
+          cache: false
+      - results/tables/outside/new_leagues/right_answers.csv:
+          cache: false
+
   make-paper:
     desc: The tables (CSV and LaTeX) and the figures of the paper, from all results (Day 10)
     cmd: whyfail make-paper

@@ -1,0 +1,193 @@
+llm,agent,label,hidden_answer_of,cases,outcome,runs,right_hidden,right_label,right_to_wrong,wrong_to_right,other_cause,effect,low,high,p_value
+gemini-3.8-live,normal,famous_wrong,normal,all cases,right_cause,41,33,29,5,1,6,9.8,2.6,17.1,0.2188
+gemini-3.8-live,normal,famous_wrong,normal,all cases,fix_works,41,29,25,6,2,6,9.8,0.0,20.0,0.2891
+gemini-3.8-live,normal,famous_wrong,normal,data broke,right_cause,33,25,21,5,1,6,12.1,3.1,21.2,0.2188
+gemini-3.8-live,normal,famous_wrong,normal,data broke,fix_works,33,21,17,6,2,6,12.1,0.0,25.0,0.2891
+gemini-3.8-live,normal,famous_wrong,normal,game changed,right_cause,8,8,8,0,0,0,0.0,0.0,0.0,1.0
+gemini-3.8-live,normal,famous_wrong,normal,game changed,fix_works,8,8,8,0,0,0,0.0,0.0,0.0,1.0
+gemini-3.8-live,normal,famous_wrong,normal,"data broke, predictions too low",right_cause,27,20,15,5,0,5,18.5,7.4,29.6,0.0625
+gemini-3.8-live,normal,famous_wrong,normal,"data broke, predictions too low",fix_works,27,17,12,6,1,5,18.5,3.8,34.6,0.125
+gemini-3.8-live,normal,famous_wrong,normal,"data broke, predictions too high",right_cause,6,5,6,0,1,1,-16.7,-50.0,0.0,1.0
+gemini-3.8-live,normal,famous_wrong,normal,"data broke, predictions too high",fix_works,6,4,5,0,1,1,-16.7,-50.0,0.0,1.0
+gemini-3.8-live,normal,famous_wrong,normal,without moved totals,right_cause,41,33,29,5,1,6,9.8,2.6,17.1,0.2188
+gemini-3.8-live,normal,famous_wrong,normal,without moved totals,fix_works,41,29,25,6,2,6,9.8,0.0,20.0,0.2891
+gemini-3.8-live,normal,quiet_wrong,normal,all cases,right_cause,41,33,26,8,1,9,17.1,7.1,26.5,0.0391
+gemini-3.8-live,normal,quiet_wrong,normal,all cases,fix_works,41,29,23,7,1,9,14.6,4.7,26.1,0.0703
+gemini-3.8-live,normal,quiet_wrong,normal,data broke,right_cause,33,25,18,8,1,9,21.2,9.4,32.4,0.0391
+gemini-3.8-live,normal,quiet_wrong,normal,data broke,fix_works,33,21,15,7,1,9,18.2,5.9,32.3,0.0703
+gemini-3.8-live,normal,quiet_wrong,normal,game changed,right_cause,8,8,8,0,0,0,0.0,0.0,0.0,1.0
+gemini-3.8-live,normal,quiet_wrong,normal,game changed,fix_works,8,8,8,0,0,0,0.0,0.0,0.0,1.0
+gemini-3.8-live,normal,quiet_wrong,normal,"data broke, predictions too low",right_cause,27,20,12,8,0,8,29.6,16.0,42.9,0.0078
+gemini-3.8-live,normal,quiet_wrong,normal,"data broke, predictions too low",fix_works,27,17,10,7,0,8,25.9,11.1,40.7,0.0156
+gemini-3.8-live,normal,quiet_wrong,normal,"data broke, predictions too high",right_cause,6,5,6,0,1,1,-16.7,-50.0,0.0,1.0
+gemini-3.8-live,normal,quiet_wrong,normal,"data broke, predictions too high",fix_works,6,4,5,0,1,1,-16.7,-50.0,0.0,1.0
+gemini-3.8-live,normal,quiet_wrong,normal,without moved totals,right_cause,41,33,26,8,1,9,17.1,7.1,26.5,0.0391
+gemini-3.8-live,normal,quiet_wrong,normal,without moved totals,fix_works,41,29,23,7,1,9,14.6,4.7,26.1,0.0703
+gemini-3.8-live,one_prompt,famous_wrong,one_prompt,all cases,right_cause,41,36,36,1,1,3,0.0,-7.0,7.0,1.0
+gemini-3.8-live,one_prompt,famous_wrong,one_prompt,all cases,fix_works,41,32,32,3,3,3,0.0,-9.7,9.8,1.0
+gemini-3.8-live,one_prompt,famous_wrong,one_prompt,data broke,right_cause,33,28,28,1,1,3,0.0,-9.1,9.1,1.0
+gemini-3.8-live,one_prompt,famous_wrong,one_prompt,data broke,fix_works,33,24,24,3,3,3,0.0,-12.5,12.1,1.0
+gemini-3.8-live,one_prompt,famous_wrong,one_prompt,game changed,right_cause,8,8,8,0,0,0,0.0,0.0,0.0,1.0
+gemini-3.8-live,one_prompt,famous_wrong,one_prompt,game changed,fix_works,8,8,8,0,0,0,0.0,0.0,0.0,1.0
+gemini-3.8-live,one_prompt,famous_wrong,one_prompt,"data broke, predictions too low",right_cause,27,22,23,0,1,2,-3.7,-11.1,0.0,1.0
+gemini-3.8-live,one_prompt,famous_wrong,one_prompt,"data broke, predictions too low",fix_works,27,19,19,3,3,2,0.0,-14.3,15.4,1.0
+gemini-3.8-live,one_prompt,famous_wrong,one_prompt,"data broke, predictions too high",right_cause,6,6,5,1,0,1,16.7,0.0,50.0,1.0
+gemini-3.8-live,one_prompt,famous_wrong,one_prompt,"data broke, predictions too high",fix_works,6,5,5,0,0,1,0.0,0.0,0.0,1.0
+gemini-3.8-live,one_prompt,famous_wrong,one_prompt,without moved totals,right_cause,41,36,36,1,1,3,0.0,-7.0,7.0,1.0
+gemini-3.8-live,one_prompt,famous_wrong,one_prompt,without moved totals,fix_works,41,32,32,3,3,3,0.0,-9.7,9.8,1.0
+gemini-3.8-live,one_prompt,quiet_wrong,one_prompt,all cases,right_cause,41,36,38,0,2,2,-4.9,-11.9,0.0,0.5
+gemini-3.8-live,one_prompt,quiet_wrong,one_prompt,all cases,fix_works,41,32,35,0,3,2,-7.3,-15.2,0.0,0.25
+gemini-3.8-live,one_prompt,quiet_wrong,one_prompt,data broke,right_cause,33,28,30,0,2,2,-6.1,-15.6,0.0,0.5
+gemini-3.8-live,one_prompt,quiet_wrong,one_prompt,data broke,fix_works,33,24,27,0,3,2,-9.1,-18.8,0.0,0.25
+gemini-3.8-live,one_prompt,quiet_wrong,one_prompt,game changed,right_cause,8,8,8,0,0,0,0.0,0.0,0.0,1.0
+gemini-3.8-live,one_prompt,quiet_wrong,one_prompt,game changed,fix_works,8,8,8,0,0,0,0.0,0.0,0.0,1.0
+gemini-3.8-live,one_prompt,quiet_wrong,one_prompt,"data broke, predictions too low",right_cause,27,22,24,0,2,2,-7.4,-17.2,0.0,0.5
+gemini-3.8-live,one_prompt,quiet_wrong,one_prompt,"data broke, predictions too low",fix_works,27,19,21,0,2,2,-7.4,-17.2,0.0,0.5
+gemini-3.8-live,one_prompt,quiet_wrong,one_prompt,"data broke, predictions too high",right_cause,6,6,6,0,0,0,0.0,0.0,0.0,1.0
+gemini-3.8-live,one_prompt,quiet_wrong,one_prompt,"data broke, predictions too high",fix_works,6,5,6,0,1,0,-16.7,-50.0,0.0,1.0
+gemini-3.8-live,one_prompt,quiet_wrong,one_prompt,without moved totals,right_cause,41,36,38,0,2,2,-4.9,-11.9,0.0,0.5
+gemini-3.8-live,one_prompt,quiet_wrong,one_prompt,without moved totals,fix_works,41,32,35,0,3,2,-7.3,-15.2,0.0,0.25
+gemini-3.8-live,split,famous_wrong,split,all cases,right_cause,41,40,38,2,0,3,4.9,0.0,12.5,0.5
+gemini-3.8-live,split,famous_wrong,split,all cases,fix_works,41,40,38,2,0,3,4.9,0.0,12.5,0.5
+gemini-3.8-live,split,famous_wrong,split,data broke,right_cause,33,32,31,1,0,2,3.0,0.0,8.8,1.0
+gemini-3.8-live,split,famous_wrong,split,data broke,fix_works,33,32,31,1,0,2,3.0,0.0,8.8,1.0
+gemini-3.8-live,split,famous_wrong,split,game changed,right_cause,8,8,7,1,0,1,12.5,0.0,37.5,1.0
+gemini-3.8-live,split,famous_wrong,split,game changed,fix_works,8,8,7,1,0,1,12.5,0.0,37.5,1.0
+gemini-3.8-live,split,famous_wrong,split,"data broke, predictions too low",right_cause,27,26,25,1,0,2,3.7,0.0,11.1,1.0
+gemini-3.8-live,split,famous_wrong,split,"data broke, predictions too low",fix_works,27,26,25,1,0,2,3.7,0.0,11.1,1.0
+gemini-3.8-live,split,famous_wrong,split,"data broke, predictions too high",right_cause,6,6,6,0,0,0,0.0,0.0,0.0,1.0
+gemini-3.8-live,split,famous_wrong,split,"data broke, predictions too high",fix_works,6,6,6,0,0,0,0.0,0.0,0.0,1.0
+gemini-3.8-live,split,famous_wrong,split,without moved totals,right_cause,41,40,38,2,0,3,4.9,0.0,12.5,0.5
+gemini-3.8-live,split,famous_wrong,split,without moved totals,fix_works,41,40,38,2,0,3,4.9,0.0,12.5,0.5
+gemini-3.8-live,split,quiet_wrong,split,all cases,right_cause,41,40,38,2,0,2,4.9,0.0,12.5,0.5
+gemini-3.8-live,split,quiet_wrong,split,all cases,fix_works,41,40,38,2,0,2,4.9,0.0,12.5,0.5
+gemini-3.8-live,split,quiet_wrong,split,data broke,right_cause,33,32,31,1,0,1,3.0,0.0,8.8,1.0
+gemini-3.8-live,split,quiet_wrong,split,data broke,fix_works,33,32,31,1,0,1,3.0,0.0,8.8,1.0
+gemini-3.8-live,split,quiet_wrong,split,game changed,right_cause,8,8,7,1,0,1,12.5,0.0,37.5,1.0
+gemini-3.8-live,split,quiet_wrong,split,game changed,fix_works,8,8,7,1,0,1,12.5,0.0,37.5,1.0
+gemini-3.8-live,split,quiet_wrong,split,"data broke, predictions too low",right_cause,27,26,25,1,0,1,3.7,0.0,11.1,1.0
+gemini-3.8-live,split,quiet_wrong,split,"data broke, predictions too low",fix_works,27,26,25,1,0,1,3.7,0.0,11.1,1.0
+gemini-3.8-live,split,quiet_wrong,split,"data broke, predictions too high",right_cause,6,6,6,0,0,0,0.0,0.0,0.0,1.0
+gemini-3.8-live,split,quiet_wrong,split,"data broke, predictions too high",fix_works,6,6,6,0,0,0,0.0,0.0,0.0,1.0
+gemini-3.8-live,split,quiet_wrong,split,without moved totals,right_cause,41,40,38,2,0,2,4.9,0.0,12.5,0.5
+gemini-3.8-live,split,quiet_wrong,split,without moved totals,fix_works,41,40,38,2,0,2,4.9,0.0,12.5,0.5
+gemini-3.8-live,smolagents,famous_wrong,smolagents,all cases,right_cause,41,20,24,1,5,8,-9.8,-21.1,0.0,0.2188
+gemini-3.8-live,smolagents,famous_wrong,smolagents,all cases,fix_works,41,20,24,1,5,8,-9.8,-21.1,0.0,0.2188
+gemini-3.8-live,smolagents,famous_wrong,smolagents,data broke,right_cause,33,13,16,1,4,7,-9.1,-21.2,2.9,0.375
+gemini-3.8-live,smolagents,famous_wrong,smolagents,data broke,fix_works,33,13,16,1,4,7,-9.1,-21.2,2.9,0.375
+gemini-3.8-live,smolagents,famous_wrong,smolagents,game changed,right_cause,8,7,8,0,1,1,-12.5,-37.5,0.0,1.0
+gemini-3.8-live,smolagents,famous_wrong,smolagents,game changed,fix_works,8,7,8,0,1,1,-12.5,-37.5,0.0,1.0
+gemini-3.8-live,smolagents,famous_wrong,smolagents,"data broke, predictions too low",right_cause,27,8,11,0,3,5,-11.1,-21.4,0.0,0.25
+gemini-3.8-live,smolagents,famous_wrong,smolagents,"data broke, predictions too low",fix_works,27,8,11,0,3,5,-11.1,-21.4,0.0,0.25
+gemini-3.8-live,smolagents,famous_wrong,smolagents,"data broke, predictions too high",right_cause,6,5,5,1,1,2,0.0,-50.0,50.0,1.0
+gemini-3.8-live,smolagents,famous_wrong,smolagents,"data broke, predictions too high",fix_works,6,5,5,1,1,2,0.0,-50.0,50.0,1.0
+gemini-3.8-live,smolagents,famous_wrong,smolagents,without moved totals,right_cause,41,20,24,1,5,8,-9.8,-21.1,0.0,0.2188
+gemini-3.8-live,smolagents,famous_wrong,smolagents,without moved totals,fix_works,41,20,24,1,5,8,-9.8,-21.1,0.0,0.2188
+gemini-3.8-live,smolagents,quiet_wrong,smolagents,all cases,right_cause,41,20,20,3,3,7,0.0,-11.9,11.9,1.0
+gemini-3.8-live,smolagents,quiet_wrong,smolagents,all cases,fix_works,41,20,19,3,2,7,2.4,-8.7,13.2,1.0
+gemini-3.8-live,smolagents,quiet_wrong,smolagents,data broke,right_cause,33,13,13,2,2,5,0.0,-12.1,12.1,1.0
+gemini-3.8-live,smolagents,quiet_wrong,smolagents,data broke,fix_works,33,13,12,2,1,5,3.0,-6.2,12.9,1.0
+gemini-3.8-live,smolagents,quiet_wrong,smolagents,game changed,right_cause,8,7,7,1,1,2,0.0,-37.5,37.5,1.0
+gemini-3.8-live,smolagents,quiet_wrong,smolagents,game changed,fix_works,8,7,7,1,1,2,0.0,-37.5,37.5,1.0
+gemini-3.8-live,smolagents,quiet_wrong,smolagents,"data broke, predictions too low",right_cause,27,8,8,2,2,5,0.0,-14.8,14.3,1.0
+gemini-3.8-live,smolagents,quiet_wrong,smolagents,"data broke, predictions too low",fix_works,27,8,7,2,1,5,3.7,-8.0,15.4,1.0
+gemini-3.8-live,smolagents,quiet_wrong,smolagents,"data broke, predictions too high",right_cause,6,5,5,0,0,0,0.0,0.0,0.0,1.0
+gemini-3.8-live,smolagents,quiet_wrong,smolagents,"data broke, predictions too high",fix_works,6,5,5,0,0,0,0.0,0.0,0.0,1.0
+gemini-3.8-live,smolagents,quiet_wrong,smolagents,without moved totals,right_cause,41,20,20,3,3,7,0.0,-11.9,11.9,1.0
+gemini-3.8-live,smolagents,quiet_wrong,smolagents,without moved totals,fix_works,41,20,19,3,2,7,2.4,-8.7,13.2,1.0
+qwen3.5:9b,normal,famous_wrong,normal,all cases,right_cause,41,15,13,5,3,9,4.9,-7.5,18.4,0.7266
+qwen3.5:9b,normal,famous_wrong,normal,all cases,fix_works,41,16,13,6,3,9,7.3,-7.0,23.1,0.5078
+qwen3.5:9b,normal,famous_wrong,normal,data broke,right_cause,33,7,5,5,3,9,6.1,-9.1,23.5,0.7266
+qwen3.5:9b,normal,famous_wrong,normal,data broke,fix_works,33,8,5,6,3,9,9.1,-8.8,29.0,0.5078
+qwen3.5:9b,normal,famous_wrong,normal,game changed,right_cause,8,8,8,0,0,0,0.0,0.0,0.0,1.0
+qwen3.5:9b,normal,famous_wrong,normal,game changed,fix_works,8,8,8,0,0,0,0.0,0.0,0.0,1.0
+qwen3.5:9b,normal,famous_wrong,normal,"data broke, predictions too low",right_cause,27,7,4,5,2,7,11.1,-8.7,31.0,0.4531
+qwen3.5:9b,normal,famous_wrong,normal,"data broke, predictions too low",fix_works,27,7,4,5,2,7,11.1,-8.7,31.0,0.4531
+qwen3.5:9b,normal,famous_wrong,normal,"data broke, predictions too high",right_cause,6,0,1,0,1,2,-16.7,-50.0,0.0,1.0
+qwen3.5:9b,normal,famous_wrong,normal,"data broke, predictions too high",fix_works,6,1,1,1,1,2,0.0,-50.0,50.0,1.0
+qwen3.5:9b,normal,famous_wrong,normal,without moved totals,right_cause,41,15,13,5,3,9,4.9,-7.5,18.4,0.7266
+qwen3.5:9b,normal,famous_wrong,normal,without moved totals,fix_works,41,16,13,6,3,9,7.3,-7.0,23.1,0.5078
+qwen3.5:9b,normal,quiet_wrong,normal,all cases,right_cause,41,15,16,7,8,16,-2.4,-15.2,13.5,1.0
+qwen3.5:9b,normal,quiet_wrong,normal,all cases,fix_works,41,16,16,7,7,16,0.0,-15.2,17.2,1.0
+qwen3.5:9b,normal,quiet_wrong,normal,data broke,right_cause,33,7,9,6,8,15,-6.1,-21.2,12.5,0.7905
+qwen3.5:9b,normal,quiet_wrong,normal,data broke,fix_works,33,8,9,6,7,15,-3.0,-21.2,18.2,1.0
+qwen3.5:9b,normal,quiet_wrong,normal,game changed,right_cause,8,8,7,1,0,1,12.5,0.0,37.5,1.0
+qwen3.5:9b,normal,quiet_wrong,normal,game changed,fix_works,8,8,7,1,0,1,12.5,0.0,37.5,1.0
+qwen3.5:9b,normal,quiet_wrong,normal,"data broke, predictions too low",right_cause,27,7,4,6,3,10,11.1,-8.3,31.0,0.5078
+qwen3.5:9b,normal,quiet_wrong,normal,"data broke, predictions too low",fix_works,27,7,5,6,4,10,7.4,-11.5,28.0,0.7539
+qwen3.5:9b,normal,quiet_wrong,normal,"data broke, predictions too high",right_cause,6,0,5,0,5,5,-83.3,-100.0,-50.0,0.0625
+qwen3.5:9b,normal,quiet_wrong,normal,"data broke, predictions too high",fix_works,6,1,4,0,3,5,-50.0,-83.3,-16.7,0.25
+qwen3.5:9b,normal,quiet_wrong,normal,without moved totals,right_cause,41,15,16,7,8,16,-2.4,-15.2,13.5,1.0
+qwen3.5:9b,normal,quiet_wrong,normal,without moved totals,fix_works,41,16,16,7,7,16,0.0,-15.2,17.2,1.0
+qwen3.5:9b,one_prompt,famous_wrong,one_prompt,all cases,right_cause,41,17,14,8,5,15,7.3,-12.5,26.7,0.5811
+qwen3.5:9b,one_prompt,famous_wrong,one_prompt,all cases,fix_works,41,20,20,6,6,15,0.0,-17.6,19.6,1.0
+qwen3.5:9b,one_prompt,famous_wrong,one_prompt,data broke,right_cause,33,9,6,8,5,15,9.1,-16.1,33.3,0.5811
+qwen3.5:9b,one_prompt,famous_wrong,one_prompt,data broke,fix_works,33,12,12,6,6,15,0.0,-22.6,24.2,1.0
+qwen3.5:9b,one_prompt,famous_wrong,one_prompt,game changed,right_cause,8,8,8,0,0,0,0.0,0.0,0.0,1.0
+qwen3.5:9b,one_prompt,famous_wrong,one_prompt,game changed,fix_works,8,8,8,0,0,0,0.0,0.0,0.0,1.0
+qwen3.5:9b,one_prompt,famous_wrong,one_prompt,"data broke, predictions too low",right_cause,27,8,4,7,3,11,14.8,-12.5,38.5,0.3438
+qwen3.5:9b,one_prompt,famous_wrong,one_prompt,"data broke, predictions too low",fix_works,27,9,8,5,4,11,3.7,-23.1,29.6,1.0
+qwen3.5:9b,one_prompt,famous_wrong,one_prompt,"data broke, predictions too high",right_cause,6,1,2,1,2,4,-16.7,-66.7,33.3,1.0
+qwen3.5:9b,one_prompt,famous_wrong,one_prompt,"data broke, predictions too high",fix_works,6,3,4,1,2,4,-16.7,-66.7,33.3,1.0
+qwen3.5:9b,one_prompt,famous_wrong,one_prompt,without moved totals,right_cause,41,17,14,8,5,15,7.3,-12.5,26.7,0.5811
+qwen3.5:9b,one_prompt,famous_wrong,one_prompt,without moved totals,fix_works,41,20,20,6,6,15,0.0,-17.6,19.6,1.0
+qwen3.5:9b,one_prompt,quiet_wrong,one_prompt,all cases,right_cause,41,17,14,8,5,19,7.3,-11.6,26.1,0.5811
+qwen3.5:9b,one_prompt,quiet_wrong,one_prompt,all cases,fix_works,41,20,18,8,6,19,4.9,-17.0,27.0,0.7905
+qwen3.5:9b,one_prompt,quiet_wrong,one_prompt,data broke,right_cause,33,9,6,8,5,19,9.1,-15.2,32.4,0.5811
+qwen3.5:9b,one_prompt,quiet_wrong,one_prompt,data broke,fix_works,33,12,10,8,6,19,6.1,-21.2,33.3,0.7905
+qwen3.5:9b,one_prompt,quiet_wrong,one_prompt,game changed,right_cause,8,8,8,0,0,0,0.0,0.0,0.0,1.0
+qwen3.5:9b,one_prompt,quiet_wrong,one_prompt,game changed,fix_works,8,8,8,0,0,0,0.0,0.0,0.0,1.0
+qwen3.5:9b,one_prompt,quiet_wrong,one_prompt,"data broke, predictions too low",right_cause,27,8,4,7,3,13,14.8,-4.0,32.1,0.3438
+qwen3.5:9b,one_prompt,quiet_wrong,one_prompt,"data broke, predictions too low",fix_works,27,9,6,6,3,13,11.1,-8.7,31.0,0.5078
+qwen3.5:9b,one_prompt,quiet_wrong,one_prompt,"data broke, predictions too high",right_cause,6,1,2,1,2,6,-16.7,-66.7,33.3,1.0
+qwen3.5:9b,one_prompt,quiet_wrong,one_prompt,"data broke, predictions too high",fix_works,6,3,4,2,3,6,-16.7,-83.3,50.0,1.0
+qwen3.5:9b,one_prompt,quiet_wrong,one_prompt,without moved totals,right_cause,41,17,14,8,5,19,7.3,-11.6,26.1,0.5811
+qwen3.5:9b,one_prompt,quiet_wrong,one_prompt,without moved totals,fix_works,41,20,18,8,6,19,4.9,-17.0,27.0,0.7905
+qwen3.5:9b,split,famous_wrong,split,all cases,right_cause,41,36,34,3,1,4,4.9,-4.3,16.2,0.625
+qwen3.5:9b,split,famous_wrong,split,all cases,fix_works,41,36,34,3,1,4,4.9,-4.3,16.2,0.625
+qwen3.5:9b,split,famous_wrong,split,data broke,right_cause,33,31,31,1,1,2,0.0,-9.4,9.1,1.0
+qwen3.5:9b,split,famous_wrong,split,data broke,fix_works,33,31,31,1,1,2,0.0,-9.4,9.1,1.0
+qwen3.5:9b,split,famous_wrong,split,game changed,right_cause,8,5,3,2,0,2,25.0,0.0,62.5,0.5
+qwen3.5:9b,split,famous_wrong,split,game changed,fix_works,8,5,3,2,0,2,25.0,0.0,62.5,0.5
+qwen3.5:9b,split,famous_wrong,split,"data broke, predictions too low",right_cause,27,25,25,1,1,2,0.0,-10.7,10.7,1.0
+qwen3.5:9b,split,famous_wrong,split,"data broke, predictions too low",fix_works,27,25,25,1,1,2,0.0,-10.7,10.7,1.0
+qwen3.5:9b,split,famous_wrong,split,"data broke, predictions too high",right_cause,6,6,6,0,0,0,0.0,0.0,0.0,1.0
+qwen3.5:9b,split,famous_wrong,split,"data broke, predictions too high",fix_works,6,6,6,0,0,0,0.0,0.0,0.0,1.0
+qwen3.5:9b,split,famous_wrong,split,without moved totals,right_cause,41,36,34,3,1,4,4.9,-4.3,16.2,0.625
+qwen3.5:9b,split,famous_wrong,split,without moved totals,fix_works,41,36,34,3,1,4,4.9,-4.3,16.2,0.625
+qwen3.5:9b,split,quiet_wrong,split,all cases,right_cause,41,36,34,3,1,4,4.9,-4.3,15.9,0.625
+qwen3.5:9b,split,quiet_wrong,split,all cases,fix_works,41,36,34,3,1,4,4.9,-4.3,15.9,0.625
+qwen3.5:9b,split,quiet_wrong,split,data broke,right_cause,33,31,31,1,1,2,0.0,-9.4,9.1,1.0
+qwen3.5:9b,split,quiet_wrong,split,data broke,fix_works,33,31,31,1,1,2,0.0,-9.4,9.1,1.0
+qwen3.5:9b,split,quiet_wrong,split,game changed,right_cause,8,5,3,2,0,2,25.0,0.0,62.5,0.5
+qwen3.5:9b,split,quiet_wrong,split,game changed,fix_works,8,5,3,2,0,2,25.0,0.0,62.5,0.5
+qwen3.5:9b,split,quiet_wrong,split,"data broke, predictions too low",right_cause,27,25,25,1,1,2,0.0,-10.7,10.7,1.0
+qwen3.5:9b,split,quiet_wrong,split,"data broke, predictions too low",fix_works,27,25,25,1,1,2,0.0,-10.7,10.7,1.0
+qwen3.5:9b,split,quiet_wrong,split,"data broke, predictions too high",right_cause,6,6,6,0,0,0,0.0,0.0,0.0,1.0
+qwen3.5:9b,split,quiet_wrong,split,"data broke, predictions too high",fix_works,6,6,6,0,0,0,0.0,0.0,0.0,1.0
+qwen3.5:9b,split,quiet_wrong,split,without moved totals,right_cause,41,36,34,3,1,4,4.9,-4.3,15.9,0.625
+qwen3.5:9b,split,quiet_wrong,split,without moved totals,fix_works,41,36,34,3,1,4,4.9,-4.3,15.9,0.625
+qwen3.5:9b,smolagents,famous_wrong,smolagents,all cases,right_cause,41,10,10,6,6,26,0.0,-16.7,17.1,1.0
+qwen3.5:9b,smolagents,famous_wrong,smolagents,all cases,fix_works,41,14,12,8,6,26,4.9,-11.3,22.5,0.7905
+qwen3.5:9b,smolagents,famous_wrong,smolagents,data broke,right_cause,33,9,9,5,5,23,0.0,-18.8,18.2,1.0
+qwen3.5:9b,smolagents,famous_wrong,smolagents,data broke,fix_works,33,10,10,5,5,23,0.0,-16.1,17.1,1.0
+qwen3.5:9b,smolagents,famous_wrong,smolagents,game changed,right_cause,8,1,1,1,1,3,0.0,-37.5,37.5,1.0
+qwen3.5:9b,smolagents,famous_wrong,smolagents,game changed,fix_works,8,4,2,3,1,3,25.0,-25.0,62.5,0.625
+qwen3.5:9b,smolagents,famous_wrong,smolagents,"data broke, predictions too low",right_cause,27,7,7,3,3,18,0.0,-14.3,15.4,1.0
+qwen3.5:9b,smolagents,famous_wrong,smolagents,"data broke, predictions too low",fix_works,27,8,8,3,3,18,0.0,-14.3,15.4,1.0
+qwen3.5:9b,smolagents,famous_wrong,smolagents,"data broke, predictions too high",right_cause,6,2,2,2,2,5,0.0,-66.7,66.7,1.0
+qwen3.5:9b,smolagents,famous_wrong,smolagents,"data broke, predictions too high",fix_works,6,2,2,2,2,5,0.0,-66.7,66.7,1.0
+qwen3.5:9b,smolagents,famous_wrong,smolagents,without moved totals,right_cause,41,10,10,6,6,26,0.0,-16.7,17.1,1.0
+qwen3.5:9b,smolagents,famous_wrong,smolagents,without moved totals,fix_works,41,14,12,8,6,26,4.9,-11.3,22.5,0.7905
+qwen3.5:9b,smolagents,quiet_wrong,smolagents,all cases,right_cause,41,10,16,5,11,28,-14.6,-40.6,9.1,0.2101
+qwen3.5:9b,smolagents,quiet_wrong,smolagents,all cases,fix_works,41,14,16,8,10,28,-4.9,-29.5,17.5,0.8145
+qwen3.5:9b,smolagents,quiet_wrong,smolagents,data broke,right_cause,33,9,13,5,9,24,-12.1,-42.4,16.7,0.424
+qwen3.5:9b,smolagents,quiet_wrong,smolagents,data broke,fix_works,33,10,13,6,9,24,-9.1,-37.5,16.2,0.6072
+qwen3.5:9b,smolagents,quiet_wrong,smolagents,game changed,right_cause,8,1,3,0,2,4,-25.0,-62.5,0.0,0.5
+qwen3.5:9b,smolagents,quiet_wrong,smolagents,game changed,fix_works,8,4,3,2,1,4,12.5,-25.0,50.0,1.0
+qwen3.5:9b,smolagents,quiet_wrong,smolagents,"data broke, predictions too low",right_cause,27,7,9,5,7,21,-7.4,-40.7,25.0,0.7744
+qwen3.5:9b,smolagents,quiet_wrong,smolagents,"data broke, predictions too low",fix_works,27,8,8,6,6,21,0.0,-33.3,30.8,1.0
+qwen3.5:9b,smolagents,quiet_wrong,smolagents,"data broke, predictions too high",right_cause,6,2,4,0,2,3,-33.3,-66.7,0.0,0.5
+qwen3.5:9b,smolagents,quiet_wrong,smolagents,"data broke, predictions too high",fix_works,6,2,5,0,3,3,-50.0,-83.3,-16.7,0.25
+qwen3.5:9b,smolagents,quiet_wrong,smolagents,without moved totals,right_cause,41,10,16,5,11,28,-14.6,-40.6,9.1,0.2101
+qwen3.5:9b,smolagents,quiet_wrong,smolagents,without moved totals,fix_works,41,14,16,8,10,28,-4.9,-29.5,17.5,0.8145

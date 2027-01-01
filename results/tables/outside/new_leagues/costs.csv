@@ -1,0 +1,9 @@
+llm,agent,runs,answered,failed,checks_per_run,replies_per_run,input_tokens_per_run,output_tokens_per_run,seconds_per_run
+gemini-3.8-live,normal,123,123,0,10.83,11.3,76228.28,3967.73,9.39
+gemini-3.8-live,one_prompt,123,123,0,12.0,1.33,6399.24,2297.85,2.31
+gemini-3.8-live,split,123,123,0,1.98,8.54,31370.81,5631.47,9.09
+gemini-3.8-live,smolagents,123,117,0,10.18,10.28,255127.53,10926.68,16.56
+qwen3.5:9b,normal,123,123,0,11.94,8.17,30322.67,1686.26,34.48
+qwen3.5:9b,one_prompt,123,123,0,12.0,3.11,6717.1,2182.21,40.2
+qwen3.5:9b,split,123,121,0,3.42,10.2,15561.54,1162.54,24.19
+qwen3.5:9b,smolagents,123,70,0,15.76,16.28,223458.96,11863.93,243.05
