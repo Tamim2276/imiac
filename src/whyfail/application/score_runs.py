@@ -51,11 +51,21 @@ def first_runs(records: Iterable[Record]) -> list[Record]:
 
 
 def score_runs(records: Iterable[Record], truth: pd.DataFrame) -> pd.DataFrame:
-    """One row for each finished run. Failed runs are not here."""
+    """One row for each finished run. Failed runs are not here.
+
+    `also_right_part`: for some new faults (stage 2), a second name of the faulty part is right too.
+    """
     rows = {row["case"]: row for row in truth.to_dict("records")}
     truths = {case: (read_truth(row), working_fixes(row)) for case, row in rows.items()}
     finished = [record for record in records if not record["error"]]
     table = pd.DataFrame([_score(record, *truths[record["case"]]) for record in finished])
+    if "also_right_part" in truth:
+        also_right = truth.set_index("case")["also_right_part"]
+        second = [
+            bool(one["answer"]) and one["answer"]["faulty_part"] == also_right[one["case"]]
+            for one in finished
+        ]
+        table["right_faulty_part"] |= pd.Series(second, index=table.index, dtype=bool)
     order = {"kind": "stable", "ignore_index": True}
     return table.fillna({"season_shown": ""}).sort_values(_ONE_RUN, **order)
 
@@ -81,8 +91,9 @@ def compare_repeats(records: Iterable[Record]) -> pd.DataFrame:
 
 
 def read_truth(row: Mapping[str, Any]) -> Truth:
-    """One line of `truth.csv`."""
-    clues = tuple(Measure(clue) for clue in row["clues"].split("; "))
+    """One line of `truth.csv`. The new faults (stage 2) have no clues: no measure is for them."""
+    clues = row["clues"] if isinstance(row["clues"], str) else ""
+    clues = tuple(Measure(clue) for clue in clues.split("; ") if clue)
     return Truth(
         row["case"], Cause(row["cause"]), FaultyPart(row["faulty_part"]), row["season"], clues
     )
@@ -169,6 +180,14 @@ def describe_scores(scores: pd.DataFrame, repeats: pd.DataFrame) -> str:
     return "\n\n".join(parts)
 
 
+def _measures_shown(check: Record) -> set[str]:
+    """In stage 2, a measure can also be a rule that an LLM wrote."""
+    measure = check["arguments"].get("measure")
+    if measure and measure not in set(Measure):
+        return {measure}
+    return measures_in(check["function"], check["arguments"])
+
+
 def _named_measures(answer: Mapping[str, Any] | None, checks: Iterable[Record]) -> set[str]:
     """The evidence has names of measures. The first agent (Day 6) gave numbers of its checks."""
     measures = {check["number"]: check["arguments"].get("measure") for check in checks}
@@ -196,7 +215,7 @@ def _score(record: Record, truth: Truth, fixes: Collection[Action]) -> dict[str,
     """
     answer = record["answer"]
     checks = [call for call in record["calls"] if call["number"] is not None]
-    seen = {one for check in checks for one in measures_in(check["function"], check["arguments"])}
+    seen = {one for check in checks for one in _measures_shown(check)}
     named = _named_measures(answer, checks)
     if seen >= _WICKETS_AND_BATTERS:
         seen.add(Measure.STAYS_AFTER_WICKET)

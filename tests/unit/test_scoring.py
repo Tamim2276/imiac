@@ -280,3 +280,30 @@ def test_the_name_of_the_cause_can_be_wrong_and_the_fix_can_still_work():
     assert scores["right_cause"].tolist() == [False, False, False]
     assert sorted(scores["fix_works"]) == [False, True, True]
     assert count_right(scores)["fix_works"].tolist() == [2]
+
+
+# Stage 2: new faults, and checks that an LLM wrote
+
+
+def test_a_new_fault_has_no_clue_and_can_have_two_right_parts():
+    truth = TRUTH.assign(cause="data_broke", clues=float("nan"), faulty_part="wickets")
+    truth["also_right_part"] = ["number_of_balls", float("nan")]
+    runs = []
+    for part in ("wickets", "number_of_balls", "runs"):
+        runs.append(record("case_001", "data_broke", label=part))
+        runs[-1]["answer"]["faulty_part"] = part
+    runs.append(record("case_001", None, label="without"))
+    scores = score_runs(runs, truth).set_index("label")["right_faulty_part"]
+    assert scores.to_dict() == {
+        "wickets": True,
+        "number_of_balls": True,
+        "runs": False,
+        "without": False,
+    }
+
+
+def test_a_check_can_show_a_rule_of_an_llm():
+    run = record("case_002", "game_changed", measures=("over_not_six_balls", "total"))
+    score = score_runs([run], TRUTH).iloc[0]
+    assert score["right_cause"]
+    assert score["looked_at_clues"]

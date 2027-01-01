@@ -11,6 +11,7 @@ from whyfail.application.leagues import make_leagues
 from whyfail.application.ports import FunctionCall, Reply
 from whyfail.application.write_rules import (
     FULL,
+    REPEATED,
     Counts,
     WritingSettings,
     choose_normal_matches,
@@ -38,6 +39,8 @@ class FakeRunner:
 
 
 def rule(name, code, **changes):
+    """A number as code gets its name behind it, because the same code must not come twice."""
+    code = f"{code} # {name}" if code[:1].isdigit() else code
     values = {"name": name, "group": "one", "rule": "A rule.", "counts": "something", "code": code}
     return Reply(calls=(FunctionCall("c1", "submit_rule", values | changes),))
 
@@ -80,12 +83,24 @@ def test_an_error_goes_back_to_the_llm():
     assert "does not work:\nNameError\nGood rules until now: one 0 of 2" in heard[0]
 
 
+def test_the_same_code_is_not_tested_twice():
+    tested, heard = write(rule("a", "NameError"), rule("b", "NameError"), rule("c", "0"), wanted=1)
+    assert [one.problem for one in tested] == ["NameError", REPEATED, ""]
+    assert "sent the same code before" in heard[1]
+
+
 def test_it_stops_after_all_tries_or_if_nothing_comes():
     tested, _ = write(*[rule("often", "9")] * 3, most_tries=3)
     assert len(tested) == 3
-    tested, heard = write(*[Reply(text="Hello")] * 4)
+    tested, heard = write(*[Reply(text="Hello")] * 5)
     assert tested == []
     assert heard == []
+
+
+def test_some_replies_without_a_rule_do_not_end_the_session():
+    silent = [Reply(text="Hm")] * 3
+    tested, _ = write(*silent, rule("a", "0"), *silent, rule("b", "0"))
+    assert [one.rule.name for one in tested] == ["a", "b"]
 
 
 def test_a_full_group_takes_no_more_rules():

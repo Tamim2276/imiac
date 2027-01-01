@@ -57,7 +57,7 @@ All of them get the same cases, the same alert and a hidden season, on both LLMs
 - [x] 1.5 Build the cases on normal half-seasons of all four leagues, about 40. The size of a fault copies the alert of a real change, like in the main test. The rules choose the cases, not we.
 - [x] 1.6 Check by hand: open one case of every new fault. Is the fault really there? Is the final total still right?
 - [x] 1.7 Write what we expect, then freeze the cases and the expectations.
-- [ ] 1.8 Start the four frozen ways, on Gemini and on Qwen (evening, about 4 hours on Qwen). Do not read the answers.
+- [x] 1.8 Start the four frozen ways, on Gemini and on Qwen (evening, about 4 hours on Qwen). Do not read the answers.
 
 **Decision:** fewer than 25 cases? Then allow smaller alerts for all faults, with one rule for all, and write it in the journal. Do not choose single cases.
 
@@ -68,9 +68,9 @@ All of them get the same cases, the same alert and a hidden season, on both LLMs
 - [x] 2.1 A prompt that asks for rules which right data must always follow. It has only the columns and their meaning.
 - [x] 2.2 The LLM writes every rule as one sentence and a small Python function. The function counts how often a match breaks the rule. It runs in the closed box (`tools/python_box`).
 - [x] 2.3 A program tests every rule on normal data from before the cases. A rule stays only if normal matches almost never break it. The limit is in the config.
-- [ ] 2.4 Each LLM writes its own checks once. Save all of them, also the ones that the program threw away, with the reason.
+- [x] 2.4 Each LLM writes its own checks once. Save all of them, also the ones that the program threw away, with the reason.
 - [x] 2.5 The guided agent uses these checks in the place of ours. All other steps stay the same.
-- [ ] 2.6 Try it on the practice cases. Improve the texts only here.
+- [x] 2.6 Try it on the practice cases. Improve the texts only here.
 
 **Decision:** look at the checks of each LLM.
 

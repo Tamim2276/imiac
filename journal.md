@@ -289,23 +289,35 @@ Guided agent against the others, all three seasons together, in percentage point
 - **Frozen at 16:05**, then the four frozen ways started on both LLMs: 160 runs for each. Nobody reads the answers before the freeze on Day 3. They are in `results/runs/new_faults` and `results/runs/outside/new_faults`.
 - At 17:25, a faulty test of ours made Ollama load the model again, in the middle of run `more_004` of smolagents on Qwen. The settings were the same and the run went on, so we keep it. The test is fixed and now uses a fake LLM.
 
-**Stage 2, Day 2: the LLM writes its own checks** (started on 1 January, not finished)
+- **All 320 runs are finished** (Qwen ended at about 19:56), 40 for each way and LLM, without a technical error. Nobody has read the answers.
+
+**Stage 2, Day 2: the LLM writes its own checks** (1 January)
 
 - **How it works:** the LLM gets only the columns with their meaning: no data, no case, no alert, no measure of ours. It sends one rule after the other, each with a small Python function. The function runs in the closed box on 400 random old matches with right data, 100 from each league, all older than the cases. A rule stays if at most 10% of these matches break it. We set the 10% before we saw the first rule. Settings and texts: `configs/own_checks/write.yaml`, command: `uv run whyfail write-checks`.
 - **The agent with these checks** (`split_own_checks`) has the same questions, order and texts as the split agent. Only the measures are different: five values of the innings table (total, predicted, error, runs and wickets after 10 overs) and the rules of the LLM. Command: `uv run whyfail run-own`.
-- **Four try-outs of the writing prompt with Gemini.** All files are in `results/runs/own_checks_tries`.
+- **Try-outs of the writing prompt:** five with Gemini, three with Qwen. All files are in `results/runs/own_checks_tries`.
 
-| Try | What was new in the prompt | Rules that stay | Right causes, 10 practice cases |
+| Gemini | What was new | Rules that stay | Right causes, 10 practice cases |
 | --- | --- | --- | --- |
 | 1 | 15 good rules, any kind | 15 of 15, almost all about one value ("runs are not below 0") | not run |
 | 2 | 5 rules from each group: one value, one row, several rows | 15 of 15, with "an over has 6 legal balls" | 5 |
 | 3 | Every column of the balls must be in a rule that compares data | 15 of 16. The only new rule about batters: "the batter is not the bowler" | not run |
 | 4 | First a short plan for every column, and every column must be in a rule about several balls | 18 of 18, with "a batter who is out faces no more balls" (7.8% of the old matches break it) | 6 |
+| 5 | The description of a rule says what is counted ("number of ...") | 17 of 19, without the rule about the batter who is out | 6 |
 
-- For comparison, the same 10 practice cases with a hidden season on Gemini: one prompt 9, `normal` 7, `single` 7, split agent with our checks 6 (`uv run whyfail score-own --cases practice`). These cases are unclear on purpose, and 10 are too few to compare agents.
+| Qwen | What was new | Rules that stay | Right causes, 10 practice cases |
+| --- | --- | --- | --- |
+| 1 | The prompt of Gemini's try 4. A mistake in our code stopped the session after 11 rules | 7 of 11 | not run |
+| 2 | Code fixed, and the prompt of Gemini's try 5 | 5 of 40. It sent the same wrong code 27 times. One useful rule: 6 legal balls in an over | 5 |
+| 3 | The prompt says that the values of a match are single numbers, and the program answers if the same code comes again | 17 of 23, without the rule about 6 legal balls | 1 |
+
+- For comparison, the same 10 practice cases with a hidden season on Gemini: one prompt 9, `normal` 7, `single` 7, split agent with our checks 6. On Qwen: 6, 4, not run, 7 (`uv run whyfail score-own --cases practice`). These cases are unclear on purpose, and 10 are too few to compare agents.
 - **What to say in the paper:** the LLM wrote every rule itself, but we improved the prompt after we saw that the first rules were too simple. We knew the faults when we did this. The changes ask for more kinds of rules and for every column, and name no fault. `tests/unit/test_write_rules.py` checks that the prompt has none of our measures, faults or leagues.
 - **Weak point that we can see already:** no rule looks at the change of ends after 1 or 3 runs. So the agent still misses lost runs on the practice cases.
-- **Next:** Qwen tries the same prompt when the GPU is free. Only then, each LLM writes its real checks, once.
+- **The real checks, written once by each LLM** with the last prompt (20:34 and 20:41, `results/own_checks`): 17 of 17 rules of Gemini stay, and 17 of 23 of Qwen. Qwen wrote the same rules as in its third try. Most rules are about types and ranges, or compare two numbers of the same ball. None of the two has a rule about 6 legal balls in an over, or about the batters after a wicket.
+- **Against our hopes:** with these checks, the agent finds only **2 of 10** practice causes on Gemini and **1 of 10** on Qwen. With our checks it finds 6 and 7. We did not let the LLMs write again. Two sets of rules from Gemini's try-outs reached 6, so the result depends a lot on luck in this one session. The paper must say this.
+- **Decision (table in `plan_stage_2.md`):** both LLMs have at least 5 rules that stay, so we go on, and each LLM uses its own checks. The limit of 5 counts the rules, not how useful they are. That was a weak choice.
+- `application/score_runs.py` can now read rule names, cases without a clue, and a second right name for the faulty part (`also_right_part`). `dvc repro` ran the result steps again, and no table changed (`diff -rq` against a copy from before).
 
 ### 30 December 2026, Day 10 (100% done)
 

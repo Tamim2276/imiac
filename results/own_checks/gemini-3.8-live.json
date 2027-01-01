@@ -1,0 +1,224 @@
+{
+  "llm": "gemini-3.8-live",
+  "written_at": "2027-01-01T20:34:21+06:00",
+  "settings": {
+    "model": "gemini-3.8-live",
+    "api_version": "v1beta",
+    "temperature": 0.0,
+    "seed": 2027,
+    "timeout_seconds": 60.0,
+    "task": "We collect data about the first 10 overs of first innings in T20 cricket. Every match here reached the end of over 10, and no match was shortened. Before people use new data, a program checks it. Your job is to write these checks.\n\nWrite rules that right data always follows, because of the laws of cricket or because of the meaning of the columns. Later, the checks run on new matches. They must notice when something was recorded wrongly, in any column and in any way. A difference in how teams play is not an error.\n\nOne match has this data.\n\nmatch: a dictionary with these keys. Each value is one text or one number, not a column\n- match, venue, batting_team, bowling_team: codes, as text\n- runs_10, wickets_10: runs and wickets after 10 overs. They are counted from the balls\n- total: the final total after 20 overs\n\nballs: a pandas table, one row for each ball of the first 10 overs, in the order bowled\n- over (1 to 10), ball (1, 2, 3 ... in the order bowled, it starts again in every over)\n- batter: the batter who faces this ball, as a code\n- bowler: a code\n- runs: all runs of the ball\n- extras: the runs of the ball that the batter did not score\n- legal: False for a wide or a no-ball\n- wicket: True if a batter is out on this ball\n\nThe data has nothing else. For example, it does not say how a batter was out, or what kind of extra it was.\n\nCall submit_rule once for every rule. The program tests each rule at once on old matches with right data, and tells you the result. A rule stays only if at most 10% of these matches break it.\n\nWe need 5 good rules from each of these groups, and you have 40 tries for all of them:\n- one_value: looks at one value alone\n- one_row: compares different columns of the same ball or of the same match\n- several_rows: needs several balls of a match together\n\nEvery column of balls must be in at least one good rule from the group several_rows.\n\nA wrong value often still looks possible: it has the right type and is in the normal range. Good rules notice it too, because it does not fit to the other data. Think about what the laws of cricket say about each column. Every rule should find another kind of error.\n\nFirst write a short plan as text, without a function call. Go through the columns of balls one by one. For each column, say what the laws of cricket say about its values from one ball to the next, and in a whole over. After the plan, send your rules one by one."
+  },
+  "stats": {
+    "replies": 18,
+    "input_tokens": 352669,
+    "output_tokens": 25046,
+    "seconds": 30.525714000003063
+  },
+  "rules": [
+    {
+      "rule": {
+        "name": "runs_not_less_than_extras",
+        "group": "one_row",
+        "rule": "The total runs of the ball must be at least the extras on that ball.",
+        "counts": "number of balls where total runs are less than extras",
+        "code": "def count(match, balls):\n    return (balls['runs'] < balls['extras']).sum()"
+      },
+      "kept": true,
+      "share": 0.0,
+      "problem": ""
+    },
+    {
+      "rule": {
+        "name": "over_range",
+        "group": "one_value",
+        "rule": "The over number must be between 1 and 10.",
+        "counts": "number of balls where the over number is not between 1 and 10",
+        "code": "def count(match, balls):\n    return ((balls['over'] < 1) | (balls['over'] > 10)).sum()"
+      },
+      "kept": true,
+      "share": 0.0,
+      "problem": ""
+    },
+    {
+      "rule": {
+        "name": "ball_min",
+        "group": "one_value",
+        "rule": "The ball number must be 1 or greater.",
+        "counts": "number of balls where the ball number is less than 1",
+        "code": "def count(match, balls):\n    return (balls['ball'] < 1).sum()"
+      },
+      "kept": true,
+      "share": 0.0,
+      "problem": ""
+    },
+    {
+      "rule": {
+        "name": "runs_non_negative",
+        "group": "one_value",
+        "rule": "Runs on a ball cannot be negative.",
+        "counts": "number of balls with negative runs",
+        "code": "def count(match, balls):\n    return (balls['runs'] < 0).sum()"
+      },
+      "kept": true,
+      "share": 0.0,
+      "problem": ""
+    },
+    {
+      "rule": {
+        "name": "extras_non_negative",
+        "group": "one_value",
+        "rule": "Extras on a ball cannot be negative.",
+        "counts": "number of balls with negative extras",
+        "code": "def count(match, balls):\n    return (balls['extras'] < 0).sum()"
+      },
+      "kept": true,
+      "share": 0.0,
+      "problem": ""
+    },
+    {
+      "rule": {
+        "name": "runs_max_limit",
+        "group": "one_value",
+        "rule": "Runs on a single ball cannot exceed 12.",
+        "counts": "number of balls with more than 12 runs",
+        "code": "def count(match, balls):\n    return (balls['runs'] > 12).sum()"
+      },
+      "kept": true,
+      "share": 0.0,
+      "problem": ""
+    },
+    {
+      "rule": {
+        "name": "runs_zero_implies_extras_zero",
+        "group": "one_row",
+        "rule": "If the total runs of the ball is 0, the extras must also be 0.",
+        "counts": "number of balls where total runs are 0 but extras are greater than 0",
+        "code": "def count(match, balls):\n    return ((balls['runs'] == 0) & (balls['extras'] > 0)).sum()"
+      },
+      "kept": true,
+      "share": 0.0,
+      "problem": ""
+    },
+    {
+      "rule": {
+        "name": "illegal_ball_implies_extras",
+        "group": "one_row",
+        "rule": "An illegal ball (wide or no-ball) must have at least 1 extra run.",
+        "counts": "number of balls where legal is False but extras are less than 1",
+        "code": "def count(match, balls):\n    return ((~balls['legal']) & (balls['extras'] < 1)).sum()"
+      },
+      "kept": true,
+      "share": 0.0,
+      "problem": ""
+    },
+    {
+      "rule": {
+        "name": "wicket_and_high_runs",
+        "group": "one_row",
+        "rule": "It is very rare or impossible for more than 7 runs to be scored on a ball where a wicket falls.",
+        "counts": "number of balls where a wicket falls and runs are greater than 7",
+        "code": "def count(match, balls):\n    return ((balls['wicket']) & (balls['runs'] > 7)).sum()"
+      },
+      "kept": true,
+      "share": 0.0,
+      "problem": ""
+    },
+    {
+      "rule": {
+        "name": "illegal_ball_implies_runs",
+        "group": "one_row",
+        "rule": "An illegal ball must result in at least 1 total run.",
+        "counts": "number of balls where legal is False but total runs are 0",
+        "code": "def count(match, balls):\n    return ((~balls['legal']) & (balls['runs'] == 0)).sum()"
+      },
+      "kept": true,
+      "share": 0.0,
+      "problem": ""
+    },
+    {
+      "rule": {
+        "name": "wickets_match_sum",
+        "group": "several_rows",
+        "rule": "The sum of all wicket events in the balls must equal the recorded wickets_10.",
+        "counts": "number of matches where recorded wickets_10 does not match the sum of wicket events in balls",
+        "code": "def count(match, balls):\n    actual_wickets = balls['wicket'].sum()\n    return 1 if actual_wickets != match['wickets_10'] else 0"
+      },
+      "kept": true,
+      "share": 0.0,
+      "problem": ""
+    },
+    {
+      "rule": {
+        "name": "runs_match_sum",
+        "group": "several_rows",
+        "rule": "The sum of all runs in the balls must equal the recorded runs_10.",
+        "counts": "number of matches where recorded runs_10 does not match the sum of runs in balls",
+        "code": "def count(match, balls):\n    actual_runs = balls['runs'].sum()\n    return 1 if actual_runs != match['runs_10'] else 0"
+      },
+      "kept": true,
+      "share": 0.0,
+      "problem": ""
+    },
+    {
+      "rule": {
+        "name": "ball_sequence_in_over",
+        "group": "several_rows",
+        "rule": "Within each over, the ball numbers must start at 1 and increment by 1 sequentially.",
+        "counts": "number of matches with incorrect ball numbering within an over",
+        "code": "def count(match, balls):\n    for over, group in balls.groupby('over'):\n        balls_list = group['ball'].tolist()\n        if balls_list != list(range(1, len(balls_list) + 1)):\n            return 1\n    return 0"
+      },
+      "kept": true,
+      "share": 0.0,
+      "problem": ""
+    },
+    {
+      "rule": {
+        "name": "over_sequence",
+        "group": "several_rows",
+        "rule": "The over numbers must be exactly the sequence 1 through 10.",
+        "counts": "number of matches where the sequence of overs is not 1 to 10",
+        "code": "def count(match, balls):\n    overs_list = balls['over'].unique().tolist()\n    if overs_list != list(range(1, 11)):\n        return 1\n    return 0"
+      },
+      "kept": true,
+      "share": 0.0,
+      "problem": ""
+    },
+    {
+      "rule": {
+        "name": "min_extras_for_illegal_balls",
+        "group": "several_rows",
+        "rule": "The sum of all extras must be at least the number of illegal balls bowled (since each wide or no-ball adds at least 1 to extras).",
+        "counts": "number of matches where total extras are less than the number of illegal balls",
+        "code": "def count(match, balls):\n    illegal_balls_count = (~balls['legal']).sum()\n    total_extras = balls['extras'].sum()\n    return 1 if total_extras < illegal_balls_count else 0"
+      },
+      "kept": true,
+      "share": 0.0,
+      "problem": ""
+    },
+    {
+      "rule": {
+        "name": "one_bowler_per_over",
+        "group": "several_rows",
+        "rule": "All balls in a single over must be bowled by the same bowler.",
+        "counts": "number of matches where an over contains more than one bowler",
+        "code": "def count(match, balls):\n    for over, group in balls.groupby('over'):\n        if group['bowler'].nunique() > 1:\n            return 1\n    return 0"
+      },
+      "kept": true,
+      "share": 0.0,
+      "problem": ""
+    },
+    {
+      "rule": {
+        "name": "at_least_two_batters",
+        "group": "several_rows",
+        "rule": "At least two different batters must face balls during the first 10 overs.",
+        "counts": "number of matches where only one batter faces all balls in the first 10 overs",
+        "code": "def count(match, balls):\n    return 1 if balls['batter'].nunique() < 2 else 0"
+      },
+      "kept": true,
+      "share": 0.0,
+      "problem": ""
+    }
+  ]
+}

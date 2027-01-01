@@ -31,8 +31,9 @@ SUBMIT_RULE = "submit_rule"
 FIELDS = ("name", "group", "rule", "counts", "code")
 # The LLM must not think that it can use the prediction or the period of a case.
 NOT_FOR_RULES = ["predicted", "period"]
+REPEATED = "the same code came before"
 FULL = "there are enough good rules from this group"
-_MOST_SILENT_REPLIES = 3
+_MOST_SILENT_REPLIES = 4  # in a row. The first one is the plan that we ask for
 
 
 @dataclass(frozen=True)
@@ -63,6 +64,7 @@ class WritingTexts:
     kept: str
     broken: str
     error: str
+    sent_before: str
     full: str
     progress: str
     reminder: str
@@ -153,7 +155,7 @@ def write_rules(
                 silent += 1
                 reply = chat.send(settings.texts.reminder)
                 continue
-            results = []
+            silent, results = 0, []
             for call in reply.calls:
                 if not _is_finished(tested, settings):
                     tested.append(_test(call, tested, settings, runner, innings, balls))
@@ -199,6 +201,8 @@ def _test(
     rule = _read_rule(call.arguments, used)
     if missing := [name for name in FIELDS if not getattr(rule, name)]:
         return TestedRule(rule, False, None, f"missing: {', '.join(missing)}")
+    if rule.code in [one.rule.code for one in before]:
+        return TestedRule(rule, False, None, REPEATED)
     if rule.group not in settings.groups:
         return TestedRule(rule, False, None, f"group must be one of: {', '.join(settings.groups)}")
     is_new = rule.group in settings.compare_groups and any(
@@ -233,6 +237,8 @@ def _describe(tested: Sequence[TestedRule], settings: WritingSettings) -> str:
         unused=", ".join(_unused(tested, settings)) or "none",
         left=settings.most_tries - len(tested),
     )
+    if last.problem == REPEATED:
+        return texts.sent_before.format(progress=progress)
     if last.problem == FULL:
         return texts.full.format(group=last.rule.group, progress=progress)
     if last.share is None:

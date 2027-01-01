@@ -44,7 +44,7 @@ texts:
 
     One match has this data.
 
-    match: a dictionary with these keys
+    match: a dictionary with these keys. Each value is one text or one number, not a column
     - match, venue, batting_team, bowling_team: codes, as text
     - runs_10, wickets_10: runs and wickets after 10 overs. They are counted from the balls
     - total: the final total after 20 overs
@@ -73,6 +73,7 @@ texts:
   kept: "Good, the rule stays: {share:.1%} of the old matches break it. {progress} Send the next rule. It should find another kind of error."
   broken: "The rule does not stay: {share:.1%} of the old matches break it, and their data is right. So the rule or the code is wrong. {progress} Send a better version or another rule."
   error: "The rule does not stay, because the code does not work:\n{error}\n{progress} Send a better version or another rule."
+  sent_before: "The rule does not stay, because you have sent the same code before. {progress} Leave this rule out, and send a different one."
   full: "The rule does not stay, because you have enough good rules from the group {group}, and this one uses no new column. {progress} Send another rule."
   progress: "Good rules until now: {kept}. Columns of balls that no rule about several balls uses yet: {unused}. You have {left} tries left."
   reminder: Now call submit_rule with your next rule.
@@ -81,5 +82,5 @@ texts:
     name: "a short name for what is counted, in small letters with _"
     group: "the group of the rule"
     rule: "the rule that right data follows, in one sentence"
-    counts: "what the function counts in one match, in a few words. Say only what is counted, not if it is good or bad"
+    counts: "what the function counts in one match, in a few words that start with 'number of'. So it says what breaks the rule, not what is right"
     code: "Python code with a function count(match, balls) that returns how often this match breaks the rule, as a number. 0 means that it never does. pandas is pd and numpy is np"
