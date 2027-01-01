@@ -269,6 +269,15 @@ Guided agent against the others, all three seasons together, in percentage point
 - **Weak point of the guided agent on Qwen:** it finds only 5, 3 and 3 of the 8 real changes (hidden, famous, quiet). One prompt finds 8 of 8, but it finds only 9, 6 and 6 of the 33 data faults (guided agent: 31 each time).
 - A wrong season has no clear effect on one prompt or on smolagents here. All four intervals include 0.
 
+**Stage 2, step 1.3: the list of new faults** (`configs/new_faults/faults.yaml`), written before any of these cases was built
+
+- **The rule:** every error type in the code of Jenga, on every part of the data that the score model uses (runs, wicket, venue, batting team, bowling team). `tests/unit/test_new_faults.py` checks that every combination is there exactly once.
+- **18 faults stay:** 3 on the runs, 3 on the wickets, and 12 on the venues and teams.
+- **19 combinations are left out.** One was used before: missing runs, because a missing number becomes 0, like `lost_runs`. The other 18 are not possible for that type of column, for example noise on a team name. Every reason is in the file.
+- **One rule for wrong values:** they keep the type of their column, because a text in a column of numbers stops the import with an error. So a missing wicket becomes "no", and a missing name becomes "unknown".
+- **Rules for the cases, also fixed now:** the same rules as in the main test, but with smaller steps for the size (0.002 and not 0.01), because one ball with 40 runs changes a lot. Scaling always uses 10, the value of Jenga that is hardest to see. Faults hit random rows. Jenga also has patterns that are not random, and we do not use them. The program takes one case for each fault in turn, until there are 40.
+- **Not known yet:** which faults cause an alert that is large enough. The program decides this in step 1.5, not we. Venues and teams are only averages in the score model, so these faults may be too weak.
+
 ### 30 December 2026, Day 10 (100% done)
 
 **A package for the person who writes the paper**

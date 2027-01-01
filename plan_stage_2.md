@@ -52,7 +52,7 @@ All of them get the same cases, the same alert and a hidden season, on both LLMs
 
 - [x] 1.1 Second test: wait until one prompt and smolagents are finished on both LLMs (492 runs). Qwen needs until about 11:00.
 - [x] 1.2 `make-outside-results --cases new_leagues`, with a DVC step. Compare with the expectations in `configs/new_leagues/later_results.yaml`. Write the result in the journal.
-- [ ] 1.3 Write the list of all new faults with the rule in Section 3, in `configs/new_faults/`. Write it before any case is built.
+- [x] 1.3 Write the list of all new faults with the rule in Section 3, in `configs/new_faults/`. Write it before any case is built.
 - [ ] 1.4 Program the new faults in a new file, with tests. The frozen files do not change.
 - [ ] 1.5 Build the cases on normal half-seasons of all four leagues, about 40. The size of a fault copies the alert of a real change, like in the main test. The rules choose the cases, not we.
 - [ ] 1.6 Check by hand: open one case of every new fault. Is the fault really there? Is the final total still right?

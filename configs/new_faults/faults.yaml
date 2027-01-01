@@ -1,0 +1,93 @@
+# Stage 2: the new faults. Written on 1 January 2027, before any of these cases was built, and
+# before we knew which faults cause an alert.
+#
+# We do not choose the faults. They are every error type of Jenga (EDBT 2021) on every part of the
+# data that the score model uses. A test checks that no combination is forgotten.
+# Source of the types: github.com/schelterlabs/jenga, src/jenga/corruptions (read on 1 January 2027).
+# `catalog` is the name of the same error in "A Catalog of Data Errors" (arXiv 2604.09277).
+
+# What the score model uses. `table` and `type` say which columns can be swapped.
+parts:
+  runs: { table: balls, type: number }
+  wicket: { table: balls, type: yes_or_no }
+  venue: { table: innings, type: name }
+  batting_team: { table: innings, type: name }
+  bowling_team: { table: innings, type: name }
+
+# Columns that the score model does not use, but that can be swapped with one that it uses.
+other_columns:
+  over: { table: balls, type: number }
+  ball: { table: balls, type: number }
+  extras: { table: balls, type: number }
+  legal: { table: balls, type: yes_or_no }
+
+error_types:
+  MissingValues: { catalog: Disguised missing value, in_jenga: "a value is gone" }
+  MissingValuesBasedOnEntropy: { catalog: Disguised missing value, in_jenga: "values are gone where a classifier is sure or unsure" }
+  SwappedValues: { catalog: Misfielded value, in_jenga: "two columns are swapped in some rows" }
+  CategoricalShift: { catalog: Incorrect reference, in_jenga: "a name becomes another name that exists" }
+  GaussianNoise: { catalog: Noise, in_jenga: "a random number is added" }
+  Scaling: { catalog: Incorrect unit, in_jenga: "a number is multiplied by 10, 100 or 1000" }
+  BrokenCharacters: { catalog: Incorrect encoding, in_jenga: "letters of a text are replaced" }
+
+# One rule for all faults: a wrong value still has the type of its column. A text in a column of
+# numbers stops the import with an error, and then nobody needs an agent. So a missing value is
+# the empty value of its type: 0, no, or "unknown".
+#
+# `faulty_part`: the answers that count as right for this fault.
+faults:
+  # Runs of a ball
+  swapped_runs: { error: SwappedValues, part: runs, swap_with: extras, faulty_part: [runs] }
+  noisy_runs: { error: GaussianNoise, part: runs, faulty_part: [runs] }
+  scaled_runs: { error: Scaling, part: runs, faulty_part: [runs] }
+
+  # Wicket of a ball (yes or no)
+  missing_wickets: { error: MissingValues, part: wicket, faulty_part: [wickets] }
+  swapped_wickets: { error: SwappedValues, part: wicket, swap_with: legal, faulty_part: [wickets, number_of_balls] }
+  wrong_wickets: { error: CategoricalShift, part: wicket, faulty_part: [wickets] }
+
+  # Venue of a match
+  missing_venues: { error: MissingValues, part: venue, faulty_part: [venues] }
+  wrong_venues: { error: CategoricalShift, part: venue, faulty_part: [venues] }
+  broken_venue_names: { error: BrokenCharacters, part: venue, faulty_part: [venues] }
+
+  # Teams of a match
+  missing_batting_teams: { error: MissingValues, part: batting_team, faulty_part: [teams] }
+  wrong_batting_teams: { error: CategoricalShift, part: batting_team, faulty_part: [teams] }
+  broken_batting_team_names: { error: BrokenCharacters, part: batting_team, faulty_part: [teams] }
+  missing_bowling_teams: { error: MissingValues, part: bowling_team, faulty_part: [teams] }
+  wrong_bowling_teams: { error: CategoricalShift, part: bowling_team, faulty_part: [teams] }
+  broken_bowling_team_names: { error: BrokenCharacters, part: bowling_team, faulty_part: [teams] }
+  swapped_teams: { error: SwappedValues, part: batting_team, swap_with: bowling_team, faulty_part: [teams] }
+  swapped_venue_and_batting_team: { error: SwappedValues, part: venue, swap_with: batting_team, faulty_part: [venues, teams] }
+  swapped_venue_and_bowling_team: { error: SwappedValues, part: venue, swap_with: bowling_team, faulty_part: [venues, teams] }
+
+# Everything that we leave out before we build a case. `reason` is one of:
+#   used_before   it is one of the four faults of the main test
+#   not_possible  this error type does not exist for this type of column
+# The third reason, "causes no alert", is found by the program when it builds the cases.
+left_out:
+  - { error: MissingValues, parts: [runs], reason: used_before, why: "the runs become 0, like lost_runs" }
+  - { error: SwappedValues, parts: [runs], swap_with: over, reason: not_possible, why: "over and ball are the place of a ball in the match. Two balls in one place stop the import" }
+  - { error: SwappedValues, parts: [runs], swap_with: ball, reason: not_possible, why: "the same as with over" }
+  - { error: CategoricalShift, parts: [runs], reason: not_possible, why: "Jenga has it only for columns that are not numbers" }
+  - { error: GaussianNoise, parts: [wicket, venue, batting_team, bowling_team], reason: not_possible, why: "only for numbers" }
+  - { error: Scaling, parts: [wicket, venue, batting_team, bowling_team], reason: not_possible, why: "only for numbers" }
+  - { error: BrokenCharacters, parts: [runs, wicket], reason: not_possible, why: "only for texts" }
+  - { error: MissingValuesBasedOnEntropy, parts: [runs, wicket, venue, batting_team, bowling_team], reason: not_possible, why: "it needs a model that predicts classes. The score model predicts a number" }
+
+# How the cases will be built. Also written before the first case.
+rules:
+  seed: 2027
+  # Only Scaling has a choice in Jenga (10, 100 or 1000). We take the one that is hardest to see.
+  scale_by: 10
+  # Jenga takes a random noise between 1 and 5 times the standard deviation. We do the same.
+  noise: [1, 5]
+  # The size is the share of the balls, wickets or matches that are hit. Smaller steps than in the
+  # main test (0.01), because one ball with 40 runs already changes a lot.
+  size_step: 0.002
+  largest_size: { balls: 0.5, wickets: 1.0, matches: 1.0 } # balls and wickets: like in the main test
+  closest: 1.0 # like in the main test: within 1 run of the direction of a real change
+  # Every fault gets about the same number of cases. The program goes through the faults again and
+  # again, and takes one random normal half-season for each, until it has this many cases.
+  cases: 40
