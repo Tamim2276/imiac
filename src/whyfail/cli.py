@@ -27,8 +27,10 @@ from whyfail.adapters.mlflow_tracker import MlflowTracker
 from whyfail.adapters.ollama_chat import OllamaChat
 from whyfail.adapters.parquet_store import ParquetStore
 from whyfail.adapters.plots import draw_directions, draw_drift
+from whyfail.adapters.python_box import PythonBox
 from whyfail.adapters.result_files import file_name, save_json, save_table, update_table
 from whyfail.adapters.result_plots import draw_label_effects, draw_right_causes
+from whyfail.adapters.rule_runner import BoxRuleRunner
 from whyfail.adapters.score_models import AverageModel, LightGBMModel, LinearModel
 from whyfail.adapters.settings import (
     CaseSettings,
@@ -37,6 +39,7 @@ from whyfail.adapters.settings import (
     LLMSettings,
     MissingKeyError,
     OutsideAgentSettings,
+    OwnCheckSettings,
     ScoreModelSettings,
     load_agent_settings,
     load_case_settings,
@@ -49,6 +52,7 @@ from whyfail.adapters.settings import (
     load_new_fault_settings,
     load_new_league_settings,
     load_outside_agent_settings,
+    load_own_check_settings,
     load_paper_settings,
     load_quiz,
     load_result_settings,
@@ -103,6 +107,7 @@ from whyfail.application.memory_quiz import (
 from whyfail.application.new_leagues import build_new_cases, choose_matches
 from whyfail.application.outside_agent import OutsideAgent, count_with_others
 from whyfail.application.outside_agent import everything_said as everything_said_outside
+from whyfail.application.own_checks import OwnAgent, OwnCheckSteps, everything_said_with
 from whyfail.application.paper_tables import (
     MAIN,
     SECOND,
@@ -137,6 +142,7 @@ from whyfail.application.score_runs import (
 )
 from whyfail.application.simple_answers import simple_records
 from whyfail.application.try_pairs import describe_pairs, track_pairs, try_pairs
+from whyfail.application.write_rules import Rule, TestedRule, choose_normal_matches, write_rules
 from whyfail.domain.features import add_averages
 from whyfail.domain.labels import Label, LabelKind
 
@@ -157,6 +163,9 @@ PAPER_CONFIG = Path("configs/paper.yaml")
 NEW_LEAGUES = Path("configs/new_leagues")  # the second test has its own settings and labels
 NEW_LABELS = Path("data/new_leagues/labels.csv")
 NEW_FAULTS = Path("configs/new_faults")  # stage 2
+OWN_CHECKS_CONFIG = Path("configs/own_checks/write.yaml")
+OWN_CHECKS = "own_checks"  # the rules that the LLMs wrote, and the runs with them
+RESULTS = Path("results")
 LATER = "later"  # runs of the second test that were planned after its first results
 ENV_FILE = Path(".env")
 LABELS = Path("data/labels.csv")
@@ -1150,6 +1159,143 @@ def score_outside_agent(
     typer.echo(f"\n{count_with_others(outside, _read_logs(cases), truth).to_string(index=False)}")
 
 
+@app.command("write-checks")
+def write_own_checks(
+    llm: Annotated[LLMChoice, typer.Option(help="Which LLM.")],
+    try_out: Annotated[
+        bool, typer.Option("--try-out", help="Only to test the prompt. Saved in another folder.")
+    ] = False,
+) -> None:
+    """Stage 2: an LLM writes its own checks. It sees no case. It does this only once."""
+    _refuse_text_model(llm)
+    settings = load_own_check_settings(OWN_CHECKS_CONFIG)
+    innings, balls = _load_normal_matches(settings)
+    for name in _chosen(llm):
+        chat, llm_settings = _connect(name, settings.local)
+        folder = RUN_LOGS / f"{OWN_CHECKS}_tries" if try_out else RESULTS / OWN_CHECKS
+        file = f"{chat.name}_{datetime.now():%d_%H%M%S}" if try_out else chat.name
+        if (folder / f"{file_name(file)}.json").exists():
+            typer.echo(f"Stopped: {chat.name} has written its checks already")
+            raise typer.Exit(code=1)
+        typer.echo(f"\n{chat.name} writes rules, tested on {len(innings)} normal matches ...")
+        try:
+            tested, stats = write_rules(
+                chat, settings.writing, _rule_runner(settings), innings, balls
+            )
+        except ChatError as error:
+            typer.echo(f"Stopped: {error}. Nothing was saved")
+            raise typer.Exit(code=1) from None
+        now = datetime.now().astimezone().isoformat(timespec="seconds")
+        content = {
+            "llm": chat.name,
+            "written_at": now,
+            "settings": {**llm_settings, "task": settings.writing.task},
+            "stats": asdict(stats),
+            "rules": [asdict(one) for one in tested],
+        }
+        path = save_json(folder, file, content)
+        for one in tested:
+            share = "not tested" if one.share is None else f"{one.share:.1%} break it"
+            result = "stays " if one.kept else "thrown"
+            typer.echo(f"  {result} {one.rule.group:12} {one.rule.name}: {share}")
+        kept = sum(one.kept for one in tested)
+        MlflowTracker(MLFLOW_DATABASE, MLFLOW_FILES).log_run(
+            experiment="own-checks",
+            name=f"{chat.name}{' try' * try_out}",
+            settings={"wanted": settings.wanted, "largest_share": settings.largest_share},
+            numbers={"kept": float(kept), "written": float(len(tested)), **_as_floats(stats)},
+            files=[OWN_CHECKS_CONFIG, path],
+        )
+        typer.echo(f"  {kept} of {len(tested)} rules stay. Saved in {path}")
+
+
+def _as_floats(stats: RunStats) -> dict[str, float]:
+    return {name: float(value) for name, value in asdict(stats).items()}
+
+
+def _load_normal_matches(settings: OwnCheckSettings) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Old matches of all four leagues, from before every case."""
+    old = load_case_settings(CASE_CONFIG)
+    new = load_case_settings(_files_of(CaseSet.NEW_LEAGUES).cases)
+    data = load_new_league_settings(NEW_LEAGUES / "data.yaml")
+    return choose_normal_matches(
+        {**_load_leagues(old), **_load_leagues(new, data)},
+        {**old.old_models, **new.old_models},
+        settings.matches_per_league,
+        settings.seed,
+    )
+
+
+def _rule_runner(settings: OwnCheckSettings) -> BoxRuleRunner:
+    return BoxRuleRunner(lambda: PythonBox(settings.box.folder, settings.box.seconds))
+
+
+def _load_rules(path: Path) -> list[Rule]:
+    """Only the rules that stayed."""
+    if not path.exists():
+        typer.echo(f"Stopped: {path} is not there. First: uv run whyfail write-checks")
+        raise typer.Exit(code=1)
+    saved = json.loads(path.read_text(encoding="utf-8"))["rules"]
+    tested = [TestedRule(**{**one, "rule": Rule(**one["rule"])}) for one in saved]
+    return [one.rule for one in tested if one.kept]
+
+
+@app.command("run-own")
+def run_with_own_checks(
+    llm: Annotated[LLMChoice, typer.Option(help="Which LLM.")],
+    cases: Annotated[CaseSet, typer.Option(help="Which test cases.")] = CaseSet.PRACTICE,
+    rules: Annotated[
+        Path | None, typer.Option(help="Another file with rules, for example of a try-out.")
+    ] = None,
+    case: Annotated[
+        list[str] | None, typer.Option(help="Only this case. Use it again for more cases.")
+    ] = None,
+) -> None:
+    """Stage 2: the guided agent with the checks of the LLM. Finished runs are skipped."""
+    _refuse_text_model(llm)
+    if cases not in (CaseSet.PRACTICE, CaseSet.TOY):
+        typer.echo(f"Stopped: the {cases} cases are locked until the freeze on day 3")
+        raise typer.Exit(code=1)
+    settings, texts = load_own_check_settings(OWN_CHECKS_CONFIG), load_agent_settings(AGENT_CONFIG)
+    files = _case_files(cases)
+    names = _choose_cases(files.names(cases.prefix), case or [])
+    for name in _chosen(llm):
+        chat, llm_settings = _connect(name)
+        own = _load_rules(rules or RESULTS / OWN_CHECKS / f"{file_name(chat.name)}.json")
+        setups = {OwnAgent.SPLIT: setup_name(everything_said_with(own, texts), llm_settings)}
+        seasons = _seasons_to_guess()
+        agent = LangGraphAgent(OwnCheckSteps(chat, texts, seasons, own, _rule_runner(settings)))
+        log = JsonlRunLog(RUN_LOGS / OWN_CHECKS / cases / f"{file_name(chat.name)}.jsonl")
+        records = log.read()
+        step = RunStep((OwnAgent.SPLIT,), (LabelKind.HIDDEN,), (name,))
+        plan = plan_runs([step], name, names, lambda _case, kind: Label(kind))
+        left = left_to_do(plan, records, setups)
+        typer.echo(f"\n{chat.name}: {len(own)} rules, {len(plan) - len(left)} of {len(plan)} done")
+        investigate = _investigate({OwnAgent.SPLIT: agent}, files, chat.name)
+        try:
+            for record in run_plan(left, investigate, setups, log, [60, 60, 300], time.sleep):
+                records.append(record)
+                typer.echo(f"  {_describe_result(record)}")
+        except NoAnswerError as error:
+            typer.echo(f"Stopped: {error}. Start this command again later, to go on")
+            raise typer.Exit(code=1) from None
+
+
+@app.command("score-own")
+def score_own_checks(
+    cases: Annotated[CaseSet, typer.Option(help="Which test cases.")] = CaseSet.PRACTICE,
+) -> None:
+    """How many answers are right with own checks, next to our other agents? Newest rules only."""
+    newest = []
+    for records in _logs_in(RUN_LOGS / OWN_CHECKS / cases):
+        newest += [one for one in records if one["setup"] == records[-1]["setup"]]
+    if not newest:
+        typer.echo("There are no runs yet")
+        raise typer.Exit(code=1)
+    truth = _case_files(cases).load_truth()
+    typer.echo(f"\n{count_with_others(newest, _read_logs(cases), truth).to_string(index=False)}")
+
+
 @app.command("make-outside-results")
 def make_outside_results(
     cases: Annotated[CaseSet, typer.Option(help="Which test cases.")] = CaseSet.MAIN,
@@ -1324,9 +1470,13 @@ def _make_agent(
 
     The text model does not, because it has only 20 requests per day.
     """
-    seasons = pd.read_csv(TABLES / "season_averages.csv")[["league", "season"]].to_numpy()
-    names = [f"{league} {season}" for league, season in seasons] if guess else []
+    names = _seasons_to_guess() if guess else []
     return LangGraphAgent(AgentSteps(kind, chat, settings, names, first_runs))
+
+
+def _seasons_to_guess() -> list[str]:
+    seasons = pd.read_csv(TABLES / "season_averages.csv")[["league", "season"]].to_numpy()
+    return [f"{league} {season}" for league, season in seasons]
 
 
 def _run_log(cases: CaseSet, llm: str, later: bool = False) -> JsonlRunLog:

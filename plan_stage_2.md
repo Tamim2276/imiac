@@ -65,11 +65,11 @@ All of them get the same cases, the same alert and a hidden season, on both LLMs
 
 ### Day 2: Saturday 2 January. The LLM writes its own checks (25% to 50%)
 
-- [ ] 2.1 A prompt that asks for rules which right data must always follow. It has only the columns and their meaning.
-- [ ] 2.2 The LLM writes every rule as one sentence and a small Python function. The function counts how often a match breaks the rule. It runs in the closed box (`tools/python_box`).
-- [ ] 2.3 A program tests every rule on normal data from before the cases. A rule stays only if normal matches almost never break it. The limit is in the config.
+- [x] 2.1 A prompt that asks for rules which right data must always follow. It has only the columns and their meaning.
+- [x] 2.2 The LLM writes every rule as one sentence and a small Python function. The function counts how often a match breaks the rule. It runs in the closed box (`tools/python_box`).
+- [x] 2.3 A program tests every rule on normal data from before the cases. A rule stays only if normal matches almost never break it. The limit is in the config.
 - [ ] 2.4 Each LLM writes its own checks once. Save all of them, also the ones that the program threw away, with the reason.
-- [ ] 2.5 The guided agent uses these checks in the place of ours. All other steps stay the same.
+- [x] 2.5 The guided agent uses these checks in the place of ours. All other steps stay the same.
 - [ ] 2.6 Try it on the practice cases. Improve the texts only here.
 
 **Decision:** look at the checks of each LLM.

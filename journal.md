@@ -231,6 +231,7 @@ IEEE asks authors to report AI-generated text, figures, images and code in the a
 | 27 Dec | Wrote the Day 8 code and tests (freeze, score of the chosen fix), read the practice runs, wrote the questions for the predictions. The author chose the predictions | Yes: code and tables |
 | 30 Dec | Wrote the guide for the writer of the paper, checked the references, drew the figure with the steps of the new agent | Yes: figure and references. The text of the guide must not be copied |
 | 1 Jan | Wrote the plan, settings, code and tests for the later runs of the second test, the DVC step for their tables, and the plan of stage 2. Wrote the rule and the list of the new faults, their code, tests and cases, and what we expect | Yes, if these results go into the paper |
+| 1 Jan | Wrote the prompt, code and tests for the step in which each LLM writes its own checks, and improved this prompt on the practice cases | Yes, if these results go into the paper |
 | 27 Dec | Wrote the Day 7 code and tests, the quiz questions and the answer key, the rule for the famous and quiet seasons, and the three facts | Yes: code, quiz, labels and tables |
 
 ---
@@ -286,6 +287,25 @@ Guided agent against the others, all three seasons together, in percentage point
 - **Good to know when we read the results:** some new faults are easy to see in single balls, for example 10 runs on one ball (scaled) or -9 runs (noisy). We did not change this, because Jenga makes them like that.
 - **Expectations** (`configs/new_faults/results.yaml`), written after the cases were built and before the first run: the split agent is better than one prompt (above 0), and at least 10 points better than smolagents and the normal agent. In words: it finds fewer new faults than old ones, and it is weakest on scaled runs and missing wickets.
 - **Frozen at 16:05**, then the four frozen ways started on both LLMs: 160 runs for each. Nobody reads the answers before the freeze on Day 3. They are in `results/runs/new_faults` and `results/runs/outside/new_faults`.
+- At 17:25, a faulty test of ours made Ollama load the model again, in the middle of run `more_004` of smolagents on Qwen. The settings were the same and the run went on, so we keep it. The test is fixed and now uses a fake LLM.
+
+**Stage 2, Day 2: the LLM writes its own checks** (started on 1 January, not finished)
+
+- **How it works:** the LLM gets only the columns with their meaning: no data, no case, no alert, no measure of ours. It sends one rule after the other, each with a small Python function. The function runs in the closed box on 400 random old matches with right data, 100 from each league, all older than the cases. A rule stays if at most 10% of these matches break it. We set the 10% before we saw the first rule. Settings and texts: `configs/own_checks/write.yaml`, command: `uv run whyfail write-checks`.
+- **The agent with these checks** (`split_own_checks`) has the same questions, order and texts as the split agent. Only the measures are different: five values of the innings table (total, predicted, error, runs and wickets after 10 overs) and the rules of the LLM. Command: `uv run whyfail run-own`.
+- **Four try-outs of the writing prompt with Gemini.** All files are in `results/runs/own_checks_tries`.
+
+| Try | What was new in the prompt | Rules that stay | Right causes, 10 practice cases |
+| --- | --- | --- | --- |
+| 1 | 15 good rules, any kind | 15 of 15, almost all about one value ("runs are not below 0") | not run |
+| 2 | 5 rules from each group: one value, one row, several rows | 15 of 15, with "an over has 6 legal balls" | 5 |
+| 3 | Every column of the balls must be in a rule that compares data | 15 of 16. The only new rule about batters: "the batter is not the bowler" | not run |
+| 4 | First a short plan for every column, and every column must be in a rule about several balls | 18 of 18, with "a batter who is out faces no more balls" (7.8% of the old matches break it) | 6 |
+
+- For comparison, the same 10 practice cases with a hidden season on Gemini: one prompt 9, `normal` 7, `single` 7, split agent with our checks 6 (`uv run whyfail score-own --cases practice`). These cases are unclear on purpose, and 10 are too few to compare agents.
+- **What to say in the paper:** the LLM wrote every rule itself, but we improved the prompt after we saw that the first rules were too simple. We knew the faults when we did this. The changes ask for more kinds of rules and for every column, and name no fault. `tests/unit/test_write_rules.py` checks that the prompt has none of our measures, faults or leagues.
+- **Weak point that we can see already:** no rule looks at the change of ends after 1 or 3 runs. So the agent still misses lost runs on the practice cases.
+- **Next:** Qwen tries the same prompt when the GPU is free. Only then, each LLM writes its real checks, once.
 
 ### 30 December 2026, Day 10 (100% done)
 

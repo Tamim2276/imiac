@@ -1,0 +1,85 @@
+# Stage 2, day 2: each LLM writes its own checks. It sees only the columns and their meaning: no
+# data, no case, no alert, no measure of ours, and no example of a fault.
+#     uv run whyfail write-checks --llm gemini
+
+# So many good rules from each group. The groups are the usual ones for checks of data: one value, one
+# row, and several rows together. In a first try without groups, Gemini wrote almost only the first
+# kind ("runs are not below 0").
+wanted: 5
+groups:
+  one_value: "looks at one value alone"
+  one_row: "compares different columns of the same ball or of the same match"
+  several_rows: "needs several balls of a match together"
+# Every column of the balls must be in a good rule that compares several balls. In a second try
+# without this, no rule looked at the columns batter and bowler. In a third try, a rule about one ball
+# was enough, and the only rule about them was "the batter is not the bowler".
+compare_groups: [several_rows]
+columns: [over, ball, batter, bowler, runs, extras, legal, wicket]
+most_tries: 40 # stop after so many rules, good or bad
+# A rule stays if at most this share of normal matches breaks it. We chose the limit before we saw
+# the first rule. It is not 0, because right data has rare exceptions.
+largest_share: 0.10
+
+# Normal matches for the test of the rules: random ones from the seasons that the old score models
+# learned from. They are older than every case.
+matches_per_league: 100
+seed: 2027
+
+box:
+  folder: tools/python_box
+  seconds: 60 # for one rule on all matches
+
+# The LLM writes code, so the local LLM needs more room. The same values as for smolagents.
+local:
+  context_tokens: 32768
+  max_output_tokens: 4096
+
+texts:
+  system: |
+    You know the rules of T20 cricket well, and you write correct Python code. Always reply with a function call.
+  task: |
+    We collect data about the first 10 overs of first innings in T20 cricket. Every match here reached the end of over 10, and no match was shortened. Before people use new data, a program checks it. Your job is to write these checks.
+
+    Write rules that right data always follows, because of the laws of cricket or because of the meaning of the columns. Later, the checks run on new matches. They must notice when something was recorded wrongly, in any column and in any way. A difference in how teams play is not an error.
+
+    One match has this data.
+
+    match: a dictionary with these keys
+    - match, venue, batting_team, bowling_team: codes, as text
+    - runs_10, wickets_10: runs and wickets after 10 overs. They are counted from the balls
+    - total: the final total after 20 overs
+
+    balls: a pandas table, one row for each ball of the first 10 overs, in the order bowled
+    - over (1 to 10), ball (1, 2, 3 ... in the order bowled, it starts again in every over)
+    - batter: the batter who faces this ball, as a code
+    - bowler: a code
+    - runs: all runs of the ball
+    - extras: the runs of the ball that the batter did not score
+    - legal: False for a wide or a no-ball
+    - wicket: True if a batter is out on this ball
+
+    The data has nothing else. For example, it does not say how a batter was out, or what kind of extra it was.
+
+    Call submit_rule once for every rule. The program tests each rule at once on old matches with right data, and tells you the result. A rule stays only if at most {largest_share:.0%} of these matches break it.
+
+    We need {wanted} good rules from each of these groups, and you have {most_tries} tries for all of them:
+    {groups}
+
+    Every column of balls must be in at least one good rule from the group {compare_groups}.
+
+    A wrong value often still looks possible: it has the right type and is in the normal range. Good rules notice it too, because it does not fit to the other data. Think about what the laws of cricket say about each column. Every rule should find another kind of error.
+
+    First write a short plan as text, without a function call. Go through the columns of balls one by one. For each column, say what the laws of cricket say about its values from one ball to the next, and in a whole over. After the plan, send your rules one by one.
+  kept: "Good, the rule stays: {share:.1%} of the old matches break it. {progress} Send the next rule. It should find another kind of error."
+  broken: "The rule does not stay: {share:.1%} of the old matches break it, and their data is right. So the rule or the code is wrong. {progress} Send a better version or another rule."
+  error: "The rule does not stay, because the code does not work:\n{error}\n{progress} Send a better version or another rule."
+  full: "The rule does not stay, because you have enough good rules from the group {group}, and this one uses no new column. {progress} Send another rule."
+  progress: "Good rules until now: {kept}. Columns of balls that no rule about several balls uses yet: {unused}. You have {left} tries left."
+  reminder: Now call submit_rule with your next rule.
+  # What the LLM fills in for every rule.
+  fields:
+    name: "a short name for what is counted, in small letters with _"
+    group: "the group of the rule"
+    rule: "the rule that right data follows, in one sentence"
+    counts: "what the function counts in one match, in a few words. Say only what is counted, not if it is good or bad"
+    code: "Python code with a function count(match, balls) that returns how often this match breaks the rule, as a number. 0 means that it never does. pandas is pd and numpy is np"

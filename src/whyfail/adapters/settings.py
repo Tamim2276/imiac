@@ -30,6 +30,7 @@ from whyfail.application.outside_agent import OutsideSettings
 from whyfail.application.paper_tables import PaperSettings
 from whyfail.application.run_experiment import RunStep
 from whyfail.application.try_pairs import Pair
+from whyfail.application.write_rules import WritingSettings, WritingTexts
 from whyfail.domain.causes import FaultyPart
 from whyfail.domain.labels import LabelKind
 from whyfail.domain.new_faults import ErrorType, NewFault
@@ -284,6 +285,34 @@ class BoxSettings(_Settings):
     seconds: float
 
 
+class OwnCheckSettings(_Settings):
+    """Stage 2: how an LLM writes its own checks. `local` changes settings of the local LLM."""
+
+    wanted: int
+    groups: dict[str, str]
+    compare_groups: list[str]
+    columns: list[str]
+    most_tries: int
+    largest_share: float
+    matches_per_league: int
+    seed: int
+    box: BoxSettings
+    local: dict[str, int]
+    texts: WritingTexts
+
+    @property
+    def writing(self) -> WritingSettings:
+        return WritingSettings(
+            wanted=self.wanted,
+            groups=self.groups,
+            compare_groups=self.compare_groups,
+            columns=self.columns,
+            most_tries=self.most_tries,
+            largest_share=self.largest_share,
+            texts=self.texts,
+        )
+
+
 class OutsideAgentSettings(_Settings):
     """The ready-made agent. `local` replaces some settings of the local LLM."""
 
@@ -323,6 +352,10 @@ def load_case_settings(path: Path) -> CaseSettings:
 
 def load_new_fault_settings(path: Path) -> NewFaultSettings:
     return NewFaultSettings.model_validate(_read_yaml(path))
+
+
+def load_own_check_settings(path: Path) -> OwnCheckSettings:
+    return OwnCheckSettings.model_validate(_read_yaml(path))
 
 
 def load_agent_settings(path: Path) -> AgentSettings:
