@@ -1,15 +1,17 @@
 \begin{tabular}{@{}llrrrrrr@{}}
 \toprule
- &  & \multicolumn{3}{c}{Gemini} & \multicolumn{3}{c}{Qwen} \\
+ &  & \multicolumn{3}{c}{Qwen} & \multicolumn{3}{c}{Gemini} \\
 \cmidrule(lr){3-5}\cmidrule(lr){6-8}
 Test & Agent & hidden & famous & quiet & hidden & famous & quiet \\
 \midrule
-main (85) & smolagents & 38 & 43 & 36 & 23 & 26 & 23 \\
- & One prompt & 63 & 63 & 67 & 26 & 25 & 31 \\
- & Free agent & 60 & 53 & 60 & 23 & 22 & 23 \\
- & Guided agent & 73 & 73 & 73 & 73 & 71 & 73 \\
+main (85) & smolagents & 23 & 26 & 23 & 38 & 43 & 36 \\
+ & One prompt & 26 & 25 & 31 & 63 & 63 & 67 \\
+ & Free agent & 23 & 22 & 23 & 60 & 53 & 60 \\
+ & Guided agent & 73 & 71 & 73 & 73 & 73 & 73 \\
 \addlinespace
-second (41) & Free agent & 33 & 29 & 26 & 15 & 13 & 16 \\
- & Guided agent & 40 & 38 & 38 & 36 & 34 & 34 \\
+second (41) & smolagents & 10 & 10 & 16 & 20 & 24 & 20 \\
+ & One prompt & 17 & 14 & 14 & 36 & 36 & 38 \\
+ & Free agent & 15 & 13 & 16 & 33 & 29 & 26 \\
+ & Guided agent & 36 & 34 & 34 & 40 & 38 & 38 \\
 \bottomrule
 \end{tabular}

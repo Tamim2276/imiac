@@ -12,18 +12,20 @@ Each agent sees the same data with a different season name: hidden, true, a famo
 
 ## Results
 
-Right causes with a hidden season:
+The study is about the local LLM (Qwen 3.5 9B). Gemini 3.8 Live is the strong LLM for comparison. Right causes with a hidden season:
 
-| Agent | Test | Gemini 3.8 Live | Qwen 3.5 9B (local) |
-| --- | --- | --- | --- |
-| [smolagents](https://github.com/huggingface/smolagents): writes its own code | 85 main cases | 38 | 23 |
-| One prompt: sees all checks at once, no agent | 85 main cases | 63 | 26 |
-| Free agent: chooses its own checks | 85 main cases | 60 | 23 |
-| Guided agent: gets one small question for each unusual number | 85 main cases | 73 | 73 |
-| Free agent | 41 cases from two other leagues | 33 | 15 |
-| Guided agent | 41 cases from two other leagues | 40 | 36 |
+| Way to use the LLM | Qwen: main cases (85) | Qwen: two other leagues (41) | Qwen: new faults (40) | Gemini: 85 | Gemini: 41 | Gemini: 40 |
+| --- | --- | --- | --- | --- | --- | --- |
+| [smolagents](https://github.com/huggingface/smolagents): writes its own code | 23 | 10 | 11 | 38 | 20 | 26 |
+| One prompt: sees all checks at once, no agent | 26 | 17 | 7 | 63 | 36 | 32 |
+| Free agent: chooses its own checks | 23 | 15 | 9 | 60 | 33 | 28 |
+| Guided agent: gets one small question for each unusual number | **73** | **36** | **31** | 73 | 40 | 30 |
 
-We made the data faults ourselves, and we chose the checks for these kinds of faults. All tables have 95% intervals: see `results/tables/paper/`. The figures are in `results/figures/paper/`. Decisions, limits and results that we did not expect are in `journal.md`.
+- **On the small local LLM**, the guided agent is clearly better than the other ways in all three tests.
+- **On Gemini**, it has no clear gain over one prompt.
+- **New faults** are six kinds from published lists that nobody had in mind when the checks were chosen. The guided agent misses one of them completely (runs times 10). In these 40 cases the data is always broken, so look at the 18 cases with a real change, too: `results/tables/paper/new_faults.csv`.
+
+We put all faults into the data ourselves, and we chose the checks for the four kinds in the main cases. All tables have 95% intervals: see `results/tables/paper/`. The figures are in `results/figures/paper/`. Decisions, limits and results that we did not expect are in `journal.md`.
 
 ## Install
 
@@ -37,7 +39,7 @@ Everything was tested on Windows 11 only.
 
 ## Get the data and the logs
 
-The data and the logs of the agents are too large for Git. They are in one backup file (42 MB). Unpack it in the project folder. On Windows, use Git Bash:
+The data and the logs of the agents are too large for Git. They are in one backup file (46 MB). Unpack it in the project folder. On Windows, use Git Bash:
 
 ```bash
 unzip /path/to/backup.zip
@@ -64,7 +66,8 @@ git status results      # no changed file means: the same results
 | `choose-model`, `drift-test` | the score model, and its error in every season |
 | `try-pairs`, `build-cases`, `build-new-cases` | test cases with a known cause |
 | `make-labels`, `make-new-labels` | the season name that an agent sees in each run |
-| `make-results`, `make-new-results`, `make-outside-results` | all result tables, from the logs |
+| `build-new-faults` | test cases with new faults |
+| `make-results`, `make-new-results`, `make-outside-results`, `make-later-results`, `make-new-fault-results` | all result tables, from the logs |
 | `make-paper` | the tables (CSV and LaTeX) and figures of the paper |
 
 ## Read what an agent did

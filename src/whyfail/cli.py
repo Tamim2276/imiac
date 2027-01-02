@@ -114,9 +114,12 @@ from whyfail.application.own_checks import OwnAgent, OwnCheckSteps, everything_s
 from whyfail.application.paper_tables import (
     MAIN,
     SECOND,
+    THIRD,
     PaperSettings,
     effects_for_figure,
     make_paper_tables,
+    new_fault_types,
+    new_faults,
     shares_for_figure,
 )
 from whyfail.application.ports import ChatError, ChatModel, MatchRecord, RunStats, ScoreModel
@@ -1489,31 +1492,43 @@ def make_outside_results(
 def make_paper() -> None:
     """Day 10: the tables (CSV and LaTeX) and the figures of the paper, from the saved results.
 
-    First run `make-results` for both tests, and `make-outside-results`.
+    It needs the tables of `make-results`, `make-outside-results` (both tests) and
+    `make-new-fault-results`.
     """
     settings = load_paper_settings(PAPER_CONFIG)
     main, second = TABLES / CaseSet.MAIN, TABLES / CaseSet.NEW_LEAGUES
-    outside = TABLES / OUTSIDE / CaseSet.MAIN
-    answers = pd.read_csv(outside / "right_answers.csv")
+    outside, later = TABLES / OUTSIDE / CaseSet.MAIN, TABLES / OUTSIDE / CaseSet.NEW_LEAGUES
+    new = TABLES / OUTSIDE / CaseSet.NEW_FAULTS
+    answers = {
+        MAIN: pd.read_csv(outside / "right_answers.csv"),
+        SECOND: pd.read_csv(later / "right_answers.csv"),
+    }
+    on_new_faults = pd.read_csv(new / "right_answers.csv")
     tables = make_paper_tables(
-        {MAIN: answers, SECOND: pd.read_csv(second / "right_answers.csv")},
+        answers,
         {
             MAIN: pd.read_csv(main / "comparisons.csv"),
             SECOND: pd.read_csv(second / "comparisons.csv"),
             OUTSIDE: pd.read_csv(outside / "comparisons.csv"),
+            "later": pd.read_csv(later / "comparisons.csv"),
+            "new_faults": pd.read_csv(new / "comparisons.csv"),
             "after": _compare_after_the_results(settings),
         },
         pd.read_csv(main / "wrong_answers.csv"),
         pd.read_csv(main / "label_effect.csv"),
         settings,
     )
+    real = pd.read_csv(new / "real_changes.csv")
+    tables["new_faults"] = new_faults(on_new_faults, real, settings)
+    tables["new_fault_types"] = new_fault_types(pd.read_csv(new / "by_fault.csv"), settings)
     for name, table in tables.items():
         save_table(TABLES / PAPER / f"{name}.csv", table)
         save_latex(TABLES / PAPER / f"{name}.tex", table)
         typer.echo(f"\n{name}\n{table.to_string(index=False)}")
     folder = FIGURES / PAPER
     names = list(settings.agents.values())
-    draw_right_causes(shares_for_figure(answers, settings), folder / "right_causes.pdf", names)
+    shares = shares_for_figure({**answers, THIRD: on_new_faults}, settings)
+    draw_right_causes(shares, folder / "right_causes.pdf", names)
     effects = pd.read_csv(outside / "label_effect.csv")
     shown = effects_for_figure(effects, settings)
     draw_label_effects(shown, folder / "label_effect.pdf", settings.agents)

@@ -487,10 +487,15 @@ stages:
       - results/tables/main/label_effect.csv
       - results/tables/main/wrong_answers.csv
       - results/tables/new_leagues/comparisons.csv
-      - results/tables/new_leagues/right_answers.csv
       - results/tables/outside/main/comparisons.csv
       - results/tables/outside/main/label_effect.csv
       - results/tables/outside/main/right_answers.csv
+      - results/tables/outside/new_faults/by_fault.csv
+      - results/tables/outside/new_faults/comparisons.csv
+      - results/tables/outside/new_faults/real_changes.csv
+      - results/tables/outside/new_faults/right_answers.csv
+      - results/tables/outside/new_leagues/comparisons.csv
+      - results/tables/outside/new_leagues/right_answers.csv
       - src/whyfail/adapters/case_files.py
       - src/whyfail/adapters/jsonl_run_log.py
       - src/whyfail/application/make_results.py

@@ -122,11 +122,11 @@ With these checks, the agent was weak on the practice cases (Gemini 2 of 10, Qwe
 
 ### Day 5: Tuesday 5 January. Package and backup (90% to 100%)
 
-- [ ] 5.1 Update the paper tables and figures, the Overleaf project and both guides.
-- [ ] 5.2 Update the Banglish PDF for the supervisor.
-- [ ] 5.3 Make the new zip for the writer. Say clearly which numbers are new.
-- [ ] 5.4 Backup zip with data and logs, then upload it.
-- [ ] 5.5 Full check: tests, `ruff`, `lint-imports`, `dvc status`.
+- [x] 5.1 Update the paper tables and figures, the Overleaf project and both guides.
+- [x] 5.2 Update the Banglish PDF for the supervisor.
+- [x] 5.3 Make the new zip for the writer. Say clearly which numbers are new.
+- [ ] 5.4 Backup zip with data and logs (made on 2 January), then upload it (not done yet).
+- [x] 5.5 Full check: tests, `ruff`, `lint-imports`, `dvc status`.
 
 **Commit:** `git commit -m "Update the paper package with stage 2"`
 

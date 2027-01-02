@@ -19,6 +19,9 @@ SETTINGS = PaperSettings(
     labels={"hidden": "hidden", "famous_wrong": "famous"},
     effects=(EffectRow("main", "New minus old", "new against old"),),
     after_the_results=ResultSettings(1, 10, (), ()),
+    own_checks={"own": "Own checks"},
+    faults={"scaled": "Runs times 10"},
+    fault_agents={"split": "New"},
 )
 
 
@@ -58,7 +61,37 @@ def test_programs_without_an_llm_and_other_labels_are_left_out():
     pd.testing.assert_frame_equal(
         with_others, paper_tables.right_causes({"main": answers()}, SETTINGS)
     )
-    assert set(paper_tables.shares_for_figure(answers(others), SETTINGS)["llm"]) == {"Big", "Small"}
+    shares = paper_tables.shares_for_figure({"main": answers(others)}, SETTINGS)
+    assert shares["llm"].tolist() == ["Big", "Big", "Small", "Small"]
+    assert set(shares["agent"]) == {"Old agent", "New agent"}
+    assert set(shares["test"]) == {"main (85)"}
+
+
+def test_new_faults_stand_next_to_the_real_changes():
+    def table(runs, first):
+        pairs = [(llm, agent) for llm in ("big", "small") for agent in ("normal", "split", "own")]
+        return pd.DataFrame(
+            [
+                {"llm": llm, "agent": agent, "right_cause": first + place, "runs": runs}
+                for place, (llm, agent) in enumerate(pairs)
+            ]
+        )
+
+    found = paper_tables.new_faults(table(40, 20), table(18, 10), SETTINGS)
+    assert found["Agent"].tolist() == ["Old agent", "New agent", "Own checks"]
+    assert found.iloc[2].tolist() == ["Own checks", 22, 12, 25, 15]
+    assert list(found)[1:3] == ["Big|new faults /40", "Big|real changes /18"]
+    with pytest.raises(ValueError, match="no results"):
+        paper_tables.new_faults(table(40, 20).head(5), table(18, 10), SETTINGS)
+
+
+def test_every_new_fault_has_its_own_row():
+    row = {"bug": "scaled", "agent": "split", "runs": 7}
+    rows = [{**row, "llm": "big", "right_cause": 0}, {**row, "llm": "small", "right_cause": 3}]
+    found = paper_tables.new_fault_types(pd.DataFrame(rows), SETTINGS)
+    assert found.to_dict("records") == [
+        {"Fault": "Runs times 10", "n": 7, "Big|New": 0, "Small|New": 3}
+    ]
 
 
 def test_a_missing_result_is_an_error_and_not_a_gap():
@@ -83,7 +116,7 @@ def test_effects_show_the_change_and_its_interval():
         {**names, "llm": "small", "change": 0.0, "low": 0.0, "high": 0.0},
         {**names, "llm": "small", "outcome": "fix_works", "change": 9.0, "low": 9.0, "high": 9.0},
     ]
-    table = paper_tables.effects({"main": pd.DataFrame(rows)}, SETTINGS)
+    table = paper_tables.effects({"main": pd.DataFrame(rows)}, SETTINGS.effects, SETTINGS)
     assert table.to_dict("records") == [
         {
             **{"Comparison": "New minus old", "Test": "main"},
@@ -146,7 +179,7 @@ def test_the_figures_give_the_same_bytes_again(tmp_path):
         seasons[f"{kind}_direction"] = [0.0, -8.0]
         seasons[f"{kind}_direction_low"] = [-3.0, -12.0]
         seasons[f"{kind}_direction_high"] = [3.0, -4.0]
-    shares = paper_tables.shares_for_figure(answers(), SETTINGS)
+    shares = paper_tables.shares_for_figure({"main": answers(), "new": answers()}, SETTINGS)
     names = list(SETTINGS.agents.values())
     draw = {
         "seasons": lambda path: draw_directions([seasons, seasons], 2023, path),
@@ -164,8 +197,10 @@ def test_the_real_settings_name_only_comparisons_that_exist():
         "main": load_result_settings(configs / "results.yaml"),
         "second": load_result_settings(configs / "new_leagues/results.yaml"),
         "outside": load_result_settings(configs / "outside_results.yaml"),
+        "later": load_result_settings(configs / "new_leagues/later_results.yaml"),
+        "new_faults": load_result_settings(configs / "new_faults/results.yaml"),
         "after": settings.after_the_results,
     }
-    for row in settings.effects:
+    for row in (*settings.effects, *settings.season_effects):
         assert row.comparison in {one.name for one in known[row.test].comparisons}
     assert "cricket_laws" not in settings.agents

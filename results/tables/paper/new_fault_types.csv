@@ -1,0 +1,7 @@
+Fault,n,Qwen|One prompt,Qwen|Guided,Gemini|One prompt,Gemini|Guided
+Swapped wickets,7,2,7,6,7
+Wrong wickets,7,3,7,6,6
+Swapped runs,7,0,7,7,7
+Noisy runs,7,1,6,3,6
+Missing wickets,5,1,4,5,4
+Runs times 10,7,0,0,5,0

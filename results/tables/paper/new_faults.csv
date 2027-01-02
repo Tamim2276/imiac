@@ -1,0 +1,7 @@
+Agent,Qwen|new faults /40,Qwen|real changes /18,Gemini|new faults /40,Gemini|real changes /18
+smolagents,11,4,26,17
+One prompt,7,18,32,18
+Free agent,9,17,28,18
+Guided agent,31,14,30,17
+"One prompt, own checks",20,16,38,17
+"Guided agent, own checks",18,11,26,12

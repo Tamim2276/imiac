@@ -156,6 +156,7 @@ Notes for writing the paper. Add to it after every finished piece of work.
 | 28 Dec | smolagents runs on all 85 main cases, with both LLMs. Its setup is frozen before the first of these runs | 10 practice cases cannot show a difference. With both LLMs, the comparison is complete. The local LLM needs about 16 hours, and there is time |
 | 29 Dec, later | The main message of the paper: agents that choose their own checks often miss the cause. Fixed checks and small questions fix this, even with a small LLM. The famous season stays as a question that we tested but could not confirm | It is what both tests show. The famous season did more harm than the quiet one in the main cases, but not in the second test |
 | 1 Jan | One prompt and smolagents also run on the 41 cases of the second test, with both LLMs and three labels: 492 runs. The plan and what we expect are frozen before the first run | A reviewer can ask why only our own two agents are there. We knew all other results when we planned this, and the paper must say so. We report every result |
+| 2 Jan | The paper is about the local LLM, and Gemini is the strong LLM for comparison. Both stay in all tables | Chosen after the results, and the paper says so. On the local LLM, the guided agent leads clearly in all three tests. On Gemini it has no clear gain over one prompt. A local LLM is free, private and works offline |
 | 1 Jan | Stage 2 (`plan_stage_2.md`): a test with faults that the split agent was not built for. They follow by a fixed rule from published lists (Jenga, EDBT 2021, and A Catalog of Data Errors, arXiv 2604.09277). The agent stays as it is. After that, a version where the LLM writes its own checks | The largest limit: we knew the four faults when we chose the measures. Only new faults can show if the agent works for more than these four |
 | 30 Dec | In the paper, the old agent (`normal`) is called the **free agent**, and the new agent (`split`) the **guided agent**. Only names changed, no number. Older entries and the files with all results keep the old names | "Old" and "new" sound like two versions of our own work. The free agent stands for the usual design, where the LLM chooses its own checks |
 | 29 Dec, later | The paper compares only LLM agents: the old agent, the new agent, one prompt and smolagents. No program without an LLM is in the paper: not the three laws of cricket, not the fixed rules, not "always retrain". This replaces the row below | The goal is to compare with existing agents and to make a good one. The program with the laws works because we know the faults that we made. All three go, because showing only the weaker ones would give a wrong picture. The results stay in this journal and in `results/`. So the paper must not say that an LLM is needed, or that simpler ways fail |
@@ -237,6 +238,7 @@ IEEE asks authors to report AI-generated text, figures, images and code in the a
 | 1 Jan | Wrote the plan, settings, code and tests for the later runs of the second test, the DVC step for their tables, and the plan of stage 2. Wrote the rule and the list of the new faults, their code, tests and cases, and what we expect | Yes, if these results go into the paper |
 | 1 Jan | Wrote the prompt, code and tests for the step in which each LLM writes its own checks, and improved this prompt on the practice cases | Yes, if these results go into the paper |
 | 2 Jan | Wrote the code and tests for one prompt with own checks, the plan of the real runs, what we expect, the freeze, and the tables of Day 4. Started and watched the runs | Yes, if these results go into the paper |
+| 2 Jan | Proposed the focus on the local LLM with Gemini as comparison, made the new paper tables and the main figure, and updated the template, both guides and the explanation in Banglish | Yes: tables, figure and structure |
 | 27 Dec | Wrote the Day 7 code and tests, the quiz questions and the answer key, the rule for the famous and quiet seasons, and the three facts | Yes: code, quiz, labels and tables |
 
 ---
@@ -244,6 +246,16 @@ IEEE asks authors to report AI-generated text, figures, images and code in the a
 ## 5. Daily log
 
 ### 2 January 2027
+
+**Stage 2, Day 5: the paper package with the new focus**
+
+- **New focus (decision of the author, after all results):** the paper is about the small local LLM. Gemini is the strong LLM for comparison, and its numbers stay in every table. The first idea was to leave Gemini out, because its result could be misunderstood. We did not do this: both LLMs were planned from the start, and leaving one out after the results would be cherry-picking. The paper says that the focus was chosen after the results.
+- **What the paper can say:** with checks made by people and small questions, the small local LLM finds about as many causes as the large one (73 and 73 of 85, 36 and 40 of 41, 31 and 30 of 40). The large LLM has no clear gain over one prompt in any test.
+- `configs/paper.yaml`: the local LLM stands first. New tables in `results/tables/paper`: `new_faults`, `new_fault_types`, `season_effects`. `effects` now has all three tests, and `right_causes` has all four ways in the second test. No old number changed (`diff -rq` of all other result tables against a copy from before).
+- New main figure `results/figures/paper/right_causes.pdf`: the gap between the two LLMs in all three tests, hidden season.
+- New in `paper/references.bib`: Jenga (EDBT 2021, checked with its DOI) and A Catalog of Data Errors (checked with arXiv).
+- **Backup:** one zip file with all data, all logs and the MLflow database (46.1 MB, 1,689 files). Every file was compared with the original after packing. It replaces the backups of December.
+- **Problem:** `uv run pytest` for all tests at once stopped, because two test files had the same name (`test_rule_runner.py` in `unit` and in `integration`). We had run the two folders separately, so we did not see it. The one in `unit` is now `test_rule_runner_retry.py`.
 
 **Stage 2, Day 4: results on the new faults** (first look at the answers, after the commit of the freeze, `9a348c7`)
 

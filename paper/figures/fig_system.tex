@@ -5,7 +5,7 @@
 \begin{tikzpicture}
 \useasboundingbox (0,-10.2) rectangle (181,62);
 \stage{0}{38}{7}{62}{prgc}{1}{Data and model}
-\stage{44}{88}{7}{62}{keyc}{2}{85 + 41 test cases}
+\stage{44}{88}{7}{62}{keyc}{2}{85 + 41 + 40 test cases}
 \stage{94}{142}{7}{62}{llmc}{3}{Diagnosis}
 \stage{148}{181}{7}{62}{resc}{4}{Evaluation}
 % 1
@@ -32,7 +32,7 @@
 % 3
 \node[key,text width=42mm](la) at (118,48.7){\textcolor{keyc}{\faTag}\ \textbf{Season label}\\hidden, true or wrong};
 \node[llm,text width=42mm,minimum height=16mm](ag) at (118,32){\textcolor{llmc}{\ig{\faRobot}}\ \textbf{Agent}\\finds out why the\\predictions became bad};
-\node[llm,text width=42mm](ll) at (118,14.5){\textcolor{llmc}{\ig{\faBrain}}\ \textbf{LLM}\\Gemini 3.8 Live or Qwen 3.5 9B};
+\node[llm,text width=42mm](ll) at (118,14.5){\textcolor{llmc}{\ig{\faBrain}}\ \textbf{LLM}\\Qwen 3.5 9B or Gemini 3.8 Live};
 \draw[ar](la)--(ag);\draw[ar,<->](ag)--(ll);
 % 4
 \node[res,text width=27mm,minimum height=13mm](an) at (164.5,46.5){\textcolor{resc}{\ig{\faClipboardCheck}}\ \textbf{Answer}\\cause, part, action};

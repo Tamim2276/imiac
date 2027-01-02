@@ -49,10 +49,12 @@
 
 \subsection{Test Cases}
 % 85 main cases: 65 data broke, 10 game changed, 10 both. The faults are made by us.
+% 41 cases of the second test, and 40 cases with new faults from published lists.
 \todo{text}
 
 \subsection{Agents}
 % Free agent, guided agent, one prompt, smolagents. Who gets the prepared checks, and who does not?
+% Qwen is the local LLM and the main subject. Gemini is the strong LLM for comparison.
 \todo{text}
 
 \subsection{Season Labels}
@@ -86,6 +88,24 @@
   \scriptsize
   \setlength{\tabcolsep}{2.4pt}
   \papertable{effects}
+\end{table}
+
+\subsection{Faults That Nobody Had in Mind}
+% ../journal.md, 2 January. 40 cases with 6 other faults from published lists. Always give the numbers of
+% the 18 real changes too: in all 40 new cases the data is broken, so "data broke" is always right.
+\todo{text}
+
+\begin{table}[t]
+  \centering
+  % Facts for the caption: right causes, hidden season. new faults: 40 cases, the data is always broken.
+  % real changes: the 18 cases of both tests where only the game has changed.
+  % own checks: the LLM wrote the checks itself. The other ways use checks made by people
+  % (smolagents has none).
+  \caption{\todo{caption}}
+  \label{tab:new}
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \resizebox{\columnwidth}{!}{\papertable{new_faults}}
 \end{table}
 
 \subsection{The Effect of the Season Name}
