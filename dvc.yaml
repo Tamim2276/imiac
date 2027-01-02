@@ -409,6 +409,66 @@ stages:
       - results/tables/new_faults/rejected_cases.csv:
           cache: false
 
+  make-new-fault-results:
+    desc: All six ways on the new faults, and on the cases where only the game has changed (stage 2, day 4)
+    cmd: whyfail make-new-fault-results
+    deps:
+      - configs/agent.yaml
+      - configs/cases.yaml
+      - configs/experiment.yaml
+      - configs/llms.yaml
+      - configs/new_faults/experiment.yaml
+      - configs/new_faults/faults.yaml
+      - configs/new_faults/results.yaml
+      - configs/new_leagues/cases.yaml
+      - configs/new_leagues/experiment.yaml
+      - configs/new_leagues/later_experiment.yaml
+      - configs/outside_agent.yaml
+      - configs/own_checks/results.yaml
+      - configs/own_checks/runs.yaml
+      - configs/own_checks/write.yaml
+      - data/cases
+      - data/labels.csv
+      - data/new_faults/cases
+      - data/new_leagues/cases
+      - data/new_leagues/labels.csv
+      - results/own_checks/sessions
+      - results/runs/main
+      - results/runs/new_faults
+      - results/runs/new_leagues
+      - results/runs/new_leagues_later
+      - results/runs/outside/main
+      - results/runs/outside/new_faults
+      - results/runs/outside/new_leagues
+      - results/runs/own_checks/main
+      - results/runs/own_checks/new_faults
+      - results/runs/own_checks/new_leagues
+      - src/whyfail/adapters/case_files.py
+      - src/whyfail/adapters/jsonl_run_log.py
+      - src/whyfail/application/make_results.py
+      - src/whyfail/application/new_fault_results.py
+      - src/whyfail/application/own_checks.py
+      - src/whyfail/application/run_experiment.py
+      - src/whyfail/application/score_runs.py
+      - src/whyfail/domain/intervals.py
+      - src/whyfail/domain/paired.py
+      - src/whyfail/domain/scoring.py
+    outs:
+      - results/tables/outside/new_faults/answers.csv:
+          cache: false
+      - results/tables/outside/new_faults/by_fault.csv:
+          cache: false
+      - results/tables/outside/new_faults/comparisons.csv:
+          cache: false
+      - results/tables/outside/new_faults/costs.csv:
+          cache: false
+      - results/tables/outside/new_faults/predictions.csv:
+          cache: false
+      - results/tables/outside/new_faults/real_changes.csv:
+          cache: false
+      - results/tables/outside/new_faults/right_answers.csv:
+          cache: false
+
   make-paper:
     desc: The tables (CSV and LaTeX) and the figures of the paper, from all results (Day 10)
     cmd: whyfail make-paper

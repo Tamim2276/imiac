@@ -1284,3 +1284,209 @@ stages:
       hash: md5
       md5: bc09c8de89a44d02637c16253a2b166b
       size: 37072
+  make-new-fault-results:
+    cmd: whyfail make-new-fault-results
+    deps:
+    - path: configs/agent.yaml
+      hash: md5
+      md5: cc8ff38a6d5c093406f93e1de60f54f6
+      size: 10776
+    - path: configs/cases.yaml
+      hash: md5
+      md5: 2c94e8d9750a509e738352bc7c3f1068
+      size: 7971
+    - path: configs/experiment.yaml
+      hash: md5
+      md5: af5154a2b0ad1ead329f7fd02a087aaa
+      size: 1941
+    - path: configs/llms.yaml
+      hash: md5
+      md5: 22859434848f13e95359ee2646aa6743
+      size: 952
+    - path: configs/new_faults/experiment.yaml
+      hash: md5
+      md5: 6bc6f4f179c37086abcf90f42b1efc42
+      size: 552
+    - path: configs/new_faults/faults.yaml
+      hash: md5
+      md5: 5f9a560a6d9195f5dd3014ef0547c792
+      size: 6223
+    - path: configs/new_faults/results.yaml
+      hash: md5
+      md5: fa94ac370f907e9253ded178d7b9ebaf
+      size: 1594
+    - path: configs/new_leagues/cases.yaml
+      hash: md5
+      md5: 54f68ad5f9ce11cafcbcc7bfbd3d81c8
+      size: 833
+    - path: configs/new_leagues/experiment.yaml
+      hash: md5
+      md5: 90fc32e5ace160bcd02f8b4e5ba4f30e
+      size: 360
+    - path: configs/new_leagues/later_experiment.yaml
+      hash: md5
+      md5: ea45878b3bea18a158cefbb926c44547
+      size: 637
+    - path: configs/outside_agent.yaml
+      hash: md5
+      md5: 161ddcf7734e1c159208877a673adeb9
+      size: 2017
+    - path: configs/own_checks/results.yaml
+      hash: md5
+      md5: bf8fb16e434f1e73de29685fd1f8a5ab
+      size: 1862
+    - path: configs/own_checks/runs.yaml
+      hash: md5
+      md5: c61f822989b154498dd18d7f0382a636
+      size: 746
+    - path: configs/own_checks/write.yaml
+      hash: md5
+      md5: 40cd7598dc9fe444ba7524b4346710b6
+      size: 6387
+    - path: data/cases
+      hash: md5
+      md5: d0e905e15e6f42faa23b1086e40b3101.dir
+      size: 3387373
+      nfiles: 279
+    - path: data/labels.csv
+      hash: md5
+      md5: 74427b3ce599a3c130872c7c1c913b89
+      size: 35689
+    - path: data/new_faults/cases
+      hash: md5
+      md5: 973c7702a76e0c81a872da2febcf6f55.dir
+      size: 973528
+      nfiles: 81
+    - path: data/new_leagues/cases
+      hash: md5
+      md5: dcd896cb6e8d33cacbf97bf16c2e912d.dir
+      size: 939034
+      nfiles: 83
+    - path: data/new_leagues/labels.csv
+      hash: md5
+      md5: 20244cd876fc34dfd7a6fa5887fdc0c6
+      size: 10360
+    - path: results/own_checks/sessions
+      hash: md5
+      md5: fb9aa770308c4fe2cd88b9b59c3a8f1a.dir
+      size: 224326
+      nfiles: 10
+    - path: results/runs/main
+      hash: md5
+      md5: f76a942bc8e025366ccc468d65bd6d5f.dir
+      size: 31356820
+      nfiles: 2
+    - path: results/runs/new_faults
+      hash: md5
+      md5: 361e0ecf2c859bac06338897c993243b.dir
+      size: 1821878
+      nfiles: 2
+    - path: results/runs/new_leagues
+      hash: md5
+      md5: 30f7e38cdcc1eb91037108e6077f46e5.dir
+      size: 4444013
+      nfiles: 2
+    - path: results/runs/new_leagues_later
+      hash: md5
+      md5: 501eeac1699b7c2b21dc01368463dad7.dir
+      size: 1576312
+      nfiles: 2
+    - path: results/runs/outside/main
+      hash: md5
+      md5: b040a2b2232a5d1783432db73cf146f8.dir
+      size: 18433151
+      nfiles: 2
+    - path: results/runs/outside/new_faults
+      hash: md5
+      md5: b56c53c99ebed04c09f15ddea6144388.dir
+      size: 3146715
+      nfiles: 2
+    - path: results/runs/outside/new_leagues
+      hash: md5
+      md5: 3aa70a2a0a7a8d32589b8bf7324ba8fc.dir
+      size: 9355188
+      nfiles: 2
+    - path: results/runs/own_checks/main
+      hash: md5
+      md5: 4dc9f0e79892de03caee4cae86b140b7.dir
+      size: 151923
+      nfiles: 2
+    - path: results/runs/own_checks/new_faults
+      hash: md5
+      md5: e623e7f00340bd7a34244b0ca514ef20.dir
+      size: 919070
+      nfiles: 2
+    - path: results/runs/own_checks/new_leagues
+      hash: md5
+      md5: 7fd3bb6022e909d416a2219131a13011.dir
+      size: 113016
+      nfiles: 2
+    - path: src/whyfail/adapters/case_files.py
+      hash: md5
+      md5: 66e31dbb1b6e6b44ff4a1b5219190fdf
+      size: 1959
+    - path: src/whyfail/adapters/jsonl_run_log.py
+      hash: md5
+      md5: 56298936044b583e97d36cf36345e799
+      size: 1825
+    - path: src/whyfail/application/make_results.py
+      hash: md5
+      md5: 38feb405a2e1a5ac9e03477d635c148c
+      size: 19149
+    - path: src/whyfail/application/new_fault_results.py
+      hash: md5
+      md5: 357cd2347f3aabd83e40710fad799c8e
+      size: 1857
+    - path: src/whyfail/application/own_checks.py
+      hash: md5
+      md5: 26acec9be6b0ba6c0e7a0fe0614a241f
+      size: 11244
+    - path: src/whyfail/application/run_experiment.py
+      hash: md5
+      md5: 0916175a180c3c1a832c3c93af8d3579
+      size: 8228
+    - path: src/whyfail/application/score_runs.py
+      hash: md5
+      md5: 6e7c8e76c874e8d7cfd43189cd3fac3a
+      size: 10558
+    - path: src/whyfail/domain/intervals.py
+      hash: md5
+      md5: 6111ab5130f1e1d994d5874e3bdeaa11
+      size: 1800
+    - path: src/whyfail/domain/paired.py
+      hash: md5
+      md5: 67f295bb834b18d818008a830918db5f
+      size: 2942
+    - path: src/whyfail/domain/scoring.py
+      hash: md5
+      md5: d28657d2295221b32458f5f86043f7a3
+      size: 1711
+    outs:
+    - path: results/tables/outside/new_faults/answers.csv
+      hash: md5
+      md5: 172690215dcd5c1f397c248650284ea6
+      size: 2326
+    - path: results/tables/outside/new_faults/by_fault.csv
+      hash: md5
+      md5: c9a13daa25f8efb55734a69d5dd05a96
+      size: 3325
+    - path: results/tables/outside/new_faults/comparisons.csv
+      hash: md5
+      md5: d34be80a3d33d1a2b09753a3acabfc15
+      size: 7237
+    - path: results/tables/outside/new_faults/costs.csv
+      hash: md5
+      md5: 9d76416208996389d16b3f362863b023
+      size: 909
+    - path: results/tables/outside/new_faults/predictions.csv
+      hash: md5
+      md5: c0687fb34e2cc5382c05ff03d57d51d0
+      size: 1337
+    - path: results/tables/outside/new_faults/real_changes.csv
+      hash: md5
+      md5: 0af24293520d1756b89eead1d1af26fc
+      size: 446
+    - path: results/tables/outside/new_faults/right_answers.csv
+      hash: md5
+      md5: 04450d2e541cf3659b695fc03c277a7f
+      size: 1244

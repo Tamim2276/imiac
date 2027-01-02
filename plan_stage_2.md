@@ -102,12 +102,12 @@ With these checks, the agent was weak on the practice cases (Gemini 2 of 10, Qwe
 
 ### Day 4: Monday 4 January. Results (70% to 90%)
 
-- [ ] 4.1 Open all answers for the first time. Tables: right causes for each way, LLM and new fault, and for the 18 cases with a real change.
-- [ ] 4.2 Compare with 95% intervals (whole half-seasons, like in the main test).
-- [ ] 4.3 Which faults does nobody find? Which checks did the LLM miss?
-- [ ] 4.4 Read three logs: one right, one wrong, one of smolagents.
-- [ ] 4.5 DVC steps for all new tables and figures. MLflow has every run.
-- [ ] 4.6 Journal: results, also the bad ones, and the changed limit in Section 3.
+- [x] 4.1 Open all answers for the first time. Tables: right causes for each way, LLM and new fault, and for the 18 cases with a real change.
+- [x] 4.2 Compare with 95% intervals (whole half-seasons, like in the main test).
+- [x] 4.3 Which faults does nobody find? Which checks did the LLM miss?
+- [x] 4.4 Read three logs: one right, one wrong, one of smolagents.
+- [x] 4.5 DVC steps for all new tables and figures. MLflow has every run.
+- [x] 4.6 Journal: results, also the bad ones, and the changed limit in Section 3.
 
 **Decision: what may the paper claim?**
 

@@ -1,0 +1,13 @@
+llm,agent,right_cause,sees_an_error,runs
+gemini-3.8-live,normal,18,0,18
+gemini-3.8-live,one_prompt,18,0,18
+gemini-3.8-live,one_prompt_own_checks,17,0,18
+gemini-3.8-live,smolagents,17,0,18
+gemini-3.8-live,split,17,0,18
+gemini-3.8-live,split_own_checks,12,2,18
+qwen3.5:9b,normal,17,1,18
+qwen3.5:9b,one_prompt,18,0,18
+qwen3.5:9b,one_prompt_own_checks,16,2,18
+qwen3.5:9b,smolagents,4,5,18
+qwen3.5:9b,split,14,0,18
+qwen3.5:9b,split_own_checks,11,1,18

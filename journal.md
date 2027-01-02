@@ -190,6 +190,10 @@ Notes for writing the paper. Add to it after every finished piece of work.
 - The split agent is more than an LLM. The program finds the measures that differ, asks the questions, and joins the answers. The LLM decides what the numbers mean.
 - We chose the measures for these 4 bugs. A program that knows which three measures are laws of cricket solves all toy and exam cases without an LLM (`tests/integration/test_cases.py`). The agents are not told this, they must know the laws. A new kind of fault may need another measure.
 - The split agent looks for wrong grounds or teams only if a rule of cricket is broken.
+- **New faults (2 January):** the limit "we chose the measures for these 4 bugs" is now tested. The locked split agent finds 30 (Gemini) and 31 (local LLM) of 40 cases with 6 other faults from published lists. But it misses all 14 runs with scaled values, and on Gemini it is not clearly better than the other ways. Faults in grounds and teams are too weak to cause an alert, so we can say nothing about them.
+- On the new faults, every right answer is "the data broke". So these numbers must stand next to the 18 cases where only the game has changed.
+- The split agent asks about every measure alone. With checks that an LLM wrote, this loses faults that one prompt finds in one table.
+- The writing step for own checks was changed once after a bad result on the practice cases, before anybody saw an answer on the new faults.
 - The split agent has better tools than the normal agent and `one_prompt`: all measures in one table with 95% ranges, one more measure (the same batter after a wicket), and clearer texts. So a part of its lead can come from these, and not from the small questions.
 - With broken data, only the final totals can show that the game changed, too. If they do not move clearly, no agent can find the second problem.
 - Gemini thinks a little before it replies, and we cannot switch this off. The local LLM does not think. So the two LLMs differ in this too.
@@ -240,6 +244,45 @@ IEEE asks authors to report AI-generated text, figures, images and code in the a
 ## 5. Daily log
 
 ### 2 January 2027
+
+**Stage 2, Day 4: results on the new faults** (first look at the answers, after the commit of the freeze, `9a348c7`)
+
+Source of all numbers: `uv run whyfail make-new-fault-results`, tables in `results/tables/outside/new_faults` (DVC step `make-new-fault-results`). Hidden season, one run for each case.
+
+| Right causes | Gemini, new faults (40) | Gemini, real changes (18) | Local LLM, new faults (40) | Local LLM, real changes (18) |
+| --- | --- | --- | --- | --- |
+| smolagents | 26 | 17 | 11 | 4 |
+| Free agent (`normal`) | 28 | 18 | 9 | 17 |
+| One prompt | 32 | 18 | 7 | 18 |
+| Guided agent, our checks (`split`) | 30 | 17 | **31** | 14 |
+| One prompt, own checks | **38** | 17 | 20 | 16 |
+| Guided agent, own checks | 26 | 12 | 18 | 11 |
+
+- **Read both columns together.** All 40 new cases have broken data, so an agent that always says "the data broke" gets 40 of 40. Only the 18 real changes show if an agent says it too often.
+- **Local LLM:** the guided agent, exactly as it was locked, leads clearly on faults it was not built for: 60.0 points over one prompt [42.1, 76.1], 50.0 over smolagents [34.1, 66.7], 55.0 over the free agent [30.3, 76.7].
+- **Gemini:** no clear difference between the guided agent and the others: -5.0 against one prompt [-25.0, 12.2], 10.0 against smolagents [-12.2, 30.2], 5.0 against the free agent [-17.2, 23.9].
+- **Own checks:** with the same checks, the guided agent is clearly worse than one prompt on Gemini: -30.0 [-43.6, -16.7]. On the local LLM: -5.0 [-27.0, 18.6], not clear. This is against our expectation.
+- Own checks help one prompt: on the local LLM 7 to 20 (32.5 [14.7, 48.6], clear), on Gemini 32 to 38 (15.0 [0.0, 28.2], not clear). For the guided agent on the local LLM, they are clearly worse than our checks: 31 to 18 (-32.5 [-46.2, -17.6]).
+- **Our expectations:** 6 of 12 came true (`predictions.csv`). Five of them are on the local LLM, one on Gemini.
+
+Right causes of the guided agent for every fault:
+
+| Fault | Cases | Our checks: Gemini / local | Own checks: Gemini / local |
+| --- | --- | --- | --- |
+| Swapped wickets | 7 | 7 / 7 | 7 / 4 |
+| Wrong wickets | 7 | 6 / 7 | 7 / 7 |
+| Swapped runs | 7 | 7 / 7 | 1 / 0 |
+| Noisy runs | 7 | 6 / 6 | 7 / 7 |
+| Missing wickets | 5 | 4 / 4 | 1 / 0 |
+| Scaled runs (x10) | 7 | **0 / 0** | 3 / 0 |
+
+- **Every new case is found by at least 2 of the 12 ways.** So no case is impossible.
+- **Why the guided agent misses all scaled runs:** it judges every measure alone and asks "can this happen in cricket?". In `more_001` it sees 76.5 runs after 10 overs in period A and 108.5 in B, and says that modern batting explains it. It has no check for the largest number of runs on one ball.
+- **Why it is weak with own checks:** the same step. In `more_002`, Gemini's own rule "the runs of a ball are at least its extras" is broken 0 times per match in A and 5.84 times in B. The guided agent asks only about this one measure, and the LLM says "real cricket". One prompt sees the same numbers in one table, and says that the runs are recorded wrongly. So the rule was good, and the single question lost it.
+- **What the local LLM did not write:** a rule that compares runs with extras. So swapped runs break none of its rules (`more_002`, `more_010`, `more_022`).
+- **One log of smolagents** (Gemini, `more_003`, wrong wickets): it types the tables into its code by hand, with "100" as a placeholder for the runs, instead of using the tables that are loaded. It sees a match with 11 wickets, calls this incorrect, but gives no answer in 20 steps.
+- Expected in words, and true: the guided agent finds fewer new faults than old ones (Gemini 75% and local LLM 78%, against 86% for both in the main test), and it is weakest on scaled runs. Expected, but wrong: it is not weak on missing wickets with our checks (4 of 5), and own checks are not best on scaled runs.
+
 
 **Stage 2, Day 3: one prompt with the same checks** (not frozen yet)
 

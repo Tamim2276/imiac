@@ -1,0 +1,13 @@
+llm,agent,label,runs,right_cause,right_data_question,right_game_question,right_faulty_part,right_action,right_cause_percent,fix_works,fix_works_percent,clue_in_evidence,no_answer,data_broke_right,data_broke_runs,game_changed_right,game_changed_runs,both_right,both_runs
+gemini-3.8-live,normal,hidden,40,28,28,28,28,18,70.0,23,57.5,0,0,28,40,0,0,0,0
+gemini-3.8-live,one_prompt,hidden,40,32,34,32,33,23,80.0,28,70.0,0,0,32,40,0,0,0,0
+gemini-3.8-live,split,hidden,40,30,31,34,27,30,75.0,30,75.0,0,0,30,40,0,0,0,0
+gemini-3.8-live,one_prompt_own_checks,hidden,40,38,38,38,38,31,95.0,34,85.0,0,0,38,40,0,0,0,0
+gemini-3.8-live,smolagents,hidden,40,26,27,26,26,25,65.0,25,62.5,0,2,26,40,0,0,0,0
+gemini-3.8-live,split_own_checks,hidden,40,26,26,28,23,26,65.0,26,65.0,0,0,26,40,0,0,0,0
+qwen3.5:9b,normal,hidden,40,9,11,9,7,10,22.5,10,25.0,0,0,9,40,0,0,0,0
+qwen3.5:9b,one_prompt,hidden,40,7,14,7,5,7,17.5,10,25.0,0,1,7,40,0,0,0,0
+qwen3.5:9b,split,hidden,40,31,32,32,23,31,77.5,31,77.5,0,0,31,40,0,0,0,0
+qwen3.5:9b,one_prompt_own_checks,hidden,40,20,27,20,23,20,50.0,23,57.5,0,1,20,40,0,0,0,0
+qwen3.5:9b,smolagents,hidden,40,11,18,11,11,11,27.5,13,32.5,0,18,11,40,0,0,0,0
+qwen3.5:9b,split_own_checks,hidden,40,18,18,21,17,18,45.0,18,45.0,0,3,18,40,0,0,0,0

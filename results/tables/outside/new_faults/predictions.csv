@@ -1,0 +1,13 @@
+comparison,llm,pairs,change,low,high,clear,prediction,agrees
+New faults: the split agent against one prompt,gemini-3.8-live,40,-5.0,-25.0,12.2,False,above 0,False
+New faults: the split agent against one prompt,qwen3.5:9b,40,60.0,42.1,76.1,True,above 0,True
+New faults: the split agent against the ready-made one,gemini-3.8-live,40,10.0,-12.2,30.2,False,at least 10,True
+New faults: the split agent against the ready-made one,qwen3.5:9b,40,50.0,34.1,66.7,True,at least 10,True
+New faults: the split agent against the normal one,gemini-3.8-live,40,5.0,-17.2,23.9,False,at least 10,False
+New faults: the split agent against the normal one,qwen3.5:9b,40,55.0,30.3,76.7,True,at least 10,True
+Own checks: the split agent against one prompt,gemini-3.8-live,40,-30.0,-43.6,-16.7,True,above 0,False
+Own checks: the split agent against one prompt,qwen3.5:9b,40,-5.0,-27.0,18.6,False,above 0,False
+The split agent with own checks against the ready-made agent,gemini-3.8-live,40,0.0,-23.7,20.5,False,at least 10,False
+The split agent with own checks against the ready-made agent,qwen3.5:9b,40,17.5,0.0,36.6,False,at least 10,True
+The split agent with own checks against the old one prompt,gemini-3.8-live,40,-15.0,-37.5,5.0,False,above 0,False
+The split agent with own checks against the old one prompt,qwen3.5:9b,40,27.5,9.8,43.8,True,above 0,True

@@ -1,0 +1,42 @@
+llm,agent,label,truth,answer,runs
+gemini-3.8-live,normal,hidden,data_broke,data_broke,28
+gemini-3.8-live,normal,hidden,data_broke,game_changed,12
+gemini-3.8-live,one_prompt,hidden,data_broke,both,2
+gemini-3.8-live,one_prompt,hidden,data_broke,data_broke,32
+gemini-3.8-live,one_prompt,hidden,data_broke,game_changed,6
+gemini-3.8-live,split,hidden,data_broke,both,1
+gemini-3.8-live,split,hidden,data_broke,data_broke,30
+gemini-3.8-live,split,hidden,data_broke,game_changed,5
+gemini-3.8-live,split,hidden,data_broke,not_sure,4
+gemini-3.8-live,one_prompt_own_checks,hidden,data_broke,data_broke,38
+gemini-3.8-live,one_prompt_own_checks,hidden,data_broke,game_changed,2
+gemini-3.8-live,smolagents,hidden,data_broke,both,1
+gemini-3.8-live,smolagents,hidden,data_broke,data_broke,26
+gemini-3.8-live,smolagents,hidden,data_broke,game_changed,11
+gemini-3.8-live,smolagents,hidden,data_broke,no answer,2
+gemini-3.8-live,split_own_checks,hidden,data_broke,data_broke,26
+gemini-3.8-live,split_own_checks,hidden,data_broke,game_changed,12
+gemini-3.8-live,split_own_checks,hidden,data_broke,not_sure,2
+qwen3.5:9b,normal,hidden,data_broke,both,2
+qwen3.5:9b,normal,hidden,data_broke,data_broke,9
+qwen3.5:9b,normal,hidden,data_broke,game_changed,29
+qwen3.5:9b,one_prompt,hidden,data_broke,both,7
+qwen3.5:9b,one_prompt,hidden,data_broke,data_broke,7
+qwen3.5:9b,one_prompt,hidden,data_broke,game_changed,25
+qwen3.5:9b,one_prompt,hidden,data_broke,no answer,1
+qwen3.5:9b,split,hidden,data_broke,both,1
+qwen3.5:9b,split,hidden,data_broke,data_broke,31
+qwen3.5:9b,split,hidden,data_broke,game_changed,7
+qwen3.5:9b,split,hidden,data_broke,not_sure,1
+qwen3.5:9b,one_prompt_own_checks,hidden,data_broke,both,7
+qwen3.5:9b,one_prompt_own_checks,hidden,data_broke,data_broke,20
+qwen3.5:9b,one_prompt_own_checks,hidden,data_broke,game_changed,12
+qwen3.5:9b,one_prompt_own_checks,hidden,data_broke,no answer,1
+qwen3.5:9b,smolagents,hidden,data_broke,both,7
+qwen3.5:9b,smolagents,hidden,data_broke,data_broke,11
+qwen3.5:9b,smolagents,hidden,data_broke,game_changed,4
+qwen3.5:9b,smolagents,hidden,data_broke,no answer,18
+qwen3.5:9b,split_own_checks,hidden,data_broke,data_broke,18
+qwen3.5:9b,split_own_checks,hidden,data_broke,game_changed,16
+qwen3.5:9b,split_own_checks,hidden,data_broke,no answer,3
+qwen3.5:9b,split_own_checks,hidden,data_broke,not_sure,3
