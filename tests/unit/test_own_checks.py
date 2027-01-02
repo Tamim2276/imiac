@@ -10,8 +10,10 @@ from whyfail.adapters.langgraph_agents import LangGraphAgent
 from whyfail.adapters.settings import load_agent_settings
 from whyfail.application.agent_questions import AgentKind, questions_for
 from whyfail.application.agent_run import as_record
+from whyfail.application.agent_steps import everything_said
 from whyfail.application.own_checks import (
     COLUMNS,
+    OwnAgent,
     OwnCheckSteps,
     OwnMeasure,
     everything_said_with,
@@ -60,9 +62,9 @@ class FakeRunner:
         return Counts(table, {rule.name: "NameError" for rule in rules if rule.code == "error"})
 
 
-def investigate(case, *sessions):
+def investigate(case, *sessions, agent=OwnAgent.SPLIT):
     chat = FakeChat(sessions)
-    steps = OwnCheckSteps(chat, SETTINGS, ["IPL 2020"], RULES, FakeRunner())
+    steps = OwnCheckSteps(agent, chat, SETTINGS, ["IPL 2020"], RULES, FakeRunner())
     return LangGraphAgent(steps).investigate(case, HIDDEN), chat
 
 
@@ -172,7 +174,9 @@ def test_the_questions_and_texts_are_those_of_the_split_agent():
         ]
     evidence = own[0].functions[-1].parameters["properties"]["evidence"]["items"]["enum"]
     assert evidence == [*COLUMNS, "zero_runs"]
-    first, second = (everything_said_with(rules, SETTINGS) for rules in (RULES, RULES[:1]))
+    first, second = (
+        everything_said_with(OwnAgent.SPLIT, rules, SETTINGS) for rules in (RULES, RULES[:1])
+    )
     assert first != second
 
 
@@ -201,3 +205,39 @@ def test_the_agent_hears_how_many_rules_are_left_out(broken):
     assert "odd_overs" not in data
     assert data.endswith("(1 more checks say nothing new, so they are not shown)")
     assert run.answer is not None
+
+
+# One prompt with the same checks
+
+ANSWER = {"reason": "", "cause": "data_broke", "faulty_part": "runs", "action": "repair"}
+
+
+def test_one_prompt_reads_the_table_of_the_split_agent(broken):
+    _, split = investigate(
+        broken, [BROKEN], [CHECK, data_report()], [game_report()], [ACTION], [GUESS]
+    )
+    final = call("submit_answer", **ANSWER, evidence=[1])
+    run, chat = investigate(broken, [final], [GUESS], agent=OwnAgent.ONE_PROMPT)
+    assert (run.agent, run.error) == ("one_prompt_own_checks", "")
+    assert run.answer.cause is Cause.DATA_BROKE
+    assert chat.received[0] == ("start", ["submit_answer"])
+    table = told(split)[0]
+    assert table in chat.received[1][1]
+    # It reads what each rule counts, and nothing about a rule that is not in the table.
+    assert "- zero_runs: balls with 0 runs" in chat.systems[0]
+    assert "odd_overs" not in chat.systems[0]
+    assert [one.function for one in run.calls] == ["no_code", "compare_periods", "submit_answer"]
+
+
+def test_one_prompt_keeps_its_old_text_and_form():
+    own = everything_said_with(OwnAgent.ONE_PROMPT, RULES, SETTINGS)
+    old = everything_said(AgentKind.ONE_PROMPT, SETTINGS)
+    assert {name: said for name, said in own.items() if name != "rules"} == old
+    assert own != everything_said_with(OwnAgent.SPLIT, RULES, SETTINGS)
+
+
+def test_the_evidence_of_one_prompt_is_the_number_of_the_table(broken):
+    wrong, right = (call("submit_answer", **ANSWER, evidence=[number]) for number in (2, 1))
+    run, chat = investigate(broken, [wrong, right], [GUESS], agent=OwnAgent.ONE_PROMPT)
+    assert "evidence must be numbers of your checks: [1]" in told(chat)[0]
+    assert run.answer.evidence == (1,)

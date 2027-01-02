@@ -1,0 +1,13 @@
+# Stage 2, day 3: the runs of the guided agent and of one prompt with the checks that each LLM wrote.
+# Every run once, and only with a hidden season.
+#     uv run whyfail run-own --llm gemini --cases new_faults
+# and the same for `main`, `new_leagues` and `--llm local`.
+
+# All 40 cases with new faults, and every case where only the game has changed: 10 of the main test
+# and 8 of the second test. They show if the checks see an error in right data. An empty list: all.
+cases:
+  new_faults: []
+  main: [case_002, case_003, case_008, case_017, case_026, case_043, case_054, case_059, case_063, case_076]
+  new_leagues: [new_003, new_004, new_012, new_018, new_026, new_033, new_034, new_037]
+
+pauses: [60, 60, 300, 900, 1800, 1800, 3600, 3600]

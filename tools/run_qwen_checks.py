@@ -1,11 +1,17 @@
 """The local LLM writes its checks in 5 sessions, and tries them on practice and toy cases.
 
 Start it with `bash tools/run_qwen_checks.sh`. It runs the normal commands one after the other, and
-reads their output to draw a live progress bar.
+reads their output to draw a live progress bar. With `real` at the end, it runs the real cases
+instead (only after `whyfail freeze-own`).
+
+Ollama keeps old conversations in the memory of the computer, up to 8 GB. On 2 January 2027 this
+filled the memory and stopped the script. So the model is unloaded from time to time.
 """
 
 from __future__ import annotations
 
+import contextlib
+import json
 import os
 import re
 import shutil
@@ -13,14 +19,18 @@ import subprocess
 import sys
 import threading
 import time
+import urllib.request
 from pathlib import Path
 
 PROGRAM = [str(Path(sys.executable).with_name("whyfail"))]
 LOGS = Path("results/runs/qwen_checks")
 SESSIONS = 5
 MOST_RULES = 40  # in one session. Most sessions end earlier
-CASES = {"practice": 10, "toy": 20}
-WRITING = 0.75  # this share of the whole time, from earlier runs. The cases need the rest
+CASES = {"practice": 20, "toy": 40}  # two agents for each case
+REAL_CASES = {"new_faults": 80, "main": 20, "new_leagues": 16}
+RUNS_PER_LOAD = 3  # after so many runs, the model is unloaded. Each run fills about 200 MB
+OLLAMA, MODEL = "http://127.0.0.1:11434", "qwen3.5:9b"
+WRITING = 0.7  # this share of the whole time, from earlier runs. The cases need the rest
 SETTINGS = {
     "PYTHONPATH": "src",
     "PYTHONUNBUFFERED": "1",
@@ -32,33 +42,53 @@ SETTINGS = {
 class Progress:
     """Reads the output of the commands, line by line."""
 
-    def __init__(self) -> None:
-        self.sessions = self.rules = self.stay = self.cases = 0
+    def __init__(self, sessions: int = SESSIONS, planned: int = sum(CASES.values())) -> None:
+        self.to_write, self.planned = sessions, planned
+        self.sessions = self.rules = self.stay = self.cases = self.new = 0
 
     def read(self, line: str) -> None:
         if re.match(r"Session \d+ (is|was) finished", line):
             self.sessions += 1
+            self.new += found_new(line)
             self.rules = self.stay = 0
         elif re.match(r"  (stays|thrown) ", line):
             self.rules += 1
             self.stay += line.startswith("  stays")
-        elif re.match(r"  (practice|toy)_\d+ ", line):
+        elif re.match(r"  [a-z_]+_\d+ ", line):
             self.cases += 1
+            self.new += self.cases % RUNS_PER_LOAD == 0
         elif found := re.search(r"rules, (\d+) of \d+ done", line):
             self.cases += int(found[1])
 
     @property
     def share(self) -> float:
         now = min(self.rules / MOST_RULES, 0.9)
-        cases = self.cases / sum(CASES.values())
+        cases = self.cases / self.planned
+        if not self.to_write:
+            return cases
         return WRITING * (self.sessions + now) / SESSIONS + (1 - WRITING) * cases
 
     def __str__(self) -> str:
-        if self.sessions < SESSIONS:
-            return (
-                f"session {self.sessions + 1} of {SESSIONS}: {self.rules} rules, {self.stay} stay"
-            )
-        return f"cases: {self.cases} of {sum(CASES.values())}"
+        if self.sessions < self.to_write:
+            now = f"{self.rules} rules, {self.stay} stay"
+            return f"session {self.sessions + 1} of {self.to_write}: {now}"
+        return f"runs: {self.cases} of {self.planned}"
+
+
+def found_new(line: str) -> bool:
+    """A session that was written now, not before this start."""
+    return " is finished" in line
+
+
+def unload() -> None:
+    """Free the memory. Ollama first finishes the answer that it is writing, then loads again."""
+    request = urllib.request.Request(
+        f"{OLLAMA}/api/generate",
+        data=json.dumps({"model": MODEL, "keep_alive": 0}).encode(),
+        headers={"Content-Type": "application/json"},
+    )
+    with contextlib.suppress(OSError):  # it is only a help. The run itself notices a dead Ollama
+        urllib.request.urlopen(request, timeout=10).close()
 
 
 def draw(progress: Progress, seconds: float, share_before: float, columns: int) -> str:
@@ -72,12 +102,16 @@ def draw(progress: Progress, seconds: float, share_before: float, columns: int) 
     return line[: columns - 1]
 
 
-def run_all() -> int:
+def run_all(real: bool = False) -> int:
     LOGS.mkdir(parents=True, exist_ok=True)
-    steps = {"write": ["write-checks", "--llm", "local"]}
-    steps |= {name: ["run-own", "--llm", "local", "--cases", name] for name in CASES}
-    progress, started, before = Progress(), time.monotonic(), None
-    print("Qwen writes its checks, then tries them on practice and toy cases. Ctrl+C stops it.")
+    cases = REAL_CASES if real else CASES
+    steps = {} if real else {"write": ["write-checks", "--llm", "local"]}
+    steps |= {name: ["run-own", "--llm", "local", "--cases", name] for name in cases}
+    progress = Progress(0 if real else SESSIONS, sum(cases.values()))
+    started, before, unloads = time.monotonic(), None, 0
+    what = "runs the real cases" if real else "writes its checks, then tries them on test cases"
+    print(f"Qwen {what}. Ctrl+C stops it.")
+    unload()
     for name, command in steps.items():
         log = LOGS / f"{name}.txt"
         process = subprocess.Popen(
@@ -93,6 +127,9 @@ def run_all() -> int:
         try:
             while reader.is_alive():
                 reader.join(1)
+                if progress.new > unloads:
+                    unloads = progress.new
+                    unload()
                 # Everything up to the first new rule or case was there before this start.
                 if before is None and (progress.rules or progress.cases):
                     before = progress.share
@@ -111,6 +148,9 @@ def run_all() -> int:
             print(f"\n\nIt stopped with a problem:\n{_end_of(log)}")
             print(f"Start the script again to go on. The whole log: {log}")
             return code
+    if real:  # nobody reads these answers before Day 4
+        print("\n\nFinished.")
+        return 0
     print(f"\n\nFinished.\n{_end_of(LOGS / 'write.txt', lines=1)}")
     for name in CASES:
         print(f"\n{name} cases:", flush=True)
@@ -136,4 +176,4 @@ def _clock(seconds: float) -> str:
 
 
 if __name__ == "__main__":
-    sys.exit(run_all())
+    sys.exit(run_all(real=sys.argv[1:] == ["real"]))

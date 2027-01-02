@@ -315,6 +315,13 @@ class OwnCheckSettings(_Settings):
         )
 
 
+class OwnRunSettings(_Settings):
+    """Stage 2, day 3: which cases the agents with own checks get. An empty list means all."""
+
+    cases: dict[str, list[str]]
+    pauses: list[float]
+
+
 class OutsideAgentSettings(_Settings):
     """The ready-made agent. `local` replaces some settings of the local LLM."""
 
@@ -371,6 +378,10 @@ def load_label_settings(path: Path) -> WrongSeasons:
 
 def load_experiment_settings(path: Path) -> ExperimentSettings:
     return ExperimentSettings.model_validate(_read_yaml(path))
+
+
+def load_own_run_settings(path: Path) -> OwnRunSettings:
+    return OwnRunSettings.model_validate(_read_yaml(path))
 
 
 def load_outside_agent_settings(path: Path) -> OutsideAgentSettings:

@@ -1,0 +1,15 @@
+{
+  "frozen_at": "2027-01-02T04:42:23+06:00",
+  "files": {
+    "configs/own_checks/write.yaml": "741a0d60fa361e405c5d26b408ed2d79a7d4ddb2f24e061dd49910e6ddfe5c73",
+    "configs/own_checks/runs.yaml": "5f424ad87e73ddf6e8717b075344f7a2580df466dae3841b574c6b5fd0509a41",
+    "configs/own_checks/results.yaml": "4b5b2a9b039ed78da1defaf342c2d2958405758d60a07ab5becf44c98a14103f",
+    "src/whyfail/adapters/rule_runner.py": "2c86b911dc533cc594d26cb55b6a906a192bb4aefe985be6a7aad3e9667ed49b",
+    "src/whyfail/application/own_checks.py": "53f863691afb741cc6ad2812a3d0e74765ba62f5d25abf04fca2852c403cc999",
+    "src/whyfail/application/write_rules.py": "06d5a26ba5638e135edb9b181341a340e21ab7d1bb8e2a139dca04254d5bea7f"
+  },
+  "packages": {
+    "python": "3.11.9"
+  },
+  "checks": "783c24e25f1e7dad258ab02e40cbb775a449c740e95bef5e269afe8b062bef6c"
+}

@@ -232,11 +232,49 @@ IEEE asks authors to report AI-generated text, figures, images and code in the a
 | 30 Dec | Wrote the guide for the writer of the paper, checked the references, drew the figure with the steps of the new agent | Yes: figure and references. The text of the guide must not be copied |
 | 1 Jan | Wrote the plan, settings, code and tests for the later runs of the second test, the DVC step for their tables, and the plan of stage 2. Wrote the rule and the list of the new faults, their code, tests and cases, and what we expect | Yes, if these results go into the paper |
 | 1 Jan | Wrote the prompt, code and tests for the step in which each LLM writes its own checks, and improved this prompt on the practice cases | Yes, if these results go into the paper |
+| 2 Jan | Wrote the code and tests for one prompt with own checks, the plan of the real runs, what we expect, the freeze, and the tables of Day 4. Started and watched the runs | Yes, if these results go into the paper |
 | 27 Dec | Wrote the Day 7 code and tests, the quiz questions and the answer key, the rule for the famous and quiet seasons, and the three facts | Yes: code, quiz, labels and tables |
 
 ---
 
 ## 5. Daily log
+
+### 2 January 2027
+
+**Stage 2, Day 3: one prompt with the same checks** (not frozen yet)
+
+- **One prompt with own checks** (`one_prompt_own_checks`) keeps the text and the form of the old one prompt. It gets the same table of rules that the split agent reads, and the same description of every rule. So the two ways differ only in how they ask.
+- On Gemini, with its real checks and a hidden season. Right causes (`uv run whyfail score-own --cases practice`, and `--cases toy`):
+
+| | Practice (10) | Toy data (20) |
+| --- | --- | --- |
+| One prompt, own checks | 6 | 10 |
+| Split agent, own checks | 6 | 16 |
+| Split agent, our checks | 6 | 20 |
+
+- **Plan of the real runs** (`configs/own_checks/runs.yaml`): both ways on the 40 new faults and on the 18 cases where only the game has changed, hidden season, both LLMs. That is 116 runs for each LLM.
+- **Expectations** (`configs/own_checks/results.yaml`), written before the first run on a real case. They are fixed when `uv run whyfail freeze-own` runs, after the local LLM has written its checks.
+- After the freeze, `run-own` shows only "saved" for the real cases, and `score-own` refuses them. So nobody reads an answer before Day 4.
+- The code that makes the result tables of Day 4 (`make-new-fault-results`) was written before anybody opened an answer on the new faults.
+- **Problem: the computer had no free memory at 03:48, and the local LLM stopped in session 3.** Ollama keeps old conversations in the memory of the computer (limit 8 GB), and `llama-server` had grown to 16.4 GB for a model of 7.2 GB. So the closed box could not start. Sessions 1 and 2 were saved already, and none of their rules has a memory or time error. Session 3 started again from the beginning.
+- Two technical repairs, no change of a text, a rule or a limit: the script unloads the model after every session and after 3 runs (first 10, but that left only 2.2 GB free), and a box that cannot start is tried again two times, 20 seconds apart. In a test, an answer that was being written when the model was unloaded was still complete (all numbers from 1 to 300).
+- **The real 5 sessions of the local LLM:** 147 rules written, 70 stay, 57 of them different. Gemini: 85 written, 82 stay, 78 different. The sessions of the local LLM differ a lot: 14 of 40, 16 of 22, 6 of 40, 18 of 23 and 16 of 22 rules stay. All model replies together took 32 minutes (Gemini: 2 minutes).
+- On the local LLM, with its own checks and a hidden season. Right causes, same commands as above:
+
+| | Practice (10) | Toy data (20) |
+| --- | --- | --- |
+| One prompt, own checks | 7 | 9 |
+| Split agent, own checks | 5 | 14 |
+| Split agent, own checks, first version | 1 | not run |
+| Split agent, our checks | 7 | 20 |
+| One prompt, old version | 6 | not run |
+
+- **Decision (rule 2.10 of `plan_stage_2.md`):** the new checks are better than the first version on practice, for both LLMs (Gemini 2 to 6, local LLM 1 to 5 of 10). Both have at least 5 working rules. So each LLM uses its own new checks.
+- **Against our hopes:** on practice, the split agent with own checks is not better than one prompt with the same checks (Gemini 6 and 6, local LLM 5 and 7). On the toy cases it is (16 and 10, 14 and 9). We expect a lead of the split agent on the new faults, and did not change this after these numbers.
+- **Frozen** on 2 January at 04:42 (`uv run whyfail freeze-own`, `results/tables/own_checks/frozen_setup.json`): prompt, limits, run plan, expectations, code and the checks of both LLMs. Tests before it: 733 unit tests and 46 integration tests passed. A unit test changes frozen files, and the runs stop.
+- **Real runs, Gemini:** 116 of 116 saved between 04:42 and 05:08, no technical problem, no memory error. Nobody has read or counted an answer.
+- **Real runs, local LLM:** 116 of 116 saved between 05:09 and 06:21, no technical problem, no memory error. They were stopped once after 4 saved runs, to unload the model more often, and then went on. Nobody has read or counted an answer.
+- **Next (Day 4):** `uv run whyfail make-new-fault-results` opens all answers on the new faults for the first time.
 
 ### 1 January 2027, after Day 10
 

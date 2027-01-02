@@ -1,0 +1,504 @@
+{
+  "llm": "qwen3.5:9b",
+  "session": 3,
+  "written_at": "2027-01-02T03:56:39+06:00",
+  "settings": {
+    "model": "qwen3.5:9b",
+    "host": "http://localhost:11434",
+    "temperature": 0.0,
+    "seed": 2027,
+    "context_tokens": 65536,
+    "max_output_tokens": 4096,
+    "thinking": false,
+    "timeout_seconds": 300.0,
+    "task": "We collect data about the first 10 overs of first innings in T20 cricket. Every match here reached the end of over 10, and no match was shortened. Before people use new data, a program checks it. Your job is to write these checks.\n\nWrite rules that right data always follows, because of the laws of cricket or because of the meaning of the columns. Later, the checks run on new matches. They must notice when something was recorded wrongly, in any column and in any way. A difference in how teams play is not an error.\n\nOne match has this data.\n\nmatch: a dictionary with these keys. Each value is one text or one number, not a column\n- match, venue, batting_team, bowling_team: codes, as text\n- runs_10, wickets_10: runs and wickets after 10 overs. They are counted from the balls\n- total: the final total after 20 overs\n\nballs: a pandas table, one row for each ball of the first 10 overs, in the order bowled\n- over (1 to 10), ball (1, 2, 3 ... in the order bowled, it starts again in every over)\n- batter: the batter who faces this ball, as a code\n- bowler: a code\n- runs: all runs of the ball\n- extras: the runs of the ball that the batter did not score\n- legal: False for a wide or a no-ball\n- wicket: True if a batter is out on this ball\n\nThe data has nothing else. For example, it does not say how a batter was out, or what kind of extra it was.\n\nHere are 3 old matches with right data. Look for what is the same in every over and after every ball, and ask yourself which law of cricket is the reason. These matches are only examples: a rule must be true for every match.\n\nmatch = match: Match_186, venue: Venue_28, batting_team: Team_28, bowling_team: Team_30, runs_10: 72, wickets_10: 2, total: 158\nballs =\nover,ball,batter,bowler,runs,extras,legal,wicket\n1,1,Player_410,Player_088,1,0,True,False\n1,2,Player_466,Player_088,0,0,True,False\n1,3,Player_466,Player_088,1,0,True,False\n1,4,Player_410,Player_088,0,0,True,False\n1,5,Player_410,Player_088,4,0,True,False\n1,6,Player_410,Player_088,0,0,True,False\n2,1,Player_466,Player_458,0,0,True,False\n2,2,Player_466,Player_458,4,0,True,False\n2,3,Player_466,Player_458,1,0,True,False\n2,4,Player_410,Player_458,4,0,True,False\n2,5,Player_410,Player_458,1,0,True,False\n2,6,Player_466,Player_458,1,0,True,False\n3,1,Player_466,Player_030,0,0,True,False\n3,2,Player_466,Player_030,0,0,True,False\n3,3,Player_466,Player_030,0,0,True,False\n3,4,Player_466,Player_030,0,0,True,False\n3,5,Player_466,Player_030,1,0,True,False\n3,6,Player_410,Player_030,4,0,True,False\n4,1,Player_466,Player_248,0,0,True,False\n4,2,Player_466,Player_248,1,0,True,False\n4,3,Player_410,Player_248,4,0,True,False\n4,4,Player_410,Player_248,1,0,True,False\n4,5,Player_466,Player_248,0,0,True,False\n4,6,Player_466,Player_248,2,0,True,False\n5,1,Player_410,Player_030,0,0,True,False\n5,2,Player_410,Player_030,0,0,True,False\n5,3,Player_410,Player_030,2,0,True,False\n5,4,Player_410,Player_030,6,0,True,False\n5,5,Player_410,Player_030,0,0,True,True\n5,6,Player_622,Player_030,0,0,True,False\n6,1,Player_466,Player_088,0,0,True,True\n6,2,Player_541,Player_088,0,0,True,False\n6,3,Player_541,Player_088,0,0,True,False\n6,4,Player_541,Player_088,0,0,True,False\n6,5,Player_541,Player_088,0,0,True,False\n6,6,Player_541,Player_088,0,0,True,False\n7,1,Player_622,Player_350,1,0,True,False\n7,2,Player_541,Player_350,0,0,True,False\n7,3,Player_541,Player_350,0,0,True,False\n7,4,Player_541,Player_350,1,0,True,False\n7,5,Player_622,Player_350,0,0,True,False\n7,6,Player_622,Player_350,0,0,True,False\n8,1,Player_541,Player_371,4,0,True,False\n8,2,Player_541,Player_371,1,0,True,False\n8,3,Player_622,Player_371,1,0,True,False\n8,4,Player_541,Player_371,1,0,True,False\n8,5,Player_622,Player_371,4,0,True,False\n8,6,Player_622,Player_371,0,0,True,False\n9,1,Player_541,Player_030,1,0,True,False\n9,2,Player_622,Player_030,1,0,True,False\n9,3,Player_541,Player_030,2,0,True,False\n9,4,Player_541,Player_030,1,0,True,False\n9,5,Player_622,Player_030,1,1,True,False\n9,6,Player_541,Player_030,4,0,True,False\n10,1,Player_622,Player_248,0,0,True,False\n10,2,Player_622,Player_248,0,0,True,False\n10,3,Player_622,Player_248,0,0,True,False\n10,4,Player_622,Player_248,6,0,True,False\n10,5,Player_622,Player_248,4,0,True,False\n10,6,Player_622,Player_248,1,0,True,False\n\nmatch = match: Match_342, venue: Venue_27, batting_team: Team_08, bowling_team: Team_24, runs_10: 62, wickets_10: 4, total: 124\nballs =\nover,ball,batter,bowler,runs,extras,legal,wicket\n1,1,Player_244,Player_219,0,0,True,False\n1,2,Player_244,Player_219,0,0,True,False\n1,3,Player_244,Player_219,0,0,True,False\n1,4,Player_244,Player_219,4,0,True,False\n1,5,Player_244,Player_219,0,0,True,False\n1,6,Player_244,Player_219,0,0,True,False\n2,1,Player_588,Player_091,1,0,True,False\n2,2,Player_244,Player_091,0,0,True,False\n2,3,Player_244,Player_091,0,0,True,False\n2,4,Player_244,Player_091,0,0,True,True\n2,5,Player_443,Player_091,0,0,True,False\n2,6,Player_443,Player_091,0,0,True,False\n3,1,Player_588,Player_219,0,0,True,False\n3,2,Player_588,Player_219,1,1,False,False\n3,3,Player_588,Player_219,4,0,True,False\n3,4,Player_588,Player_219,2,0,True,False\n3,5,Player_588,Player_219,0,0,True,False\n3,6,Player_588,Player_219,0,0,True,False\n3,7,Player_588,Player_219,0,0,True,False\n4,1,Player_443,Player_059,1,1,True,False\n4,2,Player_588,Player_059,4,0,True,False\n4,3,Player_588,Player_059,0,0,True,True\n4,4,Player_186,Player_059,0,0,True,False\n4,5,Player_186,Player_059,4,0,True,False\n4,6,Player_186,Player_059,0,0,True,False\n5,1,Player_443,Player_438,1,0,True,False\n5,2,Player_186,Player_438,0,0,True,False\n5,3,Player_186,Player_438,0,0,True,False\n5,4,Player_186,Player_438,0,0,True,False\n5,5,Player_186,Player_438,0,0,True,False\n5,6,Player_186,Player_438,0,0,True,False\n6,1,Player_443,Player_091,0,0,True,False\n6,2,Player_443,Player_091,4,0,True,False\n6,3,Player_443,Player_091,1,0,True,False\n6,4,Player_186,Player_091,0,0,True,False\n6,5,Player_186,Player_091,4,0,True,False\n6,6,Player_186,Player_091,1,0,True,False\n7,1,Player_186,Player_044,0,0,True,False\n7,2,Player_186,Player_044,2,0,True,False\n7,3,Player_186,Player_044,1,0,True,False\n7,4,Player_443,Player_044,1,0,True,False\n7,5,Player_186,Player_044,1,0,True,False\n7,6,Player_443,Player_044,1,0,True,False\n8,1,Player_443,Player_059,0,0,True,False\n8,2,Player_443,Player_059,1,0,True,False\n8,3,Player_186,Player_059,4,0,True,False\n8,4,Player_186,Player_059,2,0,True,False\n8,5,Player_186,Player_059,1,1,True,False\n8,6,Player_443,Player_059,4,0,True,False\n9,1,Player_186,Player_044,0,0,True,False\n9,2,Player_186,Player_044,1,1,True,False\n9,3,Player_443,Player_044,1,1,True,False\n9,4,Player_186,Player_044,0,0,True,False\n9,5,Player_186,Player_044,0,0,True,False\n9,6,Player_186,Player_044,0,0,True,True\n10,1,Player_443,Player_059,1,0,True,False\n10,2,Player_677,Player_059,1,0,True,False\n10,3,Player_443,Player_059,6,0,True,False\n10,4,Player_443,Player_059,1,0,True,False\n10,5,Player_677,Player_059,0,0,True,True\n10,6,Player_008,Player_059,1,0,True,False\n\nmatch = match: Match_293, venue: Venue_42, batting_team: Team_01, bowling_team: Team_27, runs_10: 70, wickets_10: 2, total: 144\nballs =\nover,ball,batter,bowler,runs,extras,legal,wicket\n1,1,Player_631,Player_091,1,1,True,False\n1,2,Player_437,Player_091,0,0,True,False\n1,3,Player_437,Player_091,1,0,True,False\n1,4,Player_631,Player_091,1,0,True,False\n1,5,Player_437,Player_091,1,0,True,False\n1,6,Player_631,Player_091,0,0,True,False\n2,1,Player_437,Player_289,2,0,True,False\n2,2,Player_437,Player_289,1,0,True,False\n2,3,Player_631,Player_289,1,1,True,False\n2,4,Player_437,Player_289,0,0,True,False\n2,5,Player_437,Player_289,1,1,True,False\n2,6,Player_631,Player_289,0,0,True,False\n3,1,Player_437,Player_091,1,0,True,False\n3,2,Player_631,Player_091,1,0,True,False\n3,3,Player_437,Player_091,1,0,True,False\n3,4,Player_631,Player_091,1,1,False,False\n3,5,Player_631,Player_091,0,0,True,False\n3,6,Player_631,Player_091,0,0,True,False\n3,7,Player_631,Player_091,6,0,True,False\n4,1,Player_437,Player_683,4,0,True,False\n4,2,Player_437,Player_683,1,0,True,False\n4,3,Player_631,Player_683,0,0,True,False\n4,4,Player_631,Player_683,4,0,True,False\n4,5,Player_631,Player_683,2,0,True,False\n4,6,Player_631,Player_683,4,0,True,False\n5,1,Player_437,Player_091,0,0,True,False\n5,2,Player_437,Player_091,0,0,True,False\n5,3,Player_437,Player_091,1,0,True,False\n5,4,Player_631,Player_091,4,4,True,False\n5,5,Player_631,Player_091,0,0,True,False\n5,6,Player_631,Player_091,0,0,True,True\n6,1,Player_437,Player_289,1,0,True,False\n6,2,Player_125,Player_289,0,0,True,False\n6,3,Player_125,Player_289,0,0,True,False\n6,4,Player_125,Player_289,6,0,True,False\n6,5,Player_125,Player_289,0,0,True,False\n6,6,Player_125,Player_289,0,0,True,False\n7,1,Player_437,Player_395,0,0,True,False\n7,2,Player_437,Player_395,1,0,True,False\n7,3,Player_125,Player_395,0,0,True,False\n7,4,Player_125,Player_395,1,0,True,False\n7,5,Player_437,Player_395,1,0,True,False\n7,6,Player_125,Player_395,0,0,True,False\n8,1,Player_437,Player_513,0,0,True,False\n8,2,Player_437,Player_513,0,0,True,False\n8,3,Player_437,Player_513,1,0,True,False\n8,4,Player_125,Player_513,2,0,True,False\n8,5,Player_125,Player_513,0,0,True,False\n8,6,Player_125,Player_513,1,0,True,False\n9,1,Player_125,Player_395,2,0,True,False\n9,2,Player_125,Player_395,1,0,True,False\n9,3,Player_437,Player_395,6,0,True,False\n9,4,Player_437,Player_395,1,0,True,False\n9,5,Player_125,Player_395,1,0,True,False\n9,6,Player_437,Player_395,1,0,True,False\n10,1,Player_437,Player_513,0,0,True,False\n10,2,Player_437,Player_513,2,0,True,False\n10,3,Player_437,Player_513,1,0,True,False\n10,4,Player_125,Player_513,0,0,True,True\n10,5,Player_284,Player_513,1,0,True,False\n10,6,Player_437,Player_513,1,0,True,False\n\nCall submit_rule once for every rule. The program tests each rule at once on old matches with right data, and tells you the result. A rule stays only if at most 10% of these matches break it.\n\nWe need 5 good rules from each of these groups, and you have 40 tries for all of them:\n- one_value: looks at one value alone\n- one_row: compares different columns of the same ball or of the same match\n- several_rows: needs several balls of a match together\n\nEvery column of balls must be in at least one good rule from the group several_rows.\n\nA wrong value often still looks possible: it has the right type and is in the normal range. Good rules notice it too, because it does not fit to the other data. Think about what the laws of cricket say about each column. Every rule should find another kind of error.\n\nFirst write a short plan as text, without a function call. Go through the columns of balls one by one. For each column, say what the laws of cricket say about its values from one ball to the next, and in a whole over. After the plan, send your rules one by one."
+  },
+  "stats": {
+    "replies": 41,
+    "input_tokens": 577036,
+    "output_tokens": 9230,
+    "seconds": 215.04440030000478
+  },
+  "rules": [
+    {
+      "rule": {
+        "name": "over_range",
+        "group": "one_value",
+        "rule": "The over number must be between 1 and 10 inclusive.",
+        "counts": "number of rows where over is not in [1, 2, ..., 10]",
+        "code": "def count(match, balls):\n    return len(balls[balls['over'] < 1 | balls['over'] > 10])"
+      },
+      "kept": false,
+      "share": null,
+      "problem": "line 7, in <module>\nline 3, in count\nValueError: The truth value of a Series is ambiguous. Use a.empty, a.bool(), a.item(), a.any() or a.all()."
+    },
+    {
+      "rule": {
+        "name": "over_range",
+        "group": "one_value",
+        "rule": "The over number must be between 1 and 10 inclusive.",
+        "counts": "number of rows where over is not in [1, 2, ..., 10]",
+        "code": "def count(match, balls):\n    return len(balls[(balls['over'] < 1) | (balls['over'] > 10)])"
+      },
+      "kept": true,
+      "share": 0.0,
+      "problem": ""
+    },
+    {
+      "rule": {
+        "name": "ball_range",
+        "group": "one_value",
+        "rule": "The ball number must be between 1 and 6 inclusive.",
+        "counts": "number of rows where ball is not in [1, 2, ..., 6]",
+        "code": "def count(match, balls):\n    return len(balls[(balls['ball'] < 1) | (balls['ball'] > 6)])"
+      },
+      "kept": false,
+      "share": 0.7675,
+      "problem": "too many normal matches break it"
+    },
+    {
+      "rule": {
+        "name": "ball_range",
+        "group": "one_value",
+        "rule": "The ball number must be between 1 and 6 inclusive.",
+        "counts": "number of rows where ball is not in [1, 2, ..., 6]",
+        "code": "def count(match, balls):\n    return len(balls[(balls['ball'] < 1) | (balls['ball'] > 6)])"
+      },
+      "kept": false,
+      "share": null,
+      "problem": "the same code came before"
+    },
+    {
+      "rule": {
+        "name": "runs_valid",
+        "group": "one_value",
+        "rule": "The runs scored off the bat must be 0, 1, 2, 3, 4, or 6.",
+        "counts": "number of rows where runs is not in {0, 1, 2, 3, 4, 6}",
+        "code": "def count(match, balls):\n    return len(balls[balls['runs'] not in [0, 1, 2, 3, 4, 6]])"
+      },
+      "kept": false,
+      "share": null,
+      "problem": "line 7, in <module>\nline 3, in count\nValueError: The truth value of a Series is ambiguous. Use a.empty, a.bool(), a.item(), a.any() or a.all()."
+    },
+    {
+      "rule": {
+        "name": "runs_valid",
+        "group": "one_value",
+        "rule": "The runs scored off the bat must be 0, 1, 2, 3, 4, or 6.",
+        "counts": "number of rows where runs is not in {0, 1, 2, 3, 4, 6}",
+        "code": "def count(match, balls):\n    return len(balls[~balls['runs'].isin([0, 1, 2, 3, 4, 6])])"
+      },
+      "kept": false,
+      "share": 0.125,
+      "problem": "too many normal matches break it"
+    },
+    {
+      "rule": {
+        "name": "extras_non_neg",
+        "group": "one_value",
+        "rule": "Extras must be non-negative.",
+        "counts": "number of rows where extras is negative",
+        "code": "def count(match, balls):\n    return len(balls[balls['extras'] < 0])"
+      },
+      "kept": true,
+      "share": 0.0,
+      "problem": ""
+    },
+    {
+      "rule": {
+        "name": "legal_bool",
+        "group": "one_value",
+        "rule": "The legal column must be boolean (True or False).",
+        "counts": "number of rows where legal is not True or False",
+        "code": "def count(match, balls):\n    return len(balls[~balls['legal'].isin([True, False])])"
+      },
+      "kept": true,
+      "share": 0.0,
+      "problem": ""
+    },
+    {
+      "rule": {
+        "name": "legal_wide_no_ball_runs",
+        "group": "one_row",
+        "rule": "If a ball is not legal (wide or no-ball), the batter must not score runs.",
+        "counts": "number of rows where legal is False and runs > 0",
+        "code": "def count(match, balls):\n    return len(balls[(balls['legal'] == False) & (balls['runs'] > 0)])"
+      },
+      "kept": false,
+      "share": 0.7675,
+      "problem": "too many normal matches break it"
+    },
+    {
+      "rule": {
+        "name": "legal_wide_no_ball_runs",
+        "group": "one_row",
+        "rule": "If a ball is not legal (wide or no-ball), the batter must not score runs.",
+        "counts": "number of rows where legal is False and runs > 0",
+        "code": "def count(match, balls):\n    return len(balls[(balls['legal'] == False) & (balls['runs'] > 0)])"
+      },
+      "kept": false,
+      "share": null,
+      "problem": "the same code came before"
+    },
+    {
+      "rule": {
+        "name": "wicket_legal",
+        "group": "one_row",
+        "rule": "If a wicket falls on a ball, it must be a legal delivery.",
+        "counts": "number of rows where wicket is True and legal is False",
+        "code": "def count(match, balls):\n    return len(balls[(balls['wicket'] == True) & (balls['legal'] == False)])"
+      },
+      "kept": true,
+      "share": 0.0,
+      "problem": ""
+    },
+    {
+      "rule": {
+        "name": "extras_legal_implication",
+        "group": "one_row",
+        "rule": "If a ball is not legal (wide or no-ball), it must have extras.",
+        "counts": "number of rows where legal is False and extras == 0",
+        "code": "def count(match, balls):\n    return len(balls[(balls['legal'] == False) & (balls['extras'] == 0)])"
+      },
+      "kept": true,
+      "share": 0.0,
+      "problem": ""
+    },
+    {
+      "rule": {
+        "name": "runs_extras_mutual_exclusion",
+        "group": "one_row",
+        "rule": "If a ball has extras, the batter must not score runs.",
+        "counts": "number of rows where extras > 0 and runs > 0",
+        "code": "def count(match, balls):\n    return len(balls[(balls['extras'] > 0) & (balls['runs'] > 0)])"
+      },
+      "kept": false,
+      "share": 0.915,
+      "problem": "too many normal matches break it"
+    },
+    {
+      "rule": {
+        "name": "runs_extras_mutual_exclusion",
+        "group": "one_row",
+        "rule": "If a ball has extras, the batter must not score runs.",
+        "counts": "number of rows where extras > 0 and runs > 0",
+        "code": "def count(match, balls):\n    return len(balls[(balls['extras'] > 0) & (balls['runs'] > 0)])"
+      },
+      "kept": false,
+      "share": null,
+      "problem": "the same code came before"
+    },
+    {
+      "rule": {
+        "name": "runs_extras_sum_non_neg",
+        "group": "one_row",
+        "rule": "The sum of runs and extras must be non-negative.",
+        "counts": "number of rows where runs + extras < 0",
+        "code": "def count(match, balls):\n    return len(balls[(balls['runs'] + balls['extras']) < 0])"
+      },
+      "kept": true,
+      "share": 0.0,
+      "problem": ""
+    },
+    {
+      "rule": {
+        "name": "runs_extras_sum_non_neg_2",
+        "group": "one_row",
+        "rule": "The sum of runs and extras must be non-negative.",
+        "counts": "number of rows where runs + extras < 0",
+        "code": "def count(match, balls):\n    return len(balls[(balls['runs'] + balls['extras']) < 0])"
+      },
+      "kept": false,
+      "share": null,
+      "problem": "the same code came before"
+    },
+    {
+      "rule": {
+        "name": "runs_extras_sum_non_neg_2",
+        "group": "one_row",
+        "rule": "The sum of runs and extras must be non-negative.",
+        "counts": "number of rows where runs + extras < 0",
+        "code": "def count(match, balls):\n    return len(balls[(balls['runs'] + balls['extras']) < 0])"
+      },
+      "kept": false,
+      "share": null,
+      "problem": "the same code came before"
+    },
+    {
+      "rule": {
+        "name": "runs_extras_sum_non_neg_2",
+        "group": "one_row",
+        "rule": "The sum of runs and extras must be non-negative.",
+        "counts": "number of rows where runs + extras < 0",
+        "code": "def count(match, balls):\n    return len(balls[(balls['runs'] + balls['extras']) < 0])"
+      },
+      "kept": false,
+      "share": null,
+      "problem": "the same code came before"
+    },
+    {
+      "rule": {
+        "name": "runs_extras_sum_non_neg_2",
+        "group": "one_row",
+        "rule": "The sum of runs and extras must be non-negative.",
+        "counts": "number of rows where runs + extras < 0",
+        "code": "def count(match, balls):\n    return len(balls[(balls['runs'] + balls['extras']) < 0])"
+      },
+      "kept": false,
+      "share": null,
+      "problem": "the same code came before"
+    },
+    {
+      "rule": {
+        "name": "runs_extras_sum_non_neg_2",
+        "group": "one_row",
+        "rule": "The sum of runs and extras must be non-negative.",
+        "counts": "number of rows where runs + extras < 0",
+        "code": "def count(match, balls):\n    return len(balls[(balls['runs'] + balls['extras']) < 0])"
+      },
+      "kept": false,
+      "share": null,
+      "problem": "the same code came before"
+    },
+    {
+      "rule": {
+        "name": "runs_extras_sum_non_neg_2",
+        "group": "one_row",
+        "rule": "The sum of runs and extras must be non-negative.",
+        "counts": "number of rows where runs + extras < 0",
+        "code": "def count(match, balls):\n    return len(balls[(balls['runs'] + balls['extras']) < 0])"
+      },
+      "kept": false,
+      "share": null,
+      "problem": "the same code came before"
+    },
+    {
+      "rule": {
+        "name": "runs_extras_sum_non_neg_2",
+        "group": "one_row",
+        "rule": "The sum of runs and extras must be non-negative.",
+        "counts": "number of rows where runs + extras < 0",
+        "code": "def count(match, balls):\n    return len(balls[(balls['runs'] + balls['extras']) < 0])"
+      },
+      "kept": false,
+      "share": null,
+      "problem": "the same code came before"
+    },
+    {
+      "rule": {
+        "name": "runs_extras_sum_non_neg_2",
+        "group": "one_row",
+        "rule": "The sum of runs and extras must be non-negative.",
+        "counts": "number of rows where runs + extras < 0",
+        "code": "def count(match, balls):\n    return len(balls[(balls['runs'] + balls['extras']) < 0])"
+      },
+      "kept": false,
+      "share": null,
+      "problem": "the same code came before"
+    },
+    {
+      "rule": {
+        "name": "runs_extras_sum_non_neg_2",
+        "group": "one_row",
+        "rule": "The sum of runs and extras must be non-negative.",
+        "counts": "number of rows where runs + extras < 0",
+        "code": "def count(match, balls):\n    return len(balls[(balls['runs'] + balls['extras']) < 0])"
+      },
+      "kept": false,
+      "share": null,
+      "problem": "the same code came before"
+    },
+    {
+      "rule": {
+        "name": "runs_extras_sum_non_neg_2",
+        "group": "one_row",
+        "rule": "The sum of runs and extras must be non-negative.",
+        "counts": "number of rows where runs + extras < 0",
+        "code": "def count(match, balls):\n    return len(balls[(balls['runs'] + balls['extras']) < 0])"
+      },
+      "kept": false,
+      "share": null,
+      "problem": "the same code came before"
+    },
+    {
+      "rule": {
+        "name": "runs_extras_sum_non_neg_2",
+        "group": "one_row",
+        "rule": "The sum of runs and extras must be non-negative.",
+        "counts": "number of rows where runs + extras < 0",
+        "code": "def count(match, balls):\n    return len(balls[(balls['runs'] + balls['extras']) < 0])"
+      },
+      "kept": false,
+      "share": null,
+      "problem": "the same code came before"
+    },
+    {
+      "rule": {
+        "name": "runs_extras_sum_non_neg_2",
+        "group": "one_row",
+        "rule": "The sum of runs and extras must be non-negative.",
+        "counts": "number of rows where runs + extras < 0",
+        "code": "def count(match, balls):\n    return len(balls[(balls['runs'] + balls['extras']) < 0])"
+      },
+      "kept": false,
+      "share": null,
+      "problem": "the same code came before"
+    },
+    {
+      "rule": {
+        "name": "runs_extras_sum_non_neg_2",
+        "group": "one_row",
+        "rule": "The sum of runs and extras must be non-negative.",
+        "counts": "number of rows where runs + extras < 0",
+        "code": "def count(match, balls):\n    return len(balls[(balls['runs'] + balls['extras']) < 0])"
+      },
+      "kept": false,
+      "share": null,
+      "problem": "the same code came before"
+    },
+    {
+      "rule": {
+        "name": "runs_extras_sum_non_neg_2",
+        "group": "one_row",
+        "rule": "The sum of runs and extras must be non-negative.",
+        "counts": "number of rows where runs + extras < 0",
+        "code": "def count(match, balls):\n    return len(balls[(balls['runs'] + balls['extras']) < 0])"
+      },
+      "kept": false,
+      "share": null,
+      "problem": "the same code came before"
+    },
+    {
+      "rule": {
+        "name": "runs_extras_sum_non_neg_2",
+        "group": "one_row",
+        "rule": "The sum of runs and extras must be non-negative.",
+        "counts": "number of rows where runs + extras < 0",
+        "code": "def count(match, balls):\n    return len(balls[(balls['runs'] + balls['extras']) < 0])"
+      },
+      "kept": false,
+      "share": null,
+      "problem": "the same code came before"
+    },
+    {
+      "rule": {
+        "name": "runs_extras_sum_non_neg_2",
+        "group": "one_row",
+        "rule": "The sum of runs and extras must be non-negative.",
+        "counts": "number of rows where runs + extras < 0",
+        "code": "def count(match, balls):\n    return len(balls[(balls['runs'] + balls['extras']) < 0])"
+      },
+      "kept": false,
+      "share": null,
+      "problem": "the same code came before"
+    },
+    {
+      "rule": {
+        "name": "runs_extras_sum_non_neg_2",
+        "group": "one_row",
+        "rule": "The sum of runs and extras must be non-negative.",
+        "counts": "number of rows where runs + extras < 0",
+        "code": "def count(match, balls):\n    return len(balls[(balls['runs'] + balls['extras']) < 0])"
+      },
+      "kept": false,
+      "share": null,
+      "problem": "the same code came before"
+    },
+    {
+      "rule": {
+        "name": "runs_extras_sum_non_neg_2",
+        "group": "one_row",
+        "rule": "The sum of runs and extras must be non-negative.",
+        "counts": "number of rows where runs + extras < 0",
+        "code": "def count(match, balls):\n    return len(balls[(balls['runs'] + balls['extras']) < 0])"
+      },
+      "kept": false,
+      "share": null,
+      "problem": "the same code came before"
+    },
+    {
+      "rule": {
+        "name": "runs_extras_sum_non_neg_2",
+        "group": "one_row",
+        "rule": "The sum of runs and extras must be non-negative.",
+        "counts": "number of rows where runs + extras < 0",
+        "code": "def count(match, balls):\n    return len(balls[(balls['runs'] + balls['extras']) < 0])"
+      },
+      "kept": false,
+      "share": null,
+      "problem": "the same code came before"
+    },
+    {
+      "rule": {
+        "name": "runs_extras_sum_non_neg_2",
+        "group": "one_row",
+        "rule": "The sum of runs and extras must be non-negative.",
+        "counts": "number of rows where runs + extras < 0",
+        "code": "def count(match, balls):\n    return len(balls[(balls['runs'] + balls['extras']) < 0])"
+      },
+      "kept": false,
+      "share": null,
+      "problem": "the same code came before"
+    },
+    {
+      "rule": {
+        "name": "runs_extras_sum_non_neg_2",
+        "group": "one_row",
+        "rule": "The sum of runs and extras must be non-negative.",
+        "counts": "number of rows where runs + extras < 0",
+        "code": "def count(match, balls):\n    return len(balls[(balls['runs'] + balls['extras']) < 0])"
+      },
+      "kept": false,
+      "share": null,
+      "problem": "the same code came before"
+    },
+    {
+      "rule": {
+        "name": "runs_extras_sum_non_neg_2",
+        "group": "one_row",
+        "rule": "The sum of runs and extras must be non-negative.",
+        "counts": "number of rows where runs + extras < 0",
+        "code": "def count(match, balls):\n    return len(balls[(balls['runs'] + balls['extras']) < 0])"
+      },
+      "kept": false,
+      "share": null,
+      "problem": "the same code came before"
+    },
+    {
+      "rule": {
+        "name": "runs_extras_sum_non_neg_2",
+        "group": "one_row",
+        "rule": "The sum of runs and extras must be non-negative.",
+        "counts": "number of rows where runs + extras < 0",
+        "code": "def count(match, balls):\n    return len(balls[(balls['runs'] + balls['extras']) < 0])"
+      },
+      "kept": false,
+      "share": null,
+      "problem": "the same code came before"
+    },
+    {
+      "rule": {
+        "name": "runs_extras_sum_non_neg_2",
+        "group": "one_row",
+        "rule": "The sum of runs and extras must be non-negative.",
+        "counts": "number of rows where runs + extras < 0",
+        "code": "def count(match, balls):\n    return len(balls[(balls['runs'] + balls['extras']) < 0])"
+      },
+      "kept": false,
+      "share": null,
+      "problem": "the same code came before"
+    },
+    {
+      "rule": {
+        "name": "runs_extras_sum_non_neg_2",
+        "group": "one_row",
+        "rule": "The sum of runs and extras must be non-negative.",
+        "counts": "number of rows where runs + extras < 0",
+        "code": "def count(match, balls):\n    return len(balls[(balls['runs'] + balls['extras']) < 0])"
+      },
+      "kept": false,
+      "share": null,
+      "problem": "the same code came before"
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+# What we expect from the two ways with own checks. Written on 2 January 2027, before their first run
+# on a real case, and before anybody opened an answer on the new faults. We know all results of the
+# main cases and of the second test, and the practice and toy cases with these checks.
+
+seed: 2027
+samples: 10000
+moved_totals: []
+
+# Right causes on the 40 cases with new faults.
+comparisons:
+  # The main question: does asking in small steps help, if nobody gives the agent its checks?
+  - name: "Own checks: the split agent against one prompt"
+    before: {agent: one_prompt_own_checks, labels: [hidden]}
+    after: {agent: split_own_checks, labels: [hidden]}
+    above: 0
+  - name: "The split agent with own checks against the ready-made agent"
+    before: {agent: smolagents, labels: [hidden]}
+    after: {agent: split_own_checks, labels: [hidden]}
+    at_least: 10
+  - name: "The split agent with own checks against the old one prompt"
+    before: {agent: one_prompt, labels: [hidden]}
+    after: {agent: split_own_checks, labels: [hidden]}
+    above: 0
+  # No prediction for these two.
+  - name: "The split agent: own checks against our checks"
+    before: {agent: split, labels: [hidden]}
+    after: {agent: split_own_checks, labels: [hidden]}
+  - name: "One prompt: own checks against the old ones"
+    before: {agent: one_prompt, labels: [hidden]}
+    after: {agent: one_prompt_own_checks, labels: [hidden]}
+
+# We also expect, in words:
+# - Gemini writes better checks than the local LLM.
+# - Own checks are best on faults that make a single ball impossible: noisy runs and scaled runs. They
+#   are weakest on missing wickets, because a wicket that is not there breaks no simple rule.
+# - In the 18 cases where only the game has changed, own checks see no error in most of them. We
+#   report the number of right causes there next to the other ways.

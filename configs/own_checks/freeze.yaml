@@ -1,0 +1,13 @@
+# The runs with own checks need everything that was frozen before (configs/freeze.yaml,
+# configs/outside_freeze.yaml, and the lists of the second test and of the new faults), and these
+# files too. `uv run whyfail freeze-own` saves their fingerprints, and the one of all written checks
+# (results/own_checks/sessions).
+files:
+  - configs/own_checks/write.yaml
+  - configs/own_checks/runs.yaml
+  - configs/own_checks/results.yaml
+  - src/whyfail/adapters/rule_runner.py
+  - src/whyfail/application/own_checks.py
+  - src/whyfail/application/write_rules.py
+
+packages: []

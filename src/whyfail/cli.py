@@ -6,7 +6,7 @@ import sys
 import time
 from collections.abc import Callable, Mapping
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from datetime import datetime
 from enum import StrEnum
 from pathlib import Path
@@ -40,6 +40,7 @@ from whyfail.adapters.settings import (
     MissingKeyError,
     OutsideAgentSettings,
     OwnCheckSettings,
+    OwnRunSettings,
     ScoreModelSettings,
     load_agent_settings,
     load_case_settings,
@@ -53,6 +54,7 @@ from whyfail.adapters.settings import (
     load_new_league_settings,
     load_outside_agent_settings,
     load_own_check_settings,
+    load_own_run_settings,
     load_paper_settings,
     load_quiz,
     load_result_settings,
@@ -104,6 +106,7 @@ from whyfail.application.memory_quiz import (
     run_quiz,
     season_scores,
 )
+from whyfail.application.new_fault_results import right_by_fault, right_on_real_changes
 from whyfail.application.new_leagues import build_new_cases, choose_matches
 from whyfail.application.outside_agent import OutsideAgent, count_with_others
 from whyfail.application.outside_agent import everything_said as everything_said_outside
@@ -1277,6 +1280,43 @@ def _load_rules(folder: Path, llm: str) -> list[Rule]:
     return join_sessions(sessions)
 
 
+@app.command("freeze-own")
+def freeze_own_checks() -> None:
+    """Stage 2, day 3: save a fingerprint of the checks of both LLMs and of their run plan.
+
+    It needs all frozen setups before it. After this, the real cases can run with own checks.
+    """
+    folder = TABLES / OWN_CHECKS
+    _refuse_second_freeze(folder)
+    _require_all_others_frozen(LLMChoice.BOTH)
+    for llm in (LLMChoice.LOCAL, LLMChoice.GEMINI):
+        _load_rules(_own_rules(), getattr(load_llm_settings(LLM_CONFIG), llm).model)
+    path = _save_frozen(folder, _own_setup())
+    typer.echo(f"Saved in {path}. From now on, the real cases can run with own checks")
+
+
+def _own_setup() -> dict[str, object]:
+    return {
+        **_files_and_packages(OWN_CHECKS_CONFIG.parent / "freeze.yaml"),
+        "checks": fingerprint_of_folder(_own_rules()),
+    }
+
+
+def _require_all_others_frozen(llm: LLMChoice) -> None:
+    for cases in OWN_FREEZE_LISTS:
+        _require_frozen(cases, llm)
+    _require_outside_frozen(CaseSet.MAIN, llm)
+
+
+def _require_own_frozen(llm: LLMChoice) -> None:
+    _require_all_others_frozen(llm)
+    _compare_with_frozen(
+        TABLES / OWN_CHECKS,
+        _own_setup,
+        "the real cases are locked until the freeze (uv run whyfail freeze-own)",
+    )
+
+
 @app.command("run-own")
 def run_with_own_checks(
     llm: Annotated[LLMChoice, typer.Option(help="Which LLM.")],
@@ -1288,49 +1328,136 @@ def run_with_own_checks(
         list[str] | None, typer.Option(help="Only this case. Use it again for more cases.")
     ] = None,
 ) -> None:
-    """Stage 2: the guided agent with the checks of the LLM. Finished runs are skipped."""
+    """Stage 2: the guided agent and one prompt, both with the checks that the LLM wrote.
+
+    Finished runs are skipped. The real cases are the ones in `configs/own_checks/runs.yaml`.
+    """
     _refuse_text_model(llm)
-    if cases not in (CaseSet.PRACTICE, CaseSet.TOY):
-        typer.echo(f"Stopped: the {cases} cases are locked until the freeze on day 3")
+    plan = load_own_run_settings(OWN_CHECKS_CONFIG.parent / "runs.yaml")
+    is_real = cases not in (CaseSet.PRACTICE, CaseSet.TOY)
+    if is_real and (cases not in plan.cases or rules):
+        typer.echo(f"Stopped: this is not in the plan for the {cases} cases")
         raise typer.Exit(code=1)
+    if is_real:
+        _require_own_frozen(llm)
     settings, texts = load_own_check_settings(OWN_CHECKS_CONFIG), load_agent_settings(AGENT_CONFIG)
     files = _case_files(cases)
-    names = _choose_cases(files.names(cases.prefix), case or [])
+    names = _choose_cases(files.names(cases.prefix), plan.cases.get(cases) or [])
+    names = _choose_cases(names, case or [])
     for name in _chosen(llm):
         chat, llm_settings = _connect(name)
-        own = _load_rules(rules or _own_rules(), chat.name)
-        setups = {OwnAgent.SPLIT: setup_name(everything_said_with(own, texts), llm_settings)}
-        seasons = _seasons_to_guess()
-        agent = LangGraphAgent(OwnCheckSteps(chat, texts, seasons, own, _rule_runner(settings)))
-        log = JsonlRunLog(RUN_LOGS / OWN_CHECKS / cases / f"{file_name(chat.name)}.jsonl")
-        records = log.read()
-        step = RunStep((OwnAgent.SPLIT,), (LabelKind.HIDDEN,), (name,))
-        plan = plan_runs([step], name, names, lambda _case, kind: Label(kind))
-        left = left_to_do(plan, records, setups)
-        typer.echo(f"\n{chat.name}: {len(own)} rules, {len(plan) - len(left)} of {len(plan)} done")
-        investigate = _investigate({OwnAgent.SPLIT: agent}, files, chat.name)
+        own, seasons = _load_rules(rules or _own_rules(), chat.name), _seasons_to_guess()
+        setups = _own_setups(own, texts, llm_settings)
+        runner = _rule_runner(settings)
+        agents = {
+            one: LangGraphAgent(OwnCheckSteps(one, chat, texts, seasons, own, runner))
+            for one in OwnAgent
+        }
+        log = _own_log(cases, chat.name)
+        records, planned = log.read(), _plan_own_runs(name, names)
+        left = left_to_do(planned, records, setups)
+        finished = len(planned) - len(left)
+        typer.echo(f"\n{chat.name}: {len(own)} rules, {finished} of {len(planned)} done")
+        investigate = _investigate(agents, files, chat.name)
         try:
-            for record in run_plan(left, investigate, setups, log, [60, 60, 300], time.sleep):
-                records.append(record)
-                typer.echo(f"  {_describe_result(record)}")
+            for record in run_plan(left, investigate, setups, log, plan.pauses, time.sleep):
+                if is_real:  # nobody reads the answers before Day 4
+                    state = "problem" if record["error"] else "saved"
+                    typer.echo(f"  {record['case']}  {record['agent']}  {state}")
+                else:
+                    typer.echo(f"  {_describe_result(record)}  ({record['agent']})")
         except NoAnswerError as error:
             typer.echo(f"Stopped: {error}. Start this command again later, to go on")
             raise typer.Exit(code=1) from None
 
 
+def _own_setups(
+    rules: list[Rule], texts: AgentSettings, llm_settings: dict[str, object]
+) -> dict[OwnAgent, str]:
+    return {
+        one: setup_name(everything_said_with(one, rules, texts), llm_settings) for one in OwnAgent
+    }
+
+
+def _plan_own_runs(llm: LLMChoice, names: list[str]) -> list[PlannedRun]:
+    step = RunStep(tuple(OwnAgent), (LabelKind.HIDDEN,), (llm,))
+    return plan_runs([step], llm, names, lambda _case, kind: Label(kind))
+
+
+def _own_log(cases: CaseSet, llm: str) -> JsonlRunLog:
+    return JsonlRunLog(RUN_LOGS / OWN_CHECKS / cases / f"{file_name(llm)}.jsonl")
+
+
 @app.command("score-own")
 def score_own_checks(
-    cases: Annotated[CaseSet, typer.Option(help="Which test cases.")] = CaseSet.PRACTICE,
+    cases: Annotated[CaseSet, typer.Option(help="`practice` or `toy`.")] = CaseSet.PRACTICE,
 ) -> None:
     """How many answers are right with own checks, next to our other agents? Newest rules only."""
+    if cases not in (CaseSet.PRACTICE, CaseSet.TOY):
+        typer.echo("Stopped: the answers on the real cases stay closed until day 4")
+        raise typer.Exit(code=1)
     newest = []
     for records in _logs_in(RUN_LOGS / OWN_CHECKS / cases):
-        newest += [one for one in records if one["setup"] == records[-1]["setup"]]
+        newest += newest_runs(records)
     if not newest:
         typer.echo("There are no runs yet")
         raise typer.Exit(code=1)
     truth = _case_files(cases).load_truth()
     typer.echo(f"\n{count_with_others(newest, _read_logs(cases), truth).to_string(index=False)}")
+
+
+@app.command("make-new-fault-results")
+def make_new_fault_results() -> None:
+    """Stage 2, day 4: all ways on the new faults, and on the cases where only the game has changed.
+
+    Every planned run must exist. Until then, this shows nothing.
+    """
+    plan = load_own_run_settings(OWN_CHECKS_CONFIG.parent / "runs.yaml")
+    own = {cases: _read_complete_own_runs(cases, plan) for cases in map(CaseSet, plan.cases)}
+    new = CaseSet.NEW_FAULTS
+    records = [*_read_complete_runs(new), *_read_complete_outside_runs(new), *own[new]]
+    truth = _case_files(new).load_truth()
+    rules = load_result_settings(_files_of(new).results)
+    more = load_result_settings(OWN_CHECKS_CONFIG.parent / "results.yaml")
+    rules = replace(rules, comparisons=(*rules.comparisons, *more.comparisons))
+    results = make_results(records, [], truth, rules)
+    results["by_fault"] = right_by_fault(score_runs(records, truth), truth)
+    real = [cases for cases in own if cases is not new]
+    results["real_changes"] = right_on_real_changes(
+        [
+            ([*_read_all_other_runs(cases), *own[cases]], _case_files(cases).load_truth())
+            for cases in real
+        ],
+        {name for cases in real for name in plan.cases[cases]},
+    )
+    folder = TABLES / OUTSIDE / new
+    names = [name for name in (*OUTSIDE_TABLES, "by_fault", "real_changes") if len(results[name])]
+    for name in names:
+        save_table(folder / f"{name}.csv", results[name])
+    track_results(results, f"{OUTSIDE} {new}", MlflowTracker(MLFLOW_DATABASE, MLFLOW_FILES))
+    typer.echo(f"\n{results['predictions'].to_string(index=False)}")
+    typer.echo(f"\nSaved {len(names)} tables in {folder}")
+
+
+def _read_all_other_runs(cases: CaseSet) -> list[dict[str, object]]:
+    """The four older ways. In the second test, two of them came with the later runs."""
+    later = _read_complete_runs(cases, later=True) if cases is CaseSet.NEW_LEAGUES else []
+    return [*_read_complete_runs(cases), *later, *_read_complete_outside_runs(cases)]
+
+
+def _read_complete_own_runs(cases: CaseSet, plan: OwnRunSettings) -> list[dict[str, object]]:
+    texts, llms = load_agent_settings(AGENT_CONFIG), load_llm_settings(LLM_CONFIG)
+    names, complete = plan.cases[cases] or _case_files(cases).names(cases.prefix), []
+    for llm in _chosen(LLMChoice.BOTH):
+        llm_settings = getattr(llms, llm).model_dump()
+        rules = _load_rules(_own_rules(), llm_settings["model"])
+        setups = _own_setups(rules, texts, llm_settings)
+        records = _own_log(cases, llm_settings["model"]).read()
+        if left := left_to_do(_plan_own_runs(llm, names), records, setups):
+            typer.echo(f"Stopped: {len(left)} {cases} runs with own checks are missing ({llm})")
+            raise typer.Exit(code=1)
+        complete += [one for one in records if one["setup"] == setups[one["agent"]]]
+    return complete
 
 
 @app.command("make-outside-results")

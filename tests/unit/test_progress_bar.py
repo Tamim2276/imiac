@@ -17,7 +17,7 @@ if sys.argv[1] == "write-checks":
         print(f"Session {session} is finished: 1 of 2 rules stay")
     print("All sessions: 4 different rules stay")
 elif sys.argv[1] == "run-own":
-    name, many = sys.argv[-1], {"practice": 10, "toy": 20}[sys.argv[-1]]
+    name, many = sys.argv[-1], MANY[sys.argv[-1]]
     print(f"small: 4 rules, 2 of {many} done")
     for number in range(3, many + 1):
         print(f"  {name}_{number:03}  6 s  Answer: both")
@@ -32,10 +32,14 @@ def bar(tmp_path, monkeypatch):
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     monkeypatch.setattr(module, "LOGS", tmp_path)
+    module.unloads = []  # never talk to the real Ollama here
+    monkeypatch.setattr(module, "unload", lambda: module.unloads.append(1))
 
     def use(problem=""):
         program = tmp_path / "fake.py"
-        program.write_text(f"PROBLEM = {problem!r}\n{FAKE}", encoding="utf-8")
+        many = module.CASES | module.REAL_CASES
+        start = f"PROBLEM = {problem!r}\nMANY = {many}\n"
+        program.write_text(f"{start}{FAKE}", encoding="utf-8")
         monkeypatch.setattr(module, "PROGRAM", [sys.executable, str(program)])
         return module
 
@@ -45,8 +49,29 @@ def bar(tmp_path, monkeypatch):
 def test_it_goes_to_the_end(bar, capsys):
     assert bar().run_all() == 0
     shown = capsys.readouterr().out
-    assert "100% | cases: 30 of 30" in shown
+    assert "100% | runs: 60 of 60" in shown
     assert "All sessions: 4 different rules stay" in shown
+
+
+def test_the_real_cases_have_no_writing_and_show_no_answers(bar, capsys):
+    module = bar()
+    assert module.run_all(real=True) == 0
+    shown = capsys.readouterr().out
+    assert "100% | runs: 116 of 116" in shown
+    assert "session" not in shown
+    assert "Answer" not in shown
+    assert module.unloads
+
+
+def test_the_model_is_unloaded_after_a_new_session_and_after_three_runs(bar):
+    progress = bar().Progress()
+    progress.read("Session 1 was finished before")
+    assert progress.new == 0
+    progress.read("Session 2 is finished: 1 of 2 rules stay")
+    assert progress.new == 1
+    for number in range(6):
+        progress.read(f"  toy_{number:03}  6 s  Answer: both")
+    assert progress.new == 3
 
 
 def test_a_problem_stops_it_and_shows_the_reason(bar, capsys):
@@ -65,6 +90,6 @@ def test_the_line_shows_what_happens_now(bar):
         progress.read("  stays  one_row      a: 0.0% break it")
     progress.read("  thrown one_row      b: 90.0% break it")
     line = module.draw(progress, 600, share_before=0.0, columns=200)
-    assert "19% | session 2 of 5: 11 rules, 10 stay | 0:10:00 gone, ~0:42:" in line
+    assert "18% | session 2 of 5: 11 rules, 10 stay | 0:10:00 gone, ~0:4" in line
     assert "~? left" in module.draw(progress, 5, share_before=progress.share, columns=200)
     assert len(module.draw(progress, 600, share_before=0.0, columns=60)) == 59

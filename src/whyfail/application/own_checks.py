@@ -1,9 +1,12 @@
-"""Stage 2: the guided agent, with the checks that an LLM has written before it saw a case.
+"""Stage 2: the guided agent and one prompt, with checks that an LLM has written before any case.
 
 Only the checks are different. The questions, their order and all texts are those of the split agent
 in `configs/agent.yaml`. Of our measures, only the columns of the innings table are left. All others
 are replaced by the rules of the LLM:
     a small question for every rule that clearly differs in B -> data -> game -> action
+
+One prompt also keeps its old text and its form for the answer. It gets the same table with the same
+checks in its message. So the two differ only in how they ask.
 
 An LLM can write many rules, and most of them are never broken in a case. `rules_to_show` leaves
 these out, and also rules that count the same. So the agent reads a short table.
@@ -18,7 +21,7 @@ from typing import Any, get_type_hints
 
 import pandas as pd
 
-from whyfail.application.agent_checks import GROUPS, MAX_ROWS, Checks, Clue
+from whyfail.application.agent_checks import CHECKS, GROUPS, MAX_ROWS, Checks, Clue
 from whyfail.application.agent_questions import (
     AgentKind,
     Question,
@@ -57,6 +60,10 @@ class OwnAgent(StrEnum):
     """The name in the logs and in the plan."""
 
     SPLIT = "split_own_checks"
+    ONE_PROMPT = "one_prompt_own_checks"
+
+
+_LIKE = {OwnAgent.SPLIT: AgentKind.SPLIT, OwnAgent.ONE_PROMPT: AgentKind.ONE_PROMPT}
 
 
 class OwnMeasure(str):
@@ -138,17 +145,19 @@ class OwnQuestion(Question):
 
 
 class OwnCheckSteps(AgentSteps):
-    """The steps of the split agent, with the rules of an LLM."""
+    """The steps of the split agent or of one prompt, with the rules of an LLM."""
 
     def __init__(
         self,
+        agent: OwnAgent,
         chat: ChatModel,
         settings: AgentSettings,
         seasons: Sequence[str],
         rules: Sequence[Rule],
         runner: RuleRunner,
     ) -> None:
-        super().__init__(AgentKind.SPLIT, chat, settings, seasons)
+        super().__init__(_LIKE[agent], chat, settings, seasons)
+        self._agent = agent
         self._rules = tuple(rules)
         self._runner = runner
         self._meanings = own_meanings(rules)
@@ -164,12 +173,22 @@ class OwnCheckSteps(AgentSteps):
             for name, error in counts.errors.items()
         )
         alert = self._alert(case, label)
-        run = AgentRun(case.case_id, label, OwnAgent.SPLIT, self._chat.name, alert, problems)
+        run = AgentRun(case.case_id, label, self._agent, self._chat.name, alert, problems)
+        if self._agent is OwnAgent.ONE_PROMPT:
+            table = f"Check 1. {checks.run('compare_periods', {}, CHECKS)}"
+            done = CallRecord("compare_periods", {}, table, 1, "program")
+            run = replace(run, calls=(*problems, done))
+            return AgentState(run, checks, questions_for(self.kind, []))
         questions = own_questions(checks.clues(), checks.measures)
         return _skip_data_question(AgentState(run, checks, questions))
 
     def _submit(self, call: FunctionCall, state: AgentState) -> tuple[AgentState, str]:
-        """The old code knows only our measures. So it gets no evidence and no checks."""
+        """The old code knows only our measures. So it gets no evidence and no checks.
+
+        The evidence of one prompt is the number of the table, so the old code can read it.
+        """
+        if self._agent is OwnAgent.ONE_PROMPT:
+            return super()._submit(call, state)
         bare = replace(state, run=replace(state.run, calls=()))
         without = replace(call, arguments={**call.arguments, "evidence": []})
         new, result = super()._submit(without, bare)
@@ -227,9 +246,11 @@ def own_questions(clues: Sequence[Clue], names: Sequence[str]) -> tuple[OwnQuest
     return tuple(questions)
 
 
-def everything_said_with(rules: Sequence[Rule], settings: AgentSettings) -> dict[str, Any]:
-    """All texts and limits of the split agent, and all rules. If one changes, old runs are out."""
-    said = everything_said(AgentKind.SPLIT, settings)
+def everything_said_with(
+    agent: OwnAgent, rules: Sequence[Rule], settings: AgentSettings
+) -> dict[str, Any]:
+    """All texts and limits of the agent, and all rules. If one changes, old runs are out."""
+    said = everything_said(_LIKE[agent], settings)
     return {**said, "rules": [vars(rule) for rule in rules]}
 
 

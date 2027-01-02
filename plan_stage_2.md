@@ -76,8 +76,8 @@ With these checks, the agent was weak on the practice cases (Gemini 2 of 10, Qwe
 
 - [x] 2.7 The LLM first sees 3 normal old matches, and it writes its checks in 5 sessions. Every session shows other matches. The agent uses all rules that stay. In each case, it reads only the rules that some match breaks.
 - [x] 2.8 Try it with Gemini on the practice and the toy cases.
-- [ ] 2.9 Gemini writes its real 5 sessions. Qwen does the same, when the GPU is free: `bash tools/run_qwen_checks.sh`.
-- [ ] 2.10 Compare with the first version on the practice cases. Use the new checks only if they are better.
+- [x] 2.9 Gemini writes its real 5 sessions. Qwen does the same, when the GPU is free: `bash tools/run_qwen_checks.sh`.
+- [x] 2.10 Compare with the first version on the practice cases. Use the new checks only if they are better.
 
 **Decision:** look at the checks of each LLM.
 
@@ -91,12 +91,12 @@ With these checks, the agent was weak on the practice cases (Gemini 2 of 10, Qwe
 
 ### Day 3: Sunday 3 January. Same checks for one prompt, freeze, run (50% to 70%)
 
-- [ ] 3.1 One prompt gets the results of the same checks, with the same words and the same table.
-- [ ] 3.2 Try it on the practice cases.
-- [ ] 3.3 Write what we expect for both new ways.
-- [ ] 3.4 Freeze: texts, checks, code, settings. Test that a changed file stops the runs.
-- [ ] 3.5 Run both on the new cases and on the 18 cases with a real change, on both LLMs (Qwen in the evening).
-- [ ] 3.6 Check that every run is there. Repeat only runs with a technical problem.
+- [x] 3.1 One prompt gets the results of the same checks, with the same words and the same table.
+- [x] 3.2 Try it on the practice cases.
+- [x] 3.3 Write what we expect for both new ways.
+- [x] 3.4 Freeze: texts, checks, code, settings. Test that a changed file stops the runs.
+- [x] 3.5 Run both on the new cases and on the 18 cases with a real change, on both LLMs (Qwen in the evening).
+- [x] 3.6 Check that every run is there. Repeat only runs with a technical problem.
 
 **Commit:** `git commit -m "Freeze and run the agents with their own checks"`
 
